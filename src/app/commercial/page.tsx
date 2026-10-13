@@ -12,42 +12,37 @@ const TOTAL_DURATION = SCENE_DURATIONS.reduce((a, b) => a + b, 0)
 export default function CommercialPlayer() {
   const [isPlaying, setIsPlaying] = useState(true)
   const [currentTime, setCurrentTime] = useState(0)
-  const [currentScene, setCurrentScene] = useState(0)
-  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const timeRef = useRef(0)
+
+  let currentScene = SCENE_DURATIONS.length - 1
+  let accumulatedTime = 0
+  for (let i = 0; i < SCENE_DURATIONS.length; i++) {
+    accumulatedTime += SCENE_DURATIONS[i]
+    if (currentTime < accumulatedTime) {
+      currentScene = i
+      break
+    }
+  }
 
   useEffect(() => {
-    let accumulatedTime = 0
-    for (let i = 0; i < SCENE_DURATIONS.length; i++) {
-      accumulatedTime += SCENE_DURATIONS[i]
-      if (currentTime < accumulatedTime) {
-        if (currentScene !== i) setCurrentScene(i)
-        break
+    if (!isPlaying) return
+    const id = setInterval(() => {
+      const next = Math.min(timeRef.current + 0.1, TOTAL_DURATION)
+      timeRef.current = next
+      setCurrentTime(next)
+      if (next >= TOTAL_DURATION) {
+        clearInterval(id)
+        setIsPlaying(false)
       }
-    }
-    if (currentTime >= TOTAL_DURATION) {
-      setIsPlaying(false)
-      setCurrentTime(TOTAL_DURATION)
-    }
-  }, [currentTime, currentScene])
-
-  useEffect(() => {
-    if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        setCurrentTime((prev) => Math.min(prev + 0.1, TOTAL_DURATION))
-      }, 100)
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
+    }, 100)
+    return () => clearInterval(id)
   }, [isPlaying])
 
   const togglePlay = () => setIsPlaying(!isPlaying)
   const reset = () => {
     setIsPlaying(false)
+    timeRef.current = 0
     setCurrentTime(0)
-    setCurrentScene(0)
   }
 
   return (
@@ -82,13 +77,13 @@ export default function CommercialPlayer() {
               
               <div className="flex flex-col gap-4 mb-12 items-center w-full max-w-lg">
                 <div className={`bg-slate-800 text-slate-200 p-4 rounded-2xl rounded-tl-sm w-3/4 self-start shadow-xl transition-all duration-500 transform ${currentScene === 1 && currentTime > 9 ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
-                  "Te pago mañana."
+                  &ldquo;Te pago mañana.&rdquo;
                 </div>
                 <div className={`bg-slate-800 text-slate-200 p-4 rounded-2xl rounded-tr-sm w-3/4 self-end shadow-xl transition-all duration-500 transform ${currentScene === 1 && currentTime > 10.5 ? 'translate-x-0 opacity-100' : 'translate-x-10 opacity-0'}`}>
-                  "¿Cuánto era que debía?"
+                  &ldquo;¿Cuánto era que debía?&rdquo;
                 </div>
                 <div className={`bg-slate-800 text-slate-200 p-4 rounded-2xl rounded-tl-sm w-3/4 self-start shadow-xl transition-all duration-500 transform ${currentScene === 1 && currentTime > 12 ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
-                  "Creo que ya pagué."
+                  &ldquo;Creo que ya pagué.&rdquo;
                 </div>
               </div>
 
