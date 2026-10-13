@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { trackEvent } from '@/lib/analytics/gtag'
+import { CheckCircle2, ShieldCheck, Zap, MessageSquare } from 'lucide-react'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -97,21 +98,18 @@ export default function RegisterPage() {
 
   if (success && !loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 relative bg-slate-50">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[var(--brand-500)]/10 blur-3xl rounded-full pointer-events-none" aria-hidden="true" />
-        <div className="clay-card bg-white p-10 w-full max-w-md text-center relative z-10 animate-scale-in">
-          <div className="w-16 h-16 bg-[var(--success-500)]/10 border border-[var(--success-500)]/30 rounded-full flex items-center justify-center text-[var(--success-500)] mx-auto">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-              <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+      <div className="min-h-screen flex items-center justify-center p-6 bg-white">
+        <div className="w-full max-w-md text-center animate-fade-in">
+          <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center text-green-600 mx-auto mb-6">
+            <CheckCircle2 className="w-10 h-10" />
           </div>
-          <h1 className="mt-6 text-2xl font-bold text-slate-800">¡Cuenta creada!</h1>
-          <p className="mt-2 text-slate-600 font-medium">
-            Revisa tu email para confirmar tu cuenta y luego ingresa.
+          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">¡Bienvenido a bordo!</h1>
+          <p className="mt-4 text-slate-600 text-lg">
+            Revisa tu email para confirmar tu cuenta. Si ya lo hiciste, ingresa para configurar tu negocio.
           </p>
           <Link href="/login" id="go-to-login" className="block mt-8">
-            <button className="clay-btn clay-btn-primary h-14 rounded-2xl w-full text-lg">
-              Ir al login
+            <button className="h-14 rounded-full w-full text-base font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20">
+              Ir al panel de control
             </button>
           </Link>
         </div>
@@ -120,113 +118,190 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-slate-50">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[var(--brand-500)]/10 blur-3xl rounded-full pointer-events-none" aria-hidden="true" />
-
-      <div className="clay-card bg-white p-10 w-full max-w-md relative z-10 animate-fade-in">
-        <div className="flex items-center gap-3 mb-10">
-          <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="12" cy="12" r="9" stroke="var(--brand-500)" strokeWidth="2.5" fill="white"/>
-              <path d="M8.5 12L11 14.5L16 9" stroke="var(--brand-500)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <div className="min-h-screen w-full flex bg-white overflow-hidden">
+      
+      {/* Columna Izquierda: Formulario (Minimalista) */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 lg:p-16 relative">
+        <Link href="/" className="absolute top-8 left-8 sm:top-10 sm:left-10 flex items-center gap-2 group">
+          <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 bg-blue-600 rounded-full group-hover:scale-105 transition-transform">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8.5 12L11 14.5L16 9" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </div>
-          <span className="font-display text-[22px] font-bold text-slate-900 tracking-tight">SEGUIMIENTO <span className="text-[var(--brand-500)]">PRO</span></span>
-        </div>
+          <span className="font-display text-xl font-bold text-slate-900 tracking-tight">Seguimiento<span className="text-blue-600">Pro</span></span>
+        </Link>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-extrabold text-slate-800 mb-2">Crea tu cuenta</h1>
-          <p className="text-slate-500 font-medium">Gratis para siempre en el plan básico</p>
-        </div>
-
-        <form onSubmit={handleRegister} className="flex flex-col gap-5" id="register-form">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="businessName" className="text-slate-700 font-semibold">Nombre de tu negocio</Label>
-            <Input
-              id="businessName"
-              name="businessName"
-              type="text"
-              placeholder="Ej: Tienda Doña María"
-              value={formData.businessName}
-              onChange={handleChange}
-              required
-              disabled={loading}
-              className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-[var(--brand-500)]"
-            />
+        <div className="w-full max-w-md mt-12 lg:mt-0 animate-fade-in">
+          <div className="mb-10">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
+              Crea tu cuenta gratis
+            </h1>
+            <p className="text-slate-500 text-lg">
+              Empieza a automatizar tu cartera hoy mismo. Sin tarjeta de crédito.
+            </p>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email" className="text-slate-700 font-semibold">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="tu@email.com"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              autoComplete="email"
-              disabled={loading}
-              className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-[var(--brand-500)]"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="password" className="text-slate-700 font-semibold">Contraseña</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="Mínimo 8 caracteres"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              autoComplete="new-password"
-              disabled={loading}
-              className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-[var(--brand-500)]"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="confirmPassword" className="text-slate-700 font-semibold">Confirmar contraseña</Label>
-            <Input
-              id="confirmPassword"
-              name="confirmPassword"
-              type="password"
-              placeholder="Repite tu contraseña"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-              disabled={loading}
-              className="h-12 bg-slate-50 border-slate-200 rounded-xl focus-visible:ring-[var(--brand-500)]"
-            />
-          </div>
-
-          {error && (
-            <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm font-medium" role="alert">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/>
-                <line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" strokeWidth="2"/>
-                <line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" strokeWidth="2"/>
-              </svg>
-              {error}
+          <form onSubmit={handleRegister} className="space-y-5" id="register-form">
+            <div className="space-y-2">
+              <Label htmlFor="businessName" className="text-slate-700 font-semibold">Nombre del negocio</Label>
+              <Input
+                id="businessName"
+                name="businessName"
+                type="text"
+                placeholder="Ej: Ferretería El Maestro"
+                value={formData.businessName}
+                onChange={handleChange}
+                required
+                disabled={loading}
+                className="h-12 border-slate-300 focus-visible:ring-blue-600 text-base rounded-xl bg-white"
+              />
             </div>
-          )}
 
-          <button
-            type="submit"
-            id="register-submit"
-            disabled={loading}
-            className="clay-btn clay-btn-primary h-14 mt-2 rounded-2xl w-full text-lg flex items-center justify-center"
-          >
-            {loading ? 'Creando cuenta...' : 'Crear cuenta gratis'}
-          </button>
-        </form>
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-slate-700 font-semibold">Correo Electrónico</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="tu@email.com"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                autoComplete="email"
+                disabled={loading}
+                className="h-12 border-slate-300 focus-visible:ring-blue-600 text-base rounded-xl bg-white"
+              />
+            </div>
 
-        <p className="mt-8 text-center text-sm font-medium text-slate-500">
-          ¿Ya tienes cuenta?{' '}
-          <Link href="/login" id="go-to-login" className="text-[var(--brand-500)] font-bold hover:underline">Ingresar</Link>
-        </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-slate-700 font-semibold">Contraseña</Label>
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="Mínimo 8 caract."
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  autoComplete="new-password"
+                  disabled={loading}
+                  className="h-12 border-slate-300 focus-visible:ring-blue-600 text-base rounded-xl bg-white"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword" className="text-slate-700 font-semibold">Confirmar</Label>
+                <Input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  placeholder="Repetir..."
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                  disabled={loading}
+                  className="h-12 border-slate-300 focus-visible:ring-blue-600 text-base rounded-xl bg-white"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-2 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-medium animate-in slide-in-from-top-1">
+                <ShieldCheck className="h-5 w-5 shrink-0" />
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              id="register-submit"
+              disabled={loading}
+              className="h-14 mt-4 w-full rounded-full text-base font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-lg shadow-blue-600/20 disabled:opacity-70 flex items-center justify-center"
+            >
+              {loading ? (
+                <div className="flex items-center gap-2">
+                  <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Creando cuenta...
+                </div>
+              ) : 'Comenzar ahora'}
+            </button>
+          </form>
+
+          <p className="mt-8 text-center text-slate-500 font-medium">
+            ¿Ya tienes cuenta?{' '}
+            <Link href="/login" id="go-to-login" className="text-blue-600 font-bold hover:text-blue-700 hover:underline transition-colors">
+              Iniciar Sesión
+            </Link>
+          </p>
+          <p className="mt-8 text-center text-xs text-slate-400">
+            Al registrarte aceptas nuestros Términos de Servicio y Políticas de Privacidad.
+          </p>
+        </div>
+      </div>
+
+      {/* Columna Derecha: Value Prop (Quiet Luxury) */}
+      <div className="hidden lg:flex w-1/2 bg-slate-950 text-white relative items-center justify-center p-16">
+        <div className="absolute inset-0 bg-blue-600/5 pattern-grid-lg" />
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-purple-500/10" />
+        
+        <div className="relative z-10 max-w-lg">
+          <div className="mb-10">
+            <h2 className="text-4xl font-extrabold tracking-tight mb-4 leading-tight">
+              Recupera tu liquidez. <br/>
+              <span className="text-blue-400">Sin perder a tus clientes.</span>
+            </h2>
+            <p className="text-lg text-slate-400">
+              Únete a cientos de emprendedores que dejaron de usar libretas y Excel para gestionar sus cobros.
+            </p>
+          </div>
+
+          <div className="space-y-8">
+            <div className="flex gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-blue-500/10 flex items-center justify-center shrink-0 border border-blue-500/20">
+                <MessageSquare className="h-6 w-6 text-blue-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-100 mb-1">Cobros por WhatsApp</h3>
+                <p className="text-slate-400 text-sm leading-relaxed">Envía recordatorios amables y estados de cuenta directamente al chat de tu cliente con un clic.</p>
+              </div>
+            </div>
+
+            <div className="flex gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-purple-500/10 flex items-center justify-center shrink-0 border border-purple-500/20">
+                <Zap className="h-6 w-6 text-purple-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-100 mb-1">Control de Abonos</h3>
+                <p className="text-slate-400 text-sm leading-relaxed">Registra pagos parciales y abonos sin descuadrar la cuenta. El sistema calcula los saldos automáticamente.</p>
+              </div>
+            </div>
+
+            <div className="flex gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-green-500/10 flex items-center justify-center shrink-0 border border-green-500/20">
+                <ShieldCheck className="h-6 w-6 text-green-400" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-100 mb-1">Cero Perdida de Datos</h3>
+                <p className="text-slate-400 text-sm leading-relaxed">Tu cartera está 100% en la nube, segura y disponible desde tu celular o computador en cualquier momento.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-16 p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-3">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <svg key={star} className="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              ))}
+            </div>
+            <p className="text-slate-300 font-medium leading-relaxed italic">
+              &ldquo;Antes perdía horas viendo quién me debía y enviando mensajes. Ahora el software me dice a quién cobrarle hoy y le manda el mensaje listo a WhatsApp. Recuperé cartera vieja en 2 semanas.&rdquo;
+            </p>
+            <p className="text-sm font-bold text-white mt-4">— Cliente Satisfecho</p>
+          </div>
+        </div>
       </div>
     </div>
   )
