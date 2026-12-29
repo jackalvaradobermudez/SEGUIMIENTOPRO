@@ -205,7 +205,7 @@ export function ClientDetail({
     for (const reminder of reminders) {
       events.push({
         id: `reminder-${reminder.id}`,
-        date: reminder.remind_at,
+        date: reminder.remind_at.slice(0, 10),
         type: 'reminder',
         title: reminder.title,
         description: reminder.description ?? undefined,

@@ -46,7 +46,7 @@ export function ReminderForm({ onSuccess }: { onSuccess: () => void }) {
       reminder_type: 'collection',
       title: '',
       description: '',
-      remind_at: new Date().toISOString().split('T')[0],
+      remind_at: new Date().toLocaleDateString('en-CA'),
       client_id: '',
       sale_id: '',
     },
