@@ -93,17 +93,25 @@ export async function cancelSaleAction(saleId: string) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  const { error } = await supabase
+  // La migración 012 devuelve los productos al inventario al cambiar el estado.
+  const { data: cancelled, error } = await supabase
     .from('sales')
     .update({ status: 'cancelled' })
     .eq('id', saleId)
     .eq('business_id', business.id)
+    .in('status', ['pending', 'partial', 'overdue'])
+    .select('id')
 
   if (error) {
     return { error: 'No se pudo cancelar la venta. Intenta de nuevo.' }
   }
+  if (cancelled.length === 0) {
+    return { error: 'Esta venta ya está pagada o cancelada.' }
+  }
 
   revalidatePath('/dashboard/sales')
   revalidatePath(`/dashboard/sales/${saleId}`)
+  revalidatePath('/dashboard/products')
+  revalidatePath('/dashboard')
   return { success: true }
 }
