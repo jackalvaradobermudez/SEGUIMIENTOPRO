@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { todayISO as todayInTz } from '@/lib/time'
+import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { getWhatsAppMessage } from '@/lib/whatsapp/get-message'
 import { SaleDetail } from './sale-detail'
 import type { Metadata } from 'next'
@@ -53,7 +54,7 @@ export default async function SaleDetailPage({
   const today = todayInTz(business.timezone)
   let templateType = 'reminder_soft'
   if (sale.due_date) {
-    if (sale.due_date < today || sale.status === 'overdue') templateType = 'reminder_overdue'
+    if (sale.due_date < today) templateType = 'reminder_overdue'
     else if (sale.due_date === today) templateType = 'reminder_due_day'
   }
   const whatsAppMessage = await getWhatsAppMessage(templateType, {
@@ -67,7 +68,7 @@ export default async function SaleDetailPage({
 
   return (
     <SaleDetail
-      sale={sale}
+      sale={{ ...sale, status: getEffectiveSaleStatus(sale, today) }}
       clientName={client?.name ?? 'Cliente'}
       clientPhone={client?.phone ?? null}
       items={items ?? []}

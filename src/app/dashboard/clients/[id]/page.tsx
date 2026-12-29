@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { getEffectiveSaleStatus } from '@/lib/sale-status'
+import { todayISO as todayInTz } from '@/lib/time'
 import { getWhatsAppMessage } from '@/lib/whatsapp/get-message'
 import { ClientDetail } from './client-detail'
 import type { Metadata } from 'next'
@@ -123,6 +125,7 @@ export default async function ClientDetailPage({
     if (count > 0) avgPaymentDays = Math.round(totalDays / count)
   }
 
+  const today = todayInTz(business.timezone)
   const MS_PER_DAY = 1000 * 60 * 60 * 24 // milliseconds per day
   const lastSale = sales[0]
   const daysSinceLastSale = lastSale
@@ -145,7 +148,7 @@ export default async function ClientDetailPage({
   return (
     <ClientDetail
       client={client}
-      sales={sales}
+      sales={sales.map((s) => ({ ...s, status: getEffectiveSaleStatus(s, today) }))}
       payments={payments ?? []}
       collectionActions={collectionActions ?? []}
       reminders={reminders ?? []}

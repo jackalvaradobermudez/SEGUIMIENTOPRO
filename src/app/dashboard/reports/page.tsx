@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
-import { currentYearMonth, daysInMonth } from '@/lib/time'
+import { currentYearMonth, daysInMonth, todayISO as todayInTz } from '@/lib/time'
+import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { formatCurrency } from '@/lib/utils'
 import { ExportDataDropdown } from '@/components/reports/export-data-dropdown'
 import { AGING_BUCKETS, SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
@@ -65,6 +66,7 @@ export default async function ReportsPage({
 
   const business = await getActiveBusiness()
   const supabase = await createClient()
+  const today = todayInTz(business.timezone)
   const { start, end } = getPeriodRange(period, business.timezone)
 
   // ── Queries paralelas ─────────────────────────────────────────────────────
@@ -96,7 +98,9 @@ export default async function ReportsPage({
   const clientMap = new Map((allClients ?? []).map((c) => [c.id, c.name]))
 
   // ── KPIs del período ──────────────────────────────────────────────────────
-  const activeSales = (periodSales ?? []).filter((s) => s.status !== 'cancelled')
+  const activeSales = (periodSales ?? [])
+    .filter((s) => s.status !== 'cancelled')
+    .map((s) => ({ ...s, status: getEffectiveSaleStatus(s, today) }))
   const totalSold = activeSales.reduce((acc, s) => acc + s.total_amount, 0)
   const totalCollected = activeSales.reduce((acc, s) => acc + s.paid_amount, 0)
   const totalPending = activeSales.reduce((acc, s) => acc + (s.balance ?? 0), 0)
