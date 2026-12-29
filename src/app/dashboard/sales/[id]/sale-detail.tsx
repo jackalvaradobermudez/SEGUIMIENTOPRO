@@ -299,7 +299,7 @@ export function SaleDetail({
           <DialogHeader>
             <DialogTitle>¿Cancelar esta venta?</DialogTitle>
             <DialogDescription>
-              La venta #{sale.sale_number} pasará a estado cancelada. Esta acción no se puede deshacer desde aquí.
+              La venta #{sale.sale_number} pasará a estado cancelada y los productos con control de inventario volverán al stock. Esta acción no se puede deshacer desde aquí.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
