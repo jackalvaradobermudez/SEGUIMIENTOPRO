@@ -45,6 +45,8 @@ export type Database = {
           currency: string
           deleted_at: string | null
           description: string | null
+          email_client_alerts: boolean
+          email_weekly_summary: boolean
           id: string
           logo_url: string | null
           name: string
@@ -60,6 +62,8 @@ export type Database = {
           currency?: string
           deleted_at?: string | null
           description?: string | null
+          email_client_alerts?: boolean
+          email_weekly_summary?: boolean
           id?: string
           logo_url?: string | null
           name: string
@@ -74,6 +78,8 @@ export type Database = {
           currency?: string
           deleted_at?: string | null
           description?: string | null
+          email_client_alerts?: boolean
+          email_weekly_summary?: boolean
           id?: string
           logo_url?: string | null
           name?: string
@@ -294,6 +300,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_log: {
+        Row: {
+          business_id: string
+          created_at: string
+          dedupe_key: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          dedupe_key: string
+          id?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_log_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"

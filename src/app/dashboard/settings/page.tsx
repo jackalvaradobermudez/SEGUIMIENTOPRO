@@ -9,6 +9,7 @@ import { NotificationsSettingsCard } from '@/components/settings/notifications-s
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlanUpgradeSection } from '@/components/billing/plan-upgrade-section'
 import { formatDate } from '@/lib/utils'
+import { isEmailConfigured } from '@/lib/email/send'
 import { LogoutButton } from './logout-button'
 import type { Metadata } from 'next'
 
@@ -29,6 +30,12 @@ export default async function SettingsPage() {
     .eq('business_id', business.id)
     .eq('period_year', year)
     .eq('period_month', month)
+    .maybeSingle()
+
+  const { data: emailPreferences } = await supabase
+    .from('businesses')
+    .select('email_client_alerts, email_weekly_summary')
+    .eq('id', business.id)
     .maybeSingle()
 
   return (
@@ -90,7 +97,13 @@ export default async function SettingsPage() {
 
         <WhatsAppTemplatesSection />
 
-        <NotificationsSettingsCard />
+        <NotificationsSettingsCard
+          emailPreferences={{
+            clientAlerts: emailPreferences?.email_client_alerts ?? false,
+            weeklySummary: emailPreferences?.email_weekly_summary ?? false,
+          }}
+          emailEnabled={isEmailConfigured()}
+        />
 
         <Card>
           <CardHeader>
