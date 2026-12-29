@@ -1,10 +1,11 @@
 'use client'
 
-import { ChevronDown, Plus, Search, Settings, ShoppingCart, Users, CreditCard, LayoutDashboard, Menu } from 'lucide-react'
+import { ChevronDown, Plus, Settings, ShoppingCart, Users, CreditCard, LayoutDashboard, Menu } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useRef, useEffect } from 'react'
 import { User } from '@supabase/supabase-js'
 import { NotificationsDropdown } from '@/components/layout/notifications-dropdown'
+import GlobalSearch from '@/components/layout/global-search'
 import { useSidebar } from '@/components/layout/sidebar-provider'
 
 interface HeaderProps {
@@ -85,18 +86,7 @@ export default function Header({ user }: HeaderProps) {
       </div>
 
       {/* Center: Search */}
-      <div className="hidden md:flex h-10 w-[320px] lg:w-[360px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 transition-all duration-200 focus-within:border-white/20 focus-within:bg-white/10 shadow-none">
-        <Search size={16} className="text-slate-400" />
-        <input
-          type="text"
-          placeholder="Buscar clientes, ventas, cobros..."
-          className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 outline-none border-none shadow-none ring-0 focus:outline-none"
-        />
-        <div className="flex items-center gap-1 rounded-md border border-white/10 bg-black/20 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 shadow-none">
-          <span>⌘</span>
-          <span>K</span>
-        </div>
-      </div>
+      <GlobalSearch />
 
       {/* Right: CTA Creación Rápida + Configuración + Notificaciones + Avatar */}
       <div className="flex items-center gap-4">

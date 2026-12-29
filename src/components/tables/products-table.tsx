@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import Link from 'next/link'
-import { Package } from 'lucide-react'
+import { Package, Pencil, Trash2 } from 'lucide-react'
 import { StockBadge } from '@/components/inventory/StockBadge'
 import {
   Select,
@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { toggleProductActiveAction } from '@/app/dashboard/products/actions'
+import { deleteProductAction, toggleProductActiveAction } from '@/app/dashboard/products/actions'
 import { formatCurrency } from '@/lib/utils'
 
 export type ProductRow = {
@@ -59,6 +59,18 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
       return
     }
     toast.success(next ? 'Producto activado' : 'Producto desactivado')
+  }
+
+  async function handleDelete(product: ProductRow) {
+    if (!window.confirm(`¿Eliminar "${product.name}"? Esta acción no se puede deshacer.`)) return
+    setRows((prev) => prev.filter((p) => p.id !== product.id))
+    const result = await deleteProductAction(product.id)
+    if (result?.error) {
+      toast.error(result.error)
+      setRows((prev) => [...prev, product].sort((a, b) => a.name.localeCompare(b.name)))
+      return
+    }
+    toast.success('Producto eliminado')
   }
 
   if (products.length === 0) {
@@ -101,6 +113,7 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                 <TableHead className="text-right">Margen</TableHead>
                 <TableHead className="text-right">Stock</TableHead>
                 <TableHead className="text-center">Estado</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -135,6 +148,27 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                           onCheckedChange={(checked) => handleToggle(product.id, checked)}
                           aria-label={product.is_active ? 'Desactivar producto' : 'Activar producto'}
                         />
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/dashboard/products/${product.id}/edit`}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[var(--text-secondary)] transition-colors hover:bg-slate-100 hover:text-[var(--brand-700)]"
+                          aria-label="Editar producto"
+                          title="Editar"
+                        >
+                          <Pencil size={14} />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(product)}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[var(--text-secondary)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-[var(--danger-500)]"
+                          aria-label="Eliminar producto"
+                          title="Eliminar"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     </TableCell>
                   </TableRow>
