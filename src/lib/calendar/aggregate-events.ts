@@ -36,10 +36,12 @@ export function aggregateEvents(params: {
 
   // 1. Reminders
   for (const r of params.reminders) {
-    if (r.remind_at < monthStart || r.remind_at >= monthEnd) continue
+    // remind_at es timestamptz, pero se guarda solo la fecha (medianoche UTC).
+    const date = r.remind_at.slice(0, 10)
+    if (date < monthStart || date >= monthEnd) continue
     events.push({
       id: r.id,
-      date: r.remind_at,
+      date,
       type: 'reminder',
       title: r.title,
       description: r.description ?? undefined,

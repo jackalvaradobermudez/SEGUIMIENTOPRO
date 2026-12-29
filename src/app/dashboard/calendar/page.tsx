@@ -38,7 +38,6 @@ export default async function CalendarPage({
       .select('*')
       .eq('business_id', business.id)
       .eq('is_completed', false)
-      .is('deleted_at', null)
       .gte('remind_at', monthStart)
       .lt('remind_at', monthEnd),
     supabase
