@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { ConsentCard, type ConsentStatus } from '@/components/clients/consent-card'
 import { ClientForm, type GroupOption } from '@/components/forms/client-form'
 import { StatementPDFButton } from '@/components/shared/pdf-download-button'
 import { deleteClientAction } from '@/app/dashboard/clients/actions'
@@ -114,6 +115,7 @@ type ClientDetailProps = {
   whatsAppMessage: string
   groups: GroupOption[]
   groupName: string | null
+  consents: ConsentStatus[]
 }
 
 export function ClientDetail({
@@ -132,6 +134,7 @@ export function ClientDetail({
   whatsAppMessage,
   groups,
   groupName,
+  consents,
 }: ClientDetailProps) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -390,6 +393,8 @@ export function ClientDetail({
           {formatCurrency(totalDebt, currency)}
         </p>
       </div>
+
+      <ConsentCard client={client} businessName={businessName} consents={consents} />
 
       {/* Ventas */}
       <div className="section-header">

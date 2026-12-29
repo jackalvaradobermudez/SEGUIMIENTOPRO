@@ -4,6 +4,7 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { todayISO as todayInTz } from '@/lib/time'
 import { getWhatsAppMessage } from '@/lib/whatsapp/get-message'
+import type { ConsentStatus } from '@/components/clients/consent-card'
 import { ClientDetail } from './client-detail'
 import type { Metadata } from 'next'
 
@@ -37,7 +38,7 @@ export default async function ClientDetailPage({
   const { data: client } = await supabase
     .from('clients')
     .select(
-      'id, business_id, name, phone, email, address, company, id_number, birthday, notes, tags, group_id, created_at, updated_at, deleted_at'
+      'id, business_id, name, phone, email, address, company, id_number, birthday, notes, tags, group_id, consent_token, created_at, updated_at, deleted_at'
     )
     .eq('id', id)
     .eq('business_id', business.id)
@@ -68,7 +69,7 @@ export default async function ClientDetailPage({
 
   const saleIds = sales.map((s) => s.id)
 
-  const [{ data: payments }, { data: collectionActions }, { data: reminders }] =
+  const [{ data: payments }, { data: collectionActions }, { data: reminders }, { data: consents }] =
     await Promise.all([
       supabase
         .from('payments')
@@ -89,6 +90,10 @@ export default async function ClientDetailPage({
         .eq('business_id', business.id)
         .eq('client_id', client.id)
         .order('remind_at', { ascending: false }),
+      supabase
+        .from('v_client_consents')
+        .select('channel, granted, created_at')
+        .eq('client_id', client.id),
     ])
 
   // Total debt: excluye canceladas, suma balances (nullable por columna GENERATED)
@@ -173,6 +178,11 @@ export default async function ClientDetailPage({
       whatsAppMessage={whatsAppMessage}
       groups={groups ?? []}
       groupName={groupName}
+      consents={(consents ?? []).map((c) => ({
+        channel: c.channel as ConsentStatus['channel'],
+        granted: c.granted === true,
+        date: c.created_at!,
+      }))}
     />
   )
 }

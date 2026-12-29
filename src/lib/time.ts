@@ -24,6 +24,21 @@ export function todayISO(timeZone: string): string {
   return `${year}-${pad2(month)}-${pad2(day)}`
 }
 
+/** Hora actual (0-23) en la zona horaria dada. */
+export function currentHour(timeZone: string): number {
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+}
+
+/**
+ * Día de una gestión en la zona dada, como YYYY-MM-DD. Las registradas a mano solo
+ * guardan la fecha, a medianoche UTC: convertirlas mostraría el día anterior.
+ */
+export function actionDateISO(timestamp: string, timeZone: string): string {
+  if (/T00:00:00(\.0+)?(Z|\+00:00)$/.test(timestamp)) return timestamp.slice(0, 10)
+  const { year, month, day } = partsInZone(new Date(timestamp), timeZone)
+  return `${year}-${pad2(month)}-${pad2(day)}`
+}
+
 /** Primer día del mes actual (YYYY-MM-DD) en la zona horaria dada. */
 export function startOfMonthISO(timeZone: string): string {
   const { year, month } = partsInZone(new Date(), timeZone)

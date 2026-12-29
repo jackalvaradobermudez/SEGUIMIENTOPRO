@@ -19,7 +19,9 @@ function PageviewTracker() {
 }
 
 export function GoogleAnalytics() {
-  if (!GA_MEASUREMENT_ID) return null
+  const pathname = usePathname()
+  // El enlace de autorización identifica a un cliente: esa dirección no se comparte con Google.
+  if (!GA_MEASUREMENT_ID || pathname.startsWith('/autorizar/')) return null
 
   return (
     <>
