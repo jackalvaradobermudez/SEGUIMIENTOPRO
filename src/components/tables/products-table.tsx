@@ -22,7 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { deleteProductAction, toggleProductActiveAction } from '@/app/dashboard/products/actions'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
 
 export type ProductRow = {
   id: string
@@ -34,6 +34,8 @@ export type ProductRow = {
   stock_minimum: number
   track_stock: boolean
   is_active: boolean
+  lot: string | null
+  expiry_date: string | null
 }
 
 export function ProductsTable({ products, currency }: { products: ProductRow[]; currency: string }) {
@@ -112,6 +114,8 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                 <TableHead className="text-right">Costo</TableHead>
                 <TableHead className="text-right">Margen</TableHead>
                 <TableHead className="text-right">Stock</TableHead>
+                <TableHead>Lote</TableHead>
+                <TableHead>Vencimiento</TableHead>
                 <TableHead className="text-center">Estado</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
@@ -122,6 +126,8 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                   product.cost_price != null && product.default_price > 0
                     ? Math.round(((product.default_price - product.cost_price) / product.default_price) * 100)
                     : null
+                const today = new Date().toISOString().split('T')[0]
+                const expired = product.expiry_date != null && product.expiry_date < today
 
                 return (
                   <TableRow key={product.id}>
@@ -137,6 +143,16 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                     <TableCell className="text-right tabular-nums">
                       {product.track_stock ? (
                         <StockBadge stock={product.stock} minimum={product.stock_minimum} trackStock={true} />
+                      ) : (
+                        '—'
+                      )}
+                    </TableCell>
+                    <TableCell className="text-[var(--text-secondary)]">{product.lot ?? '—'}</TableCell>
+                    <TableCell>
+                      {product.expiry_date ? (
+                        <span className={expired ? 'font-medium text-[var(--danger-500)]' : 'text-[var(--text-secondary)]'}>
+                          {formatDate(product.expiry_date)}
+                        </span>
                       ) : (
                         '—'
                       )}
