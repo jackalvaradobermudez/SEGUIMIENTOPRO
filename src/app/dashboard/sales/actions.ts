@@ -31,6 +31,7 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
       due_date: data.sale_type === 'credit' ? data.due_date || null : null,
       installments: data.installments,
       discount: data.discount,
+      shipping_cost: data.shipping_cost,
       payment_method: data.payment_method,
       notes: data.notes?.trim() || null,
       deleted_at: null,

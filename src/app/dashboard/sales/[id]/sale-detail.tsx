@@ -202,6 +202,12 @@ export function SaleDetail({
             <span className="text-muted-foreground">Total</span>
             <span className="font-semibold">{formatCurrency(sale.total_amount, currency)}</span>
           </div>
+          {Number(sale.shipping_cost ?? 0) > 0 && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Envío</span>
+              <span>{formatCurrency(Number(sale.shipping_cost), currency)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Pagado</span>
             <span className="font-semibold">{formatCurrency(sale.paid_amount, currency)}</span>

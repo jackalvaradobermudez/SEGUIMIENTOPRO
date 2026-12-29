@@ -21,6 +21,7 @@ export type ClientRow = {
   phone: string | null
   email: string | null
   company: string | null
+  groupName: string | null
   pendingBalance: number
   lastSaleDate: string | null
 }
@@ -197,6 +198,7 @@ export function ClientsTable({ clients, currency }: { clients: ClientRow[]; curr
                 <TableHead>Nombre</TableHead>
                 <TableHead>Teléfono</TableHead>
                 <TableHead>Empresa</TableHead>
+                <TableHead>Grupo</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead className="text-right">
                   <button onClick={() => toggleSort('pendingBalance')} className="inline-flex items-center cursor-pointer hover:text-indigo-600 transition-colors">
@@ -220,6 +222,15 @@ export function ClientsTable({ clients, currency }: { clients: ClientRow[]; curr
                   </TableCell>
                   <TableCell className="text-[var(--text-secondary)]">{client.phone ?? '—'}</TableCell>
                   <TableCell className="text-[var(--text-secondary)]">{client.company ?? '—'}</TableCell>
+                  <TableCell className="text-[var(--text-secondary)]">
+                    {client.groupName ? (
+                      <span className="inline-flex items-center rounded-full bg-[var(--brand-500)]/10 px-2 py-0.5 text-xs font-medium text-[var(--brand-700)]">
+                        {client.groupName}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </TableCell>
                   <TableCell className="text-[var(--text-secondary)]">{client.email ?? '—'}</TableCell>
                   <TableCell className={client.pendingBalance > 0 ? 'text-right font-semibold text-[var(--warning-500)] tabular-nums' : 'text-right text-[var(--text-secondary)] tabular-nums'}>
                     {formatCurrency(client.pendingBalance, currency)}

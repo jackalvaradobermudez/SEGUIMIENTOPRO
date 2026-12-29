@@ -9,6 +9,7 @@ export const clientSchema = z.object({
   id_number: z.string().max(20).optional().or(z.literal('')),
   birthday: z.string().optional().or(z.literal('')),
   notes: z.string().max(500).optional().or(z.literal('')),
+  group_id: z.string().uuid().optional().or(z.literal('')),
 })
 
 export type ClientFormData = z.infer<typeof clientSchema>
