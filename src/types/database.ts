@@ -676,6 +676,42 @@ export type Database = {
           },
         ]
       }
+      sale_installments: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string
+          id: string
+          number: number
+          sale_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          due_date: string
+          id?: string
+          number: number
+          sale_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          number?: number
+          sale_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_installments_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_items: {
         Row: {
           created_at: string
@@ -898,6 +934,8 @@ export type Database = {
           client_phone: string | null
           days_overdue: number | null
           due_date: string | null
+          installment_count: number | null
+          installment_number: number | null
           last_collection_date: string | null
           last_collection_result:
             | Database["public"]["Enums"]["collection_result"]
@@ -994,6 +1032,20 @@ export type Database = {
           },
         ]
       }
+      v_receivables: {
+        Row: {
+          balance: number | null
+          business_id: string | null
+          client_id: string | null
+          due_date: string | null
+          installment_count: number | null
+          installment_number: number | null
+          sale_id: string | null
+          sale_number: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_upcoming_birthdays: {
         Row: {
           birth_day: number | null
@@ -1042,6 +1094,8 @@ export type Database = {
           client_phone: string | null
           days_until_due: number | null
           due_date: string | null
+          installment_count: number | null
+          installment_number: number | null
           sale_id: string | null
           sale_number: number | null
         }

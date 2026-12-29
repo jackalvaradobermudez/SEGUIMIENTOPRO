@@ -52,6 +52,11 @@ import {
   type ProductOption,
 } from "@/components/forms/sale-item-row";
 import { PAYMENT_METHOD_OPTIONS } from "@/lib/constants";
+import {
+  INSTALLMENT_FREQUENCIES,
+  MAX_INSTALLMENTS,
+  buildInstallmentPlan,
+} from "@/lib/installments";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export type ClientOption = {
@@ -85,6 +90,7 @@ export function SaleForm({
       sale_date: new Date().toISOString().split("T")[0],
       due_date: "",
       installments: 1,
+      installment_frequency: "monthly",
       discount: 0,
       shipping_cost: 0,
       payment_method: "cash",
@@ -102,6 +108,14 @@ export function SaleForm({
   const discount = useWatch({ control: form.control, name: "discount" }) || 0;
   const shipping = useWatch({ control: form.control, name: "shipping_cost" }) || 0;
   const items = useWatch({ control: form.control, name: "items" });
+  const dueDate = useWatch({ control: form.control, name: "due_date" });
+  const frequency = useWatch({
+    control: form.control,
+    name: "installment_frequency",
+  });
+  const installments = Number(
+    useWatch({ control: form.control, name: "installments" }),
+  );
 
   const selectedClient = clients.find((c) => c.id === clientId);
   const subtotal = items.reduce(
@@ -114,6 +128,19 @@ export function SaleForm({
     ? Math.round((subtotal * groupPercent) / 100 * 100) / 100
     : Number(discount);
   const total = Math.max(subtotal - effectiveDiscount + Number(shipping), 0);
+  const hasPlan = saleType === "credit" && installments > 1;
+  const plan =
+    hasPlan &&
+    dueDate &&
+    Number.isInteger(installments) &&
+    installments <= MAX_INSTALLMENTS
+      ? buildInstallmentPlan({
+          total,
+          count: installments,
+          firstDueDate: dueDate,
+          frequency,
+        })
+      : [];
 
   function applyGroupDefaults(client: ClientOption) {
     const percent = Number(client.discount_percent) || 0
@@ -293,7 +320,11 @@ export function SaleForm({
               name="due_date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Fecha de vencimiento *</FormLabel>
+                  <FormLabel>
+                    {hasPlan
+                      ? "Fecha de la primera cuota *"
+                      : "Fecha de vencimiento *"}
+                  </FormLabel>
                   <Popover>
                     <PopoverTrigger
                       render={
@@ -377,12 +408,51 @@ export function SaleForm({
                 <FormItem>
                   <FormLabel>Número de cuotas</FormLabel>
                   <FormControl>
-                    <Input type="number" min={1} {...field} />
+                    <Input
+                      type="number"
+                      min={1}
+                      max={MAX_INSTALLMENTS}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            {hasPlan && (
+              <FormField
+                control={form.control}
+                name="installment_frequency"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Frecuencia de las cuotas</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger
+                          className="w-full"
+                          id="installment-frequency"
+                        >
+                          <SelectValue>
+                            {INSTALLMENT_FREQUENCIES[field.value]}
+                          </SelectValue>
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.entries(INSTALLMENT_FREQUENCIES).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          ),
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
         )}
 
@@ -475,6 +545,27 @@ export function SaleForm({
             <span>{formatCurrency(total, currency)}</span>
           </div>
         </div>
+
+        {plan.length > 0 && (
+          <div
+            id="installment-preview"
+            className="ml-auto flex w-full max-w-xs flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border)] p-4 text-sm"
+          >
+            <p className="font-medium">Plan de cuotas</p>
+            <ol className="flex max-h-60 flex-col gap-1 overflow-y-auto">
+              {plan.map((item) => (
+                <li key={item.number} className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">
+                    {item.number}. {formatDate(item.due_date)}
+                  </span>
+                  <span className="tabular-nums">
+                    {formatCurrency(item.amount, currency)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
 
         <FormField
           control={form.control}

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_INSTALLMENTS } from '@/lib/installments'
 
 export const saleItemSchema = z.object({
   product_id: z.string().uuid().optional(),
@@ -13,7 +14,13 @@ export const saleSchema = z
     sale_type: z.enum(['cash', 'credit']),
     sale_date: z.string(),
     due_date: z.string().optional().or(z.literal('')),
-    installments: z.coerce.number().min(1).default(1),
+    installments: z.coerce
+      .number()
+      .int('El número de cuotas debe ser entero')
+      .min(1, 'Mínimo 1 cuota')
+      .max(MAX_INSTALLMENTS, `Máximo ${MAX_INSTALLMENTS} cuotas`)
+      .default(1),
+    installment_frequency: z.enum(['weekly', 'biweekly', 'monthly']).default('monthly'),
     discount: z.coerce.number().min(0).default(0),
     shipping_cost: z.coerce.number().min(0, 'El envío no puede ser negativo').default(0),
     payment_method: z.enum(['cash', 'transfer', 'card', 'other']),

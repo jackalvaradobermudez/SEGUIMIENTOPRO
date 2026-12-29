@@ -15,8 +15,14 @@ export function formatCurrency(amount: number, currency = 'COP'): string {
   }).format(amount)
 }
 
+// Una fecha sin hora (YYYY-MM-DD) se lee como medianoche UTC; formatearla en la
+// zona del navegador mostraría el día anterior en América.
+const dateOnlyZone = (date: string | Date) =>
+  typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { timeZone: 'UTC' } : {}
+
 export function formatDate(date: string | Date): string {
   return new Intl.DateTimeFormat('es-CO', {
+    ...dateOnlyZone(date),
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -25,6 +31,7 @@ export function formatDate(date: string | Date): string {
 
 export function formatDateShort(date: string | Date): string {
   return new Intl.DateTimeFormat('es-CO', {
+    ...dateOnlyZone(date),
     day: 'numeric',
     month: 'short',
   }).format(new Date(date))
