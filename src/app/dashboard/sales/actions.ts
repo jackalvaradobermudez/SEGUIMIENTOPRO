@@ -93,7 +93,7 @@ export async function cancelSaleAction(saleId: string) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  // La migración 012 devuelve los productos al inventario al cambiar el estado.
+  // La migración 014 devuelve los productos al inventario al cambiar el estado.
   const { data: cancelled, error } = await supabase
     .from('sales')
     .update({ status: 'cancelled' })

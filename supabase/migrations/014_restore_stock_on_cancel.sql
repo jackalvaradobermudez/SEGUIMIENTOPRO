@@ -1,5 +1,5 @@
 -- ============================================================
--- SeguimientoPro — Migración 012: cancelar una venta devuelve el inventario
+-- SeguimientoPro — Migración 014: cancelar una venta devuelve el inventario
 -- 1. Al pasar una venta a 'cancelled', sus productos vuelven al stock.
 -- 2. Un cambio de abonos ya no "revive" una venta cancelada.
 -- No ajusta ventas canceladas antes de esta migración.
