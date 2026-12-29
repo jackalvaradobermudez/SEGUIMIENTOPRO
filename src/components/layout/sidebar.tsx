@@ -15,7 +15,8 @@ import {
   Calendar, 
   BarChart3, 
   Settings,
-  FileText
+  FileText,
+  Store
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSidebar } from '@/components/layout/sidebar-provider'
@@ -25,6 +26,7 @@ const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/clients', label: 'Clientes', icon: Users },
   { href: '/dashboard/products', label: 'Productos', icon: Package },
+  { href: '/dashboard/catalog', label: 'Catálogo', icon: Store },
   { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
   { href: '/dashboard/collections', label: 'Cobros', icon: CreditCard, badge: 'CORE' },
   { href: '/dashboard/calendar', label: 'Calendario', icon: Calendar },
