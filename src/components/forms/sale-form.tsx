@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
   useForm,
   useFieldArray,
@@ -10,7 +9,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Check, ChevronsUpDown, Plus, CalendarIcon } from "lucide-react";
+import { Plus, CalendarIcon } from "lucide-react";
 import { saleSchema, type SaleFormData } from "@/lib/validations/sale";
 import { createSaleAction } from "@/app/dashboard/sales/actions";
 import { trackEvent } from "@/lib/analytics/gtag";
@@ -24,14 +23,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import {
   Select,
   SelectContent,
@@ -48,6 +39,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import {
+  ClientCombobox,
+  type ClientOption,
+} from "@/components/forms/client-combobox";
+import {
   SaleItemRow,
   type ProductOption,
 } from "@/components/forms/sale-item-row";
@@ -57,16 +52,7 @@ import {
   MAX_INSTALLMENTS,
   buildInstallmentPlan,
 } from "@/lib/installments";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-
-export type ClientOption = {
-  id: string
-  name: string
-  phone: string | null
-  discount_percent: number
-  credit_days: number
-  shipping_cost: number
-}
+import { formatCurrency, formatDate, getPaymentMethodLabel } from "@/lib/utils";
 
 export function SaleForm({
   clients,
@@ -78,7 +64,6 @@ export function SaleForm({
   currency: string
 }) {
   const [submitting, setSubmitting] = useState(false)
-  const [clientPopoverOpen, setClientPopoverOpen] = useState(false)
   const [autoDiscount, setAutoDiscount] = useState(false)
 
   const form = useForm<SaleFormData>({
@@ -163,7 +148,6 @@ export function SaleForm({
 
   function handleSelectClient(client: ClientOption) {
     form.setValue("client_id", client.id)
-    setClientPopoverOpen(false)
     applyGroupDefaults(client)
   }
 
@@ -203,71 +187,11 @@ export function SaleForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Cliente *</FormLabel>
-              <Popover
-                open={clientPopoverOpen}
-                onOpenChange={setClientPopoverOpen}
-              >
-                <PopoverTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      className="w-full justify-between font-normal sm:w-80"
-                    />
-                  }
-                >
-                  <span className="truncate">
-                    {selectedClient
-                      ? `${selectedClient.name}${selectedClient.phone ? ` · ${selectedClient.phone}` : ""}`
-                      : "Selecciona un cliente..."}
-                  </span>
-                  <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-                </PopoverTrigger>
-                <PopoverContent className="w-80 p-0">
-                  <Command>
-                    <CommandInput placeholder="Buscar cliente..." />
-                    <CommandList>
-                      <CommandEmpty>
-                        <div className="flex flex-col items-center gap-2 py-2">
-                          <span>No se encontró el cliente.</span>
-                          <Link
-                            href="/dashboard/clients/new"
-                            target="_blank"
-                            id="sale-form-new-client-link"
-                            className="text-primary underline"
-                          >
-                            Crear cliente nuevo
-                          </Link>
-                        </div>
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {clients.map((client) => (
-                          <CommandItem
-                            key={client.id}
-                            value={`${client.name} ${client.phone ?? ""}`}
-                            onSelect={() => handleSelectClient(client)}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 size-4",
-                                field.value === client.id
-                                  ? "opacity-100"
-                                  : "opacity-0",
-                              )}
-                            />
-                            {client.name}
-                            {client.phone && (
-                              <span className="ml-2 text-muted-foreground">
-                                {client.phone}
-                              </span>
-                            )}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+              <ClientCombobox
+                clients={clients}
+                value={field.value}
+                onSelect={handleSelectClient}
+              />
               <FormMessage />
             </FormItem>
           )}
@@ -576,7 +500,7 @@ export function SaleForm({
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger className="w-56">
-                    <SelectValue />
+                    <SelectValue>{getPaymentMethodLabel(field.value)}</SelectValue>
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

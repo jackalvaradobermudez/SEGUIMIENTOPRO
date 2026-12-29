@@ -16,6 +16,7 @@ import {
   BarChart3, 
   Settings,
   FileText,
+  ClipboardList,
   Store
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -27,6 +28,7 @@ const NAV = [
   { href: '/dashboard/clients', label: 'Clientes', icon: Users },
   { href: '/dashboard/products', label: 'Productos', icon: Package },
   { href: '/dashboard/catalog', label: 'Catálogo', icon: Store },
+  { href: '/dashboard/quotes', label: 'Cotizaciones', icon: ClipboardList },
   { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
   { href: '/dashboard/collections', label: 'Cobros', icon: CreditCard, badge: 'CORE' },
   { href: '/dashboard/calendar', label: 'Calendario', icon: Calendar },
