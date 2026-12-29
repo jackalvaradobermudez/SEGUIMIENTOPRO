@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Plus, Truck } from 'lucide-react'
+import { StatusCard } from '@/components/career/career-cards'
 import { AdjustmentsCard } from '@/components/orders/adjustments-card'
 import { OrderStatusBadge } from '@/components/orders/order-status-badge'
 import { MovementCard, QuarterCard } from '@/components/orders/quarter-card'
@@ -8,6 +9,7 @@ import type { OrderStatus } from '@/lib/orders'
 import { formatPoints, formatUnits } from '@/lib/points'
 import { formatQuoteNumber } from '@/lib/quotes'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { getCareer } from '@/lib/supabase/get-career'
 import { getQuarters } from '@/lib/supabase/get-quarter'
 import { createClient } from '@/lib/supabase/server'
 import { todayISO } from '@/lib/time'
@@ -20,8 +22,9 @@ export default async function OrdersPage() {
   const supabase = await createClient()
   const today = todayISO(business.timezone)
 
-  const [{ quarters, current, failed: quartersFailed }, { data: orders, error }] = await Promise.all([
+  const [{ quarters, current, failed: quartersFailed }, career, { data: orders, error }] = await Promise.all([
     getQuarters(supabase, business.id, today),
+    getCareer(supabase, business.id, today),
     supabase
       .from('v_supplier_orders')
       .select('id, order_number, order_date, status, units, total_amount, points')
@@ -56,12 +59,13 @@ export default async function OrdersPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div>
+        <div className="flex flex-col gap-6">
           {quartersFailed ? (
             <p className="text-sm text-[var(--text-secondary)]">No pudimos cargar tu trimestre. Intenta de nuevo en unos minutos.</p>
           ) : (
             <QuarterCard current={current} latest={quarters[0] ?? null} />
           )}
+          {career && <StatusCard career={career} linkToProfile />}
         </div>
 
         {!orders?.length ? (

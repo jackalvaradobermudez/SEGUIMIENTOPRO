@@ -42,7 +42,7 @@ export function AdjustmentsCard({ adjustments, today }: { adjustments: Adjustmen
   return (
     <QuoteCard title="Sumar puntos a mano" id="adjustments-card">
       <p className="text-[var(--text-secondary)]">
-        Para puntos que no vienen de un pedido, como el desarrollo de equipo. Con un número negativo los restas.
+        Para puntos de pedidos que no registraste aquí o para corregir el total. Con un número negativo los restas.
       </p>
       <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
@@ -57,7 +57,7 @@ export function AdjustmentsCard({ adjustments, today }: { adjustments: Adjustmen
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="adjustment-reason">Motivo</Label>
-          <Input id="adjustment-reason" name="reason" maxLength={100} placeholder="Ej: desarrollo de equipo" required />
+          <Input id="adjustment-reason" name="reason" maxLength={100} placeholder="Ej: pedidos de octubre" required />
         </div>
         <Button type="submit" variant="outline" disabled={saving} className="self-start" id="add-adjustment">
           {saving ? 'Guardando...' : 'Sumar puntos'}

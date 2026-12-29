@@ -3,8 +3,9 @@ import { addDaysISO } from '@/lib/time'
 export type Level = { name: string; points: number }
 
 /**
- * Valores de partida para el formulario, sin confirmar con la compañía.
- * No se aplican solos: cada negocio los revisa, los cambia y los guarda.
+ * Consultora Estrella de Mary Kay Colombia: puntos de Producción Personal en el trimestre.
+ * Página "Programas Mary Kay" de EnContacto, guardada el 29 de diciembre de 2026.
+ * Son el punto de partida del formulario: cada negocio los puede cambiar.
  */
 export const REFERENCE_LEVELS: Level[] = [
   { name: 'Estrella Zafiro', points: 3600 },
@@ -37,6 +38,12 @@ export function quarterEnd(start: string): string {
   // Si ese día no existe tres meses después (30 de noviembre), el trimestre cierra con el mes.
   if (day > lastDay) return new Date(Date.UTC(year, month + 2, lastDay)).toISOString().slice(0, 10)
   return addDaysISO(new Date(Date.UTC(year, month + 2, day)).toISOString().slice(0, 10), -1)
+}
+
+/** Primer día del trimestre calendario de `today`: enero, abril, julio u octubre. */
+export function calendarQuarterStart(today: string): string {
+  const month = Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1
+  return `${today.slice(0, 4)}-${String(month).padStart(2, '0')}-01`
 }
 
 const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000)

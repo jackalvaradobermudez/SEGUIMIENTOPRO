@@ -41,6 +41,10 @@ export type Database = {
     Tables: {
       businesses: {
         Row: {
+          active_order_points: number | null
+          company: string | null
+          company_country: string | null
+          company_joined_on: string | null
           created_at: string
           currency: string
           deleted_at: string | null
@@ -48,6 +52,7 @@ export type Database = {
           email_client_alerts: boolean
           email_weekly_summary: boolean
           id: string
+          last_active_order_on: string | null
           logo_url: string | null
           name: string
           plan: string
@@ -58,6 +63,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active_order_points?: number | null
+          company?: string | null
+          company_country?: string | null
+          company_joined_on?: string | null
           created_at?: string
           currency?: string
           deleted_at?: string | null
@@ -65,6 +74,7 @@ export type Database = {
           email_client_alerts?: boolean
           email_weekly_summary?: boolean
           id?: string
+          last_active_order_on?: string | null
           logo_url?: string | null
           name: string
           plan?: string
@@ -74,6 +84,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          active_order_points?: number | null
+          company?: string | null
+          company_country?: string | null
+          company_joined_on?: string | null
           created_at?: string
           currency?: string
           deleted_at?: string | null
@@ -81,6 +95,7 @@ export type Database = {
           email_client_alerts?: boolean
           email_weekly_summary?: boolean
           id?: string
+          last_active_order_on?: string | null
           logo_url?: string | null
           name?: string
           plan?: string
@@ -826,6 +841,39 @@ export type Database = {
             columns: ["sale_id"]
             isOneToOne: true
             referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rank_history: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          rank: string
+          since: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          rank: string
+          since: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          rank?: string
+          since?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rank_history_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
