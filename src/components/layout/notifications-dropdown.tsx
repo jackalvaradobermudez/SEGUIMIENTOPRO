@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Bell, Check, Calendar, AlertTriangle, MessageSquare, Info, Loader2 } from 'lucide-react'
 import { getPendingRemindersAction, completeReminderAction } from '@/app/dashboard/reminders/actions'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
+import { cn, formatDateShort } from '@/lib/utils'
 
 interface Reminder {
   id: string
@@ -145,12 +145,7 @@ export function NotificationsDropdown() {
                           </p>
                         )}
                         <p className="text-[9px] text-slate-400">
-                          {new Date(reminder.remind_at).toLocaleDateString('es-CO', {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                          {formatDateShort(reminder.remind_at.slice(0, 10))}
                         </p>
                       </div>
                     </div>
