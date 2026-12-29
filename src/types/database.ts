@@ -626,6 +626,126 @@ export type Database = {
           },
         ]
       }
+      quote_items: {
+        Row: {
+          description: string
+          id: string
+          list_price: number | null
+          position: number
+          product_id: string | null
+          quantity: number
+          quote_id: string
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          description: string
+          id?: string
+          list_price?: number | null
+          position: number
+          product_id?: string | null
+          quantity: number
+          quote_id: string
+          unit_price: number
+        }
+        Update: {
+          description?: string
+          id?: string
+          list_price?: number | null
+          position?: number
+          product_id?: string | null
+          quantity?: number
+          quote_id?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_items_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          business_id: string
+          client_id: string
+          created_at: string
+          discount: number
+          id: string
+          notes: string | null
+          quote_date: string
+          quote_number: number
+          sale_id: string | null
+          shipping_cost: number
+          status: string
+          updated_at: string
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          client_id: string
+          created_at?: string
+          discount?: number
+          id?: string
+          notes?: string | null
+          quote_date: string
+          quote_number: number
+          sale_id?: string | null
+          shipping_cost?: number
+          status?: string
+          updated_at?: string
+          valid_until: string
+        }
+        Update: {
+          business_id?: string
+          client_id?: string
+          created_at?: string
+          discount?: number
+          id?: string
+          notes?: string | null
+          quote_date?: string
+          quote_number?: number
+          sale_id?: string | null
+          shipping_cost?: number
+          status?: string
+          updated_at?: string
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reminders: {
         Row: {
           business_id: string
@@ -1088,6 +1208,29 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_quotes: {
+        Row: {
+          business_id: string | null
+          client_id: string | null
+          client_name: string | null
+          client_phone: string | null
+          cost: number | null
+          discount: number | null
+          id: string | null
+          missing_cost_items: number | null
+          notes: string | null
+          quote_date: string | null
+          quote_number: number | null
+          sale_id: string | null
+          shipping_cost: number | null
+          status: string | null
+          subtotal: number | null
+          total_amount: number | null
+          valid_until: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_sale_profit: {
         Row: {
           business_id: string | null
@@ -1186,6 +1329,16 @@ export type Database = {
       }
     }
     Functions: {
+      convert_quote_to_sale: {
+        Args: {
+          p_expected_total: number
+          p_installments?: Json
+          p_payment_method: Database["public"]["Enums"]["payment_method_type"]
+          p_quote_id: string
+          p_sale_date: string
+        }
+        Returns: string
+      }
       count_clients_with_recent_action: {
         Args: { p_business_id: string; p_days?: number }
         Returns: number
@@ -1193,6 +1346,20 @@ export type Database = {
       fill_missing_sale_costs: {
         Args: { p_business_id: string }
         Returns: number
+      }
+      save_quote: {
+        Args: {
+          p_business_id: string
+          p_client_id: string
+          p_discount: number
+          p_items: Json
+          p_notes: string | null
+          p_quote_date: string
+          p_quote_id: string | null
+          p_shipping_cost: number
+          p_valid_until: string
+        }
+        Returns: string
       }
     }
     Enums: {

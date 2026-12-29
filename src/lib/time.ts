@@ -47,3 +47,9 @@ export function currentYearMonth(timeZone: string): { year: number; month: numbe
 export function daysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate()
 }
+
+/** Suma días a una fecha YYYY-MM-DD. */
+export function addDaysISO(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}

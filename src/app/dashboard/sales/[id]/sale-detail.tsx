@@ -33,6 +33,7 @@ import { SALE_STATUS_BADGE_CLASS } from '@/lib/constants'
 import type { Installment, InstallmentStatus } from '@/lib/installments'
 import { SaleProfitCard } from '@/components/sales/sale-profit-card'
 import type { SaleProfit } from '@/lib/profit'
+import { formatQuoteNumber } from '@/lib/quotes'
 import type { Database } from '@/types/database'
 
 type Sale = Database['public']['Tables']['sales']['Row']
@@ -47,6 +48,7 @@ export function SaleDetail({
   payments,
   installments,
   profit,
+  quote,
   collectionActions,
   currency,
   businessName,
@@ -59,6 +61,7 @@ export function SaleDetail({
   payments: PaymentRow[]
   installments: (Installment & { pending: number; status: InstallmentStatus })[]
   profit: SaleProfit | null
+  quote: { id: string; quote_number: number } | null
   collectionActions: CollectionActionRow[]
   currency: string
   businessName: string
@@ -106,6 +109,14 @@ export function SaleDetail({
               {getStatusLabel(sale.status)}
             </span>
           </p>
+          {quote && (
+            <p className="page-subtitle">
+              Viene de la{' '}
+              <Link href={`/dashboard/quotes/${quote.id}`} className="text-primary" id="sale-quote-link">
+                cotización {formatQuoteNumber(quote.quote_number)}
+              </Link>
+            </p>
+          )}
         </div>
 
         <div className="header-quick-links">

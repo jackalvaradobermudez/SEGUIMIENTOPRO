@@ -11,6 +11,7 @@ import { CollectionFocus } from '@/components/dashboard/collection-focus'
 import { PortfolioHealth } from '@/components/dashboard/portfolio-health'
 import { MonthlyProgress } from '@/components/dashboard/monthly-progress'
 import { MonthlyProfit } from '@/components/dashboard/monthly-profit'
+import { OpenQuotes } from '@/components/dashboard/open-quotes'
 import { summarizeProfit } from '@/lib/profit'
 import { UpcomingCollections } from '@/components/dashboard/upcoming-collections'
 import { RecentSales, type RecentSale } from '@/components/dashboard/recent-sales'
@@ -197,6 +198,14 @@ export default async function DashboardPage() {
     .select('*')
     .eq('business_id', business.id)
     .gte('sale_date', monthStart)
+
+  const { data: openQuotes } = await supabase
+    .from('v_quotes')
+    .select('id, client_name, quote_number, valid_until, total_amount')
+    .eq('business_id', business.id)
+    .eq('status', 'sent')
+    .gte('valid_until', todayISO)
+    .order('valid_until', { ascending: true })
 
   // RPC not yet in generated types; query directly for clients with recent actions
   const { data: recentActions } = await supabase
@@ -391,6 +400,9 @@ export default async function DashboardPage() {
 
         <div className="flex flex-col gap-8">
           {monthProfit && <MonthlyProfit data={summarizeProfit(monthProfit)} currency={business.currency} />}
+          {openQuotes && openQuotes.length > 0 && (
+            <OpenQuotes quotes={openQuotes} today={todayISO} currency={business.currency} />
+          )}
           <PortfolioHealth data={healthData} />
           <MonthlyProgress data={goalData} currency={business.currency} />
         </div>
