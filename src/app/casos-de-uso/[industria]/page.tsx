@@ -19,9 +19,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { industria: string }
+  params: Promise<{ industria: string }>
 }): Promise<Metadata> {
-  const pageData = getIndustryPageBySlug(params.industria)
+  const { industria } = await params
+  const pageData = getIndustryPageBySlug(industria)
 
   if (!pageData) {
     return {}
@@ -33,8 +34,9 @@ export async function generateMetadata({
   })
 }
 
-export default function IndustryPage({ params }: { params: { industria: string } }) {
-  const pageData = getIndustryPageBySlug(params.industria)
+export default async function IndustryPage({ params }: { params: Promise<{ industria: string }> }) {
+  const { industria } = await params
+  const pageData = getIndustryPageBySlug(industria)
 
   if (!pageData) {
     notFound()

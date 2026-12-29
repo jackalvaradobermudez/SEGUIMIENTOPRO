@@ -30,6 +30,7 @@ export function SaleProfitCard({ saleId, profit, missingItems, currency }: Props
           total={profit.total_amount ?? 0}
           paid={profit.paid_amount ?? 0}
           cost={profit.cost}
+          shipping={profit.shipping_cost ?? 0}
           profit={profit.profit}
           collected={profit.collected_profit ?? 0}
           isEstimated={profit.is_estimated ?? false}
@@ -44,6 +45,7 @@ function ProfitDetail({
   total,
   paid,
   cost,
+  shipping,
   profit,
   collected,
   isEstimated,
@@ -52,6 +54,7 @@ function ProfitDetail({
   total: number
   paid: number
   cost: number
+  shipping: number
   profit: number
   collected: number
   isEstimated: boolean
@@ -72,14 +75,14 @@ function ProfitDetail({
         style={{ color: profit < 0 ? 'var(--danger)' : 'var(--text)' }}
       >
         {money(profit)}
-        {total > 0 && (
+        {total > shipping && (
           <span className="ml-2 text-sm font-medium text-[var(--text-secondary)]">
-            {Math.round((profit / total) * 100)} %
+            {Math.round((profit / (total - shipping)) * 100)} %
           </span>
         )}
       </p>
       <div className="flex justify-between">
-        <span className="text-[var(--text-secondary)]">Costo</span>
+        <span className="text-[var(--text-secondary)]">{shipping > 0 ? 'Costo y envío' : 'Costo'}</span>
         <span className="font-semibold tabular-nums">{money(cost)}</span>
       </div>
       <div className="flex justify-between">
@@ -131,12 +134,7 @@ function MissingCostsForm({ saleId, items }: { saleId: string; items: Props['mis
           />
         </label>
       ))}
-      <Button
-        type="submit"
-        disabled={saving}
-        id="save-sale-costs"
-        className="bg-[var(--accent)] text-white hover:bg-[var(--accent)]/90"
-      >
+      <Button type="submit" disabled={saving} id="save-sale-costs">
         {saving ? 'Guardando...' : 'Guardar costo'}
       </Button>
     </form>

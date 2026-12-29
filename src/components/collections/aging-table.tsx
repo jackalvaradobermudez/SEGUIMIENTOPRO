@@ -175,16 +175,21 @@ export function AgingTable({
                     const bucketConfig = AGING_BUCKETS[bucketKey]
                     return (
                       <div
-                        key={sale.sale_id}
+                        key={`${sale.sale_id}-${sale.installment_number ?? 0}`}
                         className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] bg-[var(--surface)] p-3 text-sm"
                       >
                         <div className="flex items-center gap-3">
                           <Link
                             href={`/dashboard/sales/${sale.sale_id}`}
-                            className="font-medium text-accent hover:underline"
+                            className="font-medium text-primary hover:underline"
                           >
                             #{sale.sale_number}
                           </Link>
+                          {sale.installment_number && (
+                            <span className="text-xs text-muted-foreground">
+                              Cuota {sale.installment_number} de {sale.installment_count}
+                            </span>
+                          )}
                           <span>{formatCurrency(sale.balance ?? 0, currency)}</span>
                           <Badge
                             variant="secondary"

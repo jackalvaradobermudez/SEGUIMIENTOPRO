@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   formatCurrency,
+  formatDate,
   daysBetween,
   daysFromToday,
   buildWhatsAppUrl,
@@ -159,5 +160,17 @@ describe('interpolateTemplate', () => {
   it('replaces missing variables with an empty string instead of leaving the placeholder', () => {
     const result = interpolateTemplate('Hola {nombre}', {})
     expect(result).toBe('Hola ')
+  })
+})
+
+describe('formatDate', () => {
+  it('shows a date without time as that same day in any time zone', () => {
+    const original = process.env.TZ
+    process.env.TZ = 'America/Bogota'
+    try {
+      expect(formatDate('2027-01-31')).toContain('31')
+    } finally {
+      process.env.TZ = original
+    }
   })
 })

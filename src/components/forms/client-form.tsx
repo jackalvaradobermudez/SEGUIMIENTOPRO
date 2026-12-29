@@ -10,6 +10,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   Form,
   FormControl,
   FormField,
@@ -18,12 +25,15 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 
+export type GroupOption = { id: string; name: string }
+
 type ClientFormProps = {
   clientId?: string
   defaultValues?: Partial<ClientFormData>
+  groups?: GroupOption[]
 }
 
-export function ClientForm({ clientId, defaultValues }: ClientFormProps) {
+export function ClientForm({ clientId, defaultValues, groups = [] }: ClientFormProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEditing = !!clientId
 
@@ -38,6 +48,7 @@ export function ClientForm({ clientId, defaultValues }: ClientFormProps) {
       id_number: '',
       birthday: '',
       notes: '',
+      group_id: '',
       ...defaultValues,
     },
   })
@@ -161,6 +172,32 @@ export function ClientForm({ clientId, defaultValues }: ClientFormProps) {
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="group_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Grupo de clientes</FormLabel>
+              <Select value={field.value || 'none'} onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}>
+                <FormControl>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="none">Sin grupo</SelectItem>
+                  {groups.map((group) => (
+                    <SelectItem key={group.id} value={group.id}>
+                      {group.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}

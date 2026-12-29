@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { getEffectiveSaleStatus } from '@/lib/sale-status'
+import { todayISO as todayInTz } from '@/lib/time'
 import { getWhatsAppMessage } from '@/lib/whatsapp/get-message'
 import { ClientDetail } from './client-detail'
 import type { Metadata } from 'next'
@@ -35,7 +37,7 @@ export default async function ClientDetailPage({
   const { data: client } = await supabase
     .from('clients')
     .select(
-      'id, business_id, name, phone, email, address, company, id_number, birthday, notes, tags, created_at, updated_at, deleted_at'
+      'id, business_id, name, phone, email, address, company, id_number, birthday, notes, tags, group_id, created_at, updated_at, deleted_at'
     )
     .eq('id', id)
     .eq('business_id', business.id)
@@ -43,6 +45,17 @@ export default async function ClientDetailPage({
     .single()
 
   if (!client) notFound()
+
+  const { data: groups } = await supabase
+    .from('client_groups')
+    .select('id, name')
+    .eq('business_id', business.id)
+    .is('deleted_at', null)
+    .order('name', { ascending: true })
+
+  const groupName = client.group_id
+    ? ((groups ?? []).find((g) => g.id === client.group_id)?.name ?? null)
+    : null
 
   const sales = await supabase
     .from('sales')
@@ -123,6 +136,7 @@ export default async function ClientDetailPage({
     if (count > 0) avgPaymentDays = Math.round(totalDays / count)
   }
 
+  const today = todayInTz(business.timezone)
   const MS_PER_DAY = 1000 * 60 * 60 * 24 // milliseconds per day
   const lastSale = sales[0]
   const daysSinceLastSale = lastSale
@@ -145,7 +159,7 @@ export default async function ClientDetailPage({
   return (
     <ClientDetail
       client={client}
-      sales={sales}
+      sales={sales.map((s) => ({ ...s, status: getEffectiveSaleStatus(s, today) }))}
       payments={payments ?? []}
       collectionActions={collectionActions ?? []}
       reminders={reminders ?? []}
@@ -157,6 +171,8 @@ export default async function ClientDetailPage({
       currency={business.currency}
       businessName={business.name}
       whatsAppMessage={whatsAppMessage}
+      groups={groups ?? []}
+      groupName={groupName}
     />
   )
 }

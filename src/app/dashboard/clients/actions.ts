@@ -27,6 +27,7 @@ export async function createClientAction(formData: FormData, options?: { skipRed
     id_number: formData.get('id_number'),
     birthday: formData.get('birthday'),
     notes: formData.get('notes'),
+    group_id: formData.get('group_id'),
   })
 
   if (!parsed.success) {
@@ -47,6 +48,7 @@ export async function createClientAction(formData: FormData, options?: { skipRed
       id_number: toNullable(data.id_number ?? ''),
       birthday: toNullable(data.birthday ?? ''),
       notes: toNullable(data.notes ?? ''),
+      group_id: toNullable(data.group_id ?? ''),
       tags: null,
       deleted_at: null,
     })
@@ -79,6 +81,7 @@ export async function updateClientAction(clientId: string, formData: FormData) {
     id_number: formData.get('id_number'),
     birthday: formData.get('birthday'),
     notes: formData.get('notes'),
+    group_id: formData.get('group_id'),
   })
 
   if (!parsed.success) {
@@ -98,6 +101,7 @@ export async function updateClientAction(clientId: string, formData: FormData) {
       id_number: toNullable(data.id_number ?? ''),
       birthday: toNullable(data.birthday ?? ''),
       notes: toNullable(data.notes ?? ''),
+      group_id: toNullable(data.group_id ?? ''),
     })
     .eq('id', clientId)
     .eq('business_id', business.id)

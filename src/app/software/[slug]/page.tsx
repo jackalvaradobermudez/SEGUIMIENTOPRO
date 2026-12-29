@@ -19,9 +19,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  const pageData = getSoftwarePageBySlug(params.slug)
+  const { slug } = await params
+  const pageData = getSoftwarePageBySlug(slug)
 
   if (!pageData) {
     return {}
@@ -33,8 +34,9 @@ export async function generateMetadata({
   })
 }
 
-export default function SoftwarePage({ params }: { params: { slug: string } }) {
-  const pageData = getSoftwarePageBySlug(params.slug)
+export default async function SoftwarePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const pageData = getSoftwarePageBySlug(slug)
 
   if (!pageData) {
     notFound()

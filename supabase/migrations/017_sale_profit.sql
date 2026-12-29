@@ -1,9 +1,10 @@
 -- ============================================================
--- SeguimientoPro — Migración 016: ganancia por venta
+-- SeguimientoPro — Migración 017: ganancia por venta
 -- 1. sale_items.unit_cost: el costo del producto copiado el día de la venta.
 -- 2. v_sale_profit: ganancia de cada venta y cuánto de ella ya se cobró.
 -- 3. fill_missing_sale_costs(): completa ventas anteriores con el costo actual.
 -- Un costo vacío o en $0 significa "desconocido", nunca ganancia del 100 %.
+-- El envío (migración 013) está dentro del total, pero no es ganancia: se suma al costo.
 -- No cambia ventas, abonos ni existencias.
 -- ============================================================
 
@@ -52,10 +53,11 @@ WITH costs AS (
     s.sale_date,
     s.total_amount,
     s.paid_amount,
+    s.shipping_cost,
     c.missing_cost_items,
     c.fillable_cost_items,
     c.is_estimated,
-    CASE WHEN c.missing_cost_items = 0 THEN c.known_cost END AS cost
+    CASE WHEN c.missing_cost_items = 0 THEN c.known_cost + s.shipping_cost END AS cost
   FROM sales s
   JOIN costs c ON c.sale_id = s.id
   WHERE s.deleted_at IS NULL AND s.status <> 'cancelled'
@@ -69,6 +71,7 @@ SELECT
   missing_cost_items,
   fillable_cost_items,
   is_estimated,
+  shipping_cost,
   cost,
   total_amount - cost AS profit,
   CASE

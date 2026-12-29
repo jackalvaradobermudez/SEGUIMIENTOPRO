@@ -45,6 +45,8 @@ export type Database = {
           currency: string
           deleted_at: string | null
           description: string | null
+          email_client_alerts: boolean
+          email_weekly_summary: boolean
           id: string
           logo_url: string | null
           name: string
@@ -60,6 +62,8 @@ export type Database = {
           currency?: string
           deleted_at?: string | null
           description?: string | null
+          email_client_alerts?: boolean
+          email_weekly_summary?: boolean
           id?: string
           logo_url?: string | null
           name: string
@@ -74,6 +78,8 @@ export type Database = {
           currency?: string
           deleted_at?: string | null
           description?: string | null
+          email_client_alerts?: boolean
+          email_weekly_summary?: boolean
           id?: string
           logo_url?: string | null
           name?: string
@@ -125,6 +131,7 @@ export type Database = {
           created_at: string
           deleted_at: string | null
           email: string | null
+          group_id: string | null
           id: string
           id_number: string | null
           name: string
@@ -142,6 +149,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           email?: string | null
+          group_id?: string | null
           id?: string
           id_number?: string | null
           name: string
@@ -158,6 +166,7 @@ export type Database = {
           created_at?: string
           deleted_at?: string | null
           email?: string | null
+          group_id?: string | null
           id?: string
           id_number?: string | null
           name?: string
@@ -169,6 +178,58 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "clients_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "client_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_groups: {
+        Row: {
+          business_id: string
+          created_at: string
+          credit_days: number
+          deleted_at: string | null
+          discount_percent: number
+          id: string
+          name: string
+          shipping_cost: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          credit_days?: number
+          deleted_at?: string | null
+          discount_percent?: number
+          id?: string
+          name: string
+          shipping_cost?: number
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          credit_days?: number
+          deleted_at?: string | null
+          discount_percent?: number
+          id?: string
+          name?: string
+          shipping_cost?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_groups_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -294,6 +355,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_log: {
+        Row: {
+          business_id: string
+          created_at: string
+          dedupe_key: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          dedupe_key: string
+          id?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_log_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -621,6 +712,42 @@ export type Database = {
           },
         ]
       }
+      sale_installments: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string
+          id: string
+          number: number
+          sale_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          due_date: string
+          id?: string
+          number: number
+          sale_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string
+          id?: string
+          number?: number
+          sale_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_installments_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sale_items: {
         Row: {
           cost_is_estimated: boolean
@@ -714,6 +841,7 @@ export type Database = {
           sale_date: string
           sale_number: number
           sale_type: Database["public"]["Enums"]["sale_type"]
+          shipping_cost: number
           status: Database["public"]["Enums"]["sale_status"]
           subtotal: number
           total_amount: number
@@ -736,6 +864,7 @@ export type Database = {
           sale_date?: string
           sale_number?: number
           sale_type?: Database["public"]["Enums"]["sale_type"]
+          shipping_cost?: number
           status?: Database["public"]["Enums"]["sale_status"]
           subtotal?: number
           total_amount?: number
@@ -757,6 +886,7 @@ export type Database = {
           sale_date?: string
           sale_number?: number
           sale_type?: Database["public"]["Enums"]["sale_type"]
+          shipping_cost?: number
           status?: Database["public"]["Enums"]["sale_status"]
           subtotal?: number
           total_amount?: number
@@ -846,6 +976,8 @@ export type Database = {
           client_phone: string | null
           days_overdue: number | null
           due_date: string | null
+          installment_count: number | null
+          installment_number: number | null
           last_collection_date: string | null
           last_collection_result:
             | Database["public"]["Enums"]["collection_result"]
@@ -942,6 +1074,20 @@ export type Database = {
           },
         ]
       }
+      v_receivables: {
+        Row: {
+          balance: number | null
+          business_id: string | null
+          client_id: string | null
+          due_date: string | null
+          installment_count: number | null
+          installment_number: number | null
+          sale_id: string | null
+          sale_number: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_sale_profit: {
         Row: {
           business_id: string | null
@@ -954,6 +1100,7 @@ export type Database = {
           profit: number | null
           sale_date: string | null
           sale_id: string | null
+          shipping_cost: number | null
           total_amount: number | null
         }
         ComputedFields: never
@@ -1007,6 +1154,8 @@ export type Database = {
           client_phone: string | null
           days_until_due: number | null
           due_date: string | null
+          installment_count: number | null
+          installment_number: number | null
           sale_id: string | null
           sale_number: number | null
         }

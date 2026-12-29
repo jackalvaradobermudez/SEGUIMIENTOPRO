@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
-import { currentYearMonth, daysInMonth } from '@/lib/time'
+import { currentYearMonth, daysInMonth, todayISO as todayInTz } from '@/lib/time'
+import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { formatCurrency } from '@/lib/utils'
 import { ExportDataDropdown } from '@/components/reports/export-data-dropdown'
 import { AGING_BUCKETS, SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
@@ -65,6 +66,7 @@ export default async function ReportsPage({
 
   const business = await getActiveBusiness()
   const supabase = await createClient()
+  const today = todayInTz(business.timezone)
   const { start, end } = getPeriodRange(period, business.timezone)
 
   // ── Queries paralelas ─────────────────────────────────────────────────────
@@ -72,6 +74,7 @@ export default async function ReportsPage({
     { data: periodSales },
     { data: agingData },
     { data: allClients },
+    { data: overdueReceivables },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -90,19 +93,27 @@ export default async function ReportsPage({
       .select('id, name')
       .eq('business_id', business.id)
       .is('deleted_at', null),
+    supabase
+      .from('v_receivables')
+      .select('sale_id, balance')
+      .eq('business_id', business.id)
+      .lt('due_date', today),
   ])
 
   // Mapa de clientes
   const clientMap = new Map((allClients ?? []).map((c) => [c.id, c.name]))
 
   // ── KPIs del período ──────────────────────────────────────────────────────
-  const activeSales = (periodSales ?? []).filter((s) => s.status !== 'cancelled')
+  const activeSales = (periodSales ?? [])
+    .filter((s) => s.status !== 'cancelled')
+    .map((s) => ({ ...s, status: getEffectiveSaleStatus(s, today) }))
   const totalSold = activeSales.reduce((acc, s) => acc + s.total_amount, 0)
   const totalCollected = activeSales.reduce((acc, s) => acc + s.paid_amount, 0)
   const totalPending = activeSales.reduce((acc, s) => acc + (s.balance ?? 0), 0)
-  const totalOverdue = activeSales
-    .filter((s) => s.status === 'overdue')
-    .reduce((acc, s) => acc + (s.balance ?? 0), 0)
+  const periodSaleIds = new Set(activeSales.map((s) => s.id))
+  const totalOverdue = (overdueReceivables ?? [])
+    .filter((r) => r.sale_id && periodSaleIds.has(r.sale_id))
+    .reduce((acc, r) => acc + (r.balance ?? 0), 0)
 
   // ── Top clientes del período ──────────────────────────────────────────────
   const clientTotals = new Map<string, { name: string; total: number; count: number }>()

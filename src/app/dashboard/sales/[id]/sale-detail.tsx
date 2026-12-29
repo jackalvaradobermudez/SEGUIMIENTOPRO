@@ -30,6 +30,7 @@ import { CollectionActionsTable } from '@/components/tables/collection-actions-t
 import { cancelSaleAction } from '@/app/dashboard/sales/actions'
 import { formatCurrency, formatDate, getStatusLabel, buildWhatsAppUrl } from '@/lib/utils'
 import { SALE_STATUS_BADGE_CLASS } from '@/lib/constants'
+import type { Installment, InstallmentStatus } from '@/lib/installments'
 import { SaleProfitCard } from '@/components/sales/sale-profit-card'
 import type { SaleProfit } from '@/lib/profit'
 import type { Database } from '@/types/database'
@@ -44,6 +45,7 @@ export function SaleDetail({
   clientPhone,
   items,
   payments,
+  installments,
   profit,
   collectionActions,
   currency,
@@ -55,6 +57,7 @@ export function SaleDetail({
   clientPhone: string | null
   items: SaleItem[]
   payments: PaymentRow[]
+  installments: (Installment & { pending: number; status: InstallmentStatus })[]
   profit: SaleProfit | null
   collectionActions: CollectionActionRow[]
   currency: string
@@ -95,7 +98,7 @@ export function SaleDetail({
           <h1 className="page-title">Venta #{sale.sale_number}</h1>
           <p className="page-subtitle">
             {formatDate(sale.sale_date)} ·{' '}
-            <Link href={`/dashboard/clients/${sale.client_id}`} className="text-accent">
+            <Link href={`/dashboard/clients/${sale.client_id}`} className="text-primary">
               {clientName}
             </Link>{' '}
             ·{' '}
@@ -127,6 +130,7 @@ export function SaleDetail({
               subtotal: it.subtotal,
             }))}
             business={{ name: businessName, currency }}
+            installments={installments}
           />
           {clientPhone && (
             <a
@@ -176,6 +180,43 @@ export function SaleDetail({
             </Table>
           </div>
 
+          {installments.length > 0 && (
+            <div id="sale-installments">
+              <h2 className="section-title mb-4">Plan de cuotas</h2>
+              <Table className="data-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cuota</TableHead>
+                    <TableHead>Vence</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Pendiente</TableHead>
+                    <TableHead>Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {installments.map((item) => {
+                    const status = sale.status === 'cancelled' ? 'cancelled' : item.status
+                    return (
+                      <TableRow key={item.number}>
+                        <TableCell>
+                          {item.number} de {installments.length}
+                        </TableCell>
+                        <TableCell>{formatDate(item.due_date)}</TableCell>
+                        <TableCell>{formatCurrency(item.amount, currency)}</TableCell>
+                        <TableCell>{formatCurrency(item.pending, currency)}</TableCell>
+                        <TableCell>
+                          <span className={`${SALE_STATUS_BADGE_CLASS[status]} rounded-full px-2 py-0.5 text-xs font-medium`}>
+                            {getStatusLabel(status)}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
           <div>
             <div className="section-header">
               <h2 className="section-title">Pagos</h2>
@@ -207,6 +248,12 @@ export function SaleDetail({
               <span className="text-muted-foreground">Total</span>
               <span className="font-semibold">{formatCurrency(sale.total_amount, currency)}</span>
             </div>
+            {Number(sale.shipping_cost ?? 0) > 0 && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Envío</span>
+                <span>{formatCurrency(Number(sale.shipping_cost), currency)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Pagado</span>
               <span className="font-semibold">{formatCurrency(sale.paid_amount, currency)}</span>
@@ -267,7 +314,7 @@ export function SaleDetail({
           <DialogHeader>
             <DialogTitle>¿Cancelar esta venta?</DialogTitle>
             <DialogDescription>
-              La venta #{sale.sale_number} pasará a estado cancelada. Esta acción no se puede deshacer desde aquí.
+              La venta #{sale.sale_number} pasará a estado cancelada y los productos con control de inventario volverán al stock. Esta acción no se puede deshacer desde aquí.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

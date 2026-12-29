@@ -8,6 +8,7 @@ const sale = (over: Partial<SaleProfit>): SaleProfit => ({
   missing_cost_items: 0,
   fillable_cost_items: 0,
   is_estimated: false,
+  shipping_cost: 0,
   cost: 180000,
   profit: 160000,
   collected_profit: 0,

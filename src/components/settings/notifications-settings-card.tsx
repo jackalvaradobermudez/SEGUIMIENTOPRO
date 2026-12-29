@@ -4,10 +4,18 @@ import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Mail, Bell, CheckCircle2, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
+import { saveEmailPreferencesAction } from '@/app/dashboard/settings/actions'
 
-export function NotificationsSettingsCard() {
-  const [emailAlerts, setEmailAlerts] = useState(true)
-  const [emailSummary, setEmailSummary] = useState(false)
+export function NotificationsSettingsCard({
+  emailPreferences,
+  emailEnabled,
+}: {
+  emailPreferences: { clientAlerts: boolean; weeklySummary: boolean }
+  emailEnabled: boolean
+}) {
+  const [emailAlerts, setEmailAlerts] = useState(emailPreferences.clientAlerts)
+  const [emailSummary, setEmailSummary] = useState(emailPreferences.weeklySummary)
+  const [savingEmail, setSavingEmail] = useState(false)
   const [pushPermission, setPushPermission] = useState<NotificationPermission>(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       return Notification.permission
@@ -45,8 +53,23 @@ export function NotificationsSettingsCard() {
     }
   }
 
-  function handleSaveEmailSettings() {
-    toast.success('Preferencias de correo guardadas correctamente.')
+  async function handleSaveEmailSettings() {
+    setSavingEmail(true)
+    const result = await saveEmailPreferencesAction({
+      clientAlerts: emailAlerts,
+      weeklySummary: emailSummary,
+    })
+    setSavingEmail(false)
+
+    if ('error' in result) {
+      toast.error(result.error)
+      return
+    }
+    toast.success(
+      emailEnabled
+        ? 'Preferencias de correo guardadas.'
+        : 'Preferencias guardadas. Se aplicarán cuando el envío de correos esté activo.',
+    )
   }
 
   return (
@@ -110,6 +133,13 @@ export function NotificationsSettingsCard() {
             Alertas de Correo Electrónico
           </h3>
 
+          {!emailEnabled && (
+            <p id="email-not-enabled" className="flex items-start gap-2 text-xs font-medium text-[var(--warning-500)]">
+              <AlertCircle size={14} className="mt-0.5 shrink-0" />
+              El envío de correos aún no está activo. Puedes guardar tus preferencias, pero todavía no se enviará nada.
+            </p>
+          )}
+
           <div className="space-y-3.5">
             <label className="flex items-start gap-3 cursor-pointer group">
               <input
@@ -120,7 +150,7 @@ export function NotificationsSettingsCard() {
               />
               <div>
                 <p className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-600)] transition-colors">Enviar alertas automáticas a clientes</p>
-                <p className="text-[10px] text-slate-400">Notificar al cliente vía correo electrónico 3 días antes del vencimiento y al vencerse un cobro.</p>
+                <p className="text-[10px] text-slate-400">Le escribimos 3 días antes del vencimiento y al vencerse un cobro, a las 9 a. m. (hora de Colombia), sin domingos ni festivos. Sus respuestas llegan al correo de tu cuenta. Actívalo solo si tus clientes te autorizaron a escribirles por correo.</p>
               </div>
             </label>
 
@@ -133,7 +163,7 @@ export function NotificationsSettingsCard() {
               />
               <div>
                 <p className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-600)] transition-colors">Recibir resumen semanal de cartera</p>
-                <p className="text-[10px] text-slate-400">Te enviaremos un informe los lunes por la mañana con el total a recaudar de la semana.</p>
+                <p className="text-[10px] text-slate-400">Te enviaremos un informe los lunes por la mañana con lo que vence en la semana y lo que ya está vencido.</p>
               </div>
             </label>
           </div>
@@ -141,9 +171,11 @@ export function NotificationsSettingsCard() {
           <Button
             size="sm"
             onClick={handleSaveEmailSettings}
+            disabled={savingEmail}
+            id="save-email-preferences"
             className="bg-slate-100 border border-slate-200 hover:bg-slate-200 text-[var(--text-primary)] font-semibold cursor-pointer mt-2"
           >
-            Guardar preferencias de correo
+            {savingEmail ? 'Guardando...' : 'Guardar preferencias de correo'}
           </Button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { businessSchema } from '@/lib/validations/business'
 import { goalSchema } from '@/lib/validations/goal'
 import { currentYearMonth } from '@/lib/time'
+import { z } from 'zod'
 
 export async function updateBusinessAction(formData: FormData) {
   const business = await getActiveBusiness()
@@ -95,6 +96,35 @@ export async function upsertGoalAction(formData: FormData) {
 
   revalidatePath('/dashboard/settings')
   revalidatePath('/dashboard')
+  return { success: true }
+}
+
+const emailPreferencesSchema = z.object({
+  clientAlerts: z.boolean(),
+  weeklySummary: z.boolean(),
+})
+
+export async function saveEmailPreferencesAction(input: unknown) {
+  const parsed = emailPreferencesSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Datos inválidos' }
+
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('businesses')
+    .update({
+      email_client_alerts: parsed.data.clientAlerts,
+      email_weekly_summary: parsed.data.weeklySummary,
+    })
+    .eq('id', business.id)
+    .select('id')
+
+  if (error || data.length === 0) {
+    return { error: 'No se pudieron guardar las preferencias de correo.' }
+  }
+
+  revalidatePath('/dashboard/settings')
   return { success: true }
 }
 

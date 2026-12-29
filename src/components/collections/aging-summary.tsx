@@ -16,16 +16,16 @@ type BucketSummary = {
 }
 
 function summarize(rows: AgingRow[]): BucketSummary[] {
-  const map = new Map<string, { total: number; count: number }>()
+  const map = new Map<string, { total: number; sales: Set<string | null> }>()
 
   for (const row of rows) {
     // Las views de Supabase marcan todas las columnas nullable; aging_bucket y balance
     // siempre tienen valor según el schema de la view
     const key = row.aging_bucket ?? 'current'
     const balance = row.balance ?? 0
-    const entry = map.get(key) ?? { total: 0, count: 0 }
+    const entry = map.get(key) ?? { total: 0, sales: new Set() }
     entry.total += balance
-    entry.count += 1
+    entry.sales.add(row.sale_id)
     map.set(key, entry)
   }
 
@@ -36,7 +36,7 @@ function summarize(rows: AgingRow[]): BucketSummary[] {
       label: config.label,
       color: config.color,
       total: entry?.total ?? 0,
-      count: entry?.count ?? 0,
+      count: entry?.sales.size ?? 0,
     }
   })
 }

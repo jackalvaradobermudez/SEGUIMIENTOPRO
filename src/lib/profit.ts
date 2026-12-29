@@ -4,6 +4,8 @@ export type SaleProfit = {
   missing_cost_items: number | null
   fillable_cost_items: number | null
   is_estimated: boolean | null
+  shipping_cost: number | null
+  /** Productos más envío. */
   cost: number | null
   profit: number | null
   collected_profit: number | null

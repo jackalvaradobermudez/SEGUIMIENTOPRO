@@ -1,4 +1,5 @@
 import type { Database } from '@/types/database'
+import { installmentLabel } from '@/lib/installments'
 
 export type CalendarEvent = {
   id: string
@@ -15,13 +16,13 @@ export type CalendarEvent = {
 
 type ReminderRow = Database['public']['Tables']['reminders']['Row']
 type BirthdayRow = Database['public']['Views']['v_upcoming_birthdays']['Row']
-type SaleRow = Database['public']['Tables']['sales']['Row']
+type ReceivableRow = Database['public']['Views']['v_receivables']['Row']
 type CollectionActionRow = Database['public']['Tables']['collection_actions']['Row']
 
 export function aggregateEvents(params: {
   reminders: ReminderRow[]
   birthdays: BirthdayRow[]
-  dueSales: Pick<SaleRow, 'id' | 'sale_number' | 'due_date' | 'balance' | 'status' | 'client_id'>[]
+  dueSales: ReceivableRow[]
   promises: Pick<CollectionActionRow, 'id' | 'promised_date' | 'sale_id'>[]
   clientNames: Map<string, string>
   year: number
@@ -68,7 +69,7 @@ export function aggregateEvents(params: {
 
   // 3. Collection dues
   for (const s of params.dueSales) {
-    if (!s.due_date || s.due_date < monthStart || s.due_date >= monthEnd) continue
+    if (!s.sale_id || !s.client_id || !s.due_date || s.due_date < monthStart || s.due_date >= monthEnd) continue
     const clientName = params.clientNames.get(s.client_id) ?? 'Cliente'
     const daysLeft = Math.ceil((new Date(s.due_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     let color: CalendarEvent['color'] = 'gray'
@@ -76,16 +77,15 @@ export function aggregateEvents(params: {
     else if (daysLeft <= 3) color = 'amber'
 
     events.push({
-      id: `due-${s.id}`,
+      id: `due-${s.sale_id}-${s.installment_number ?? 0}`,
       date: s.due_date,
       type: 'collection_due',
-      title: `Venta #${s.sale_number} · ${clientName}`,
-      // balance es nullable en el tipo generado pero siempre tiene valor en ventas activas
+      title: `Venta #${s.sale_number} · ${clientName}${installmentLabel(s.installment_number, s.installment_count)}`,
       amount: s.balance ?? undefined,
       client_id: s.client_id,
-      sale_id: s.id,
+      sale_id: s.sale_id,
       color,
-      actionUrl: `/dashboard/sales/${s.id}`,
+      actionUrl: `/dashboard/sales/${s.sale_id}`,
     })
   }
 

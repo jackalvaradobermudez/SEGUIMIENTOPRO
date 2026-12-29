@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { todayISO as todayInTz } from '@/lib/time'
+import { groupReceivablesBySale } from '@/lib/receivables'
+import { installmentLabel } from '@/lib/installments'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -25,7 +27,6 @@ interface DueTodayEntry {
   id: string
   balance: number
   sale_number: number
-  due_date: string | null
   client_id: string
   clientName: string
   clientPhone: string | null
@@ -84,22 +85,16 @@ export default async function CollectionsPage() {
   const today = todayInTz(business.timezone)
 
   const [
-    { data: portfolio },
     { data: dueTodayRaw },
     { data: upcomingRaw },
     { data: brokenSaleIds },
-    { data: criticalRaw },
+    { data: overdueRaw },
   ] = await Promise.all([
-    supabase.from('v_portfolio_summary').select('*').eq('business_id', business.id).single(),
     supabase
-      .from('sales')
-      .select('id, balance, sale_number, due_date, client_id')
+      .from('v_receivables')
+      .select('sale_id, balance, sale_number, client_id')
       .eq('business_id', business.id)
-      .eq('due_date', today)
-      .gt('balance', 0)
-      .is('deleted_at', null)
-      .in('status', ['pending', 'partial', 'overdue'])
-      .order('balance', { ascending: false }),
+      .eq('due_date', today),
     supabase
       .from('v_upcoming_collections')
       .select('*')
@@ -114,19 +109,18 @@ export default async function CollectionsPage() {
       .eq('result', 'promised')
       .lte('promised_date', today),
     supabase
-      .from('sales')
-      .select('id, balance, sale_number, client_id')
+      .from('v_receivables')
+      .select('sale_id, balance, sale_number, client_id')
       .eq('business_id', business.id)
-      .eq('status', 'overdue')
-      .gt('balance', 0)
-      .is('deleted_at', null)
-      .order('balance', { ascending: false })
-      .limit(10),
+      .lt('due_date', today),
   ])
 
   const templates = await getBusinessTemplates()
 
-  const totalOverdue = portfolio?.total_overdue ?? 0
+  const dueTodaySales = groupReceivablesBySale(dueTodayRaw ?? [])
+  const overdueSales = groupReceivablesBySale(overdueRaw ?? [])
+  const totalOverdue = overdueSales.reduce((sum, s) => sum + s.balance, 0)
+  const criticalRaw = overdueSales.slice(0, 10)
   const hasOverdue = totalOverdue > 0
 
   // Construir broken promises: combinar brokenSaleIds con los sales que aún tienen balance
@@ -171,18 +165,16 @@ export default async function CollectionsPage() {
   // Resolver nombres de clientes de todas las fuentes
   // upcomingRaw tiene client_id nullable (tipo generado de view); filtramos los no-nulos
   const allClientIds = collectClientIds(
-    dueTodayRaw ?? [],
+    dueTodaySales,
     brokenList.length > 0 ? brokenList.map(b => ({ client_id: b.clientId })) : [],
-    criticalRaw ?? [],
+    criticalRaw,
     (upcomingRaw ?? []).filter((u): u is typeof u & { client_id: string } => u.client_id !== null),
   )
 
   const clientMap = await fetchClientMap(supabase, allClientIds)
 
-  const dueToday: DueTodayEntry[] = (dueTodayRaw ?? []).map((s) => ({
+  const dueToday: DueTodayEntry[] = dueTodaySales.map((s) => ({
     ...s,
-    // balance es GENERATED — nullable en tipo TS pero siempre tiene valor
-    balance: s.balance ?? 0,
     clientName: clientMap.get(s.client_id)?.name ?? '—',
     clientPhone: clientMap.get(s.client_id)?.phone ?? null,
   }))
@@ -193,10 +185,8 @@ export default async function CollectionsPage() {
     clientPhone: clientMap.get(b.clientId)?.phone ?? null,
   }))
 
-  const criticalList: CriticalEntry[] = (criticalRaw ?? []).map((c) => ({
+  const criticalList: CriticalEntry[] = criticalRaw.map((c) => ({
     ...c,
-    // balance es GENERATED — nullable en tipo TS pero siempre tiene valor
-    balance: c.balance ?? 0,
     clientName: clientMap.get(c.client_id)?.name ?? '—',
     clientPhone: clientMap.get(c.client_id)?.phone ?? null,
   }))
@@ -366,7 +356,7 @@ export default async function CollectionsPage() {
                 const daysLeft = daysBetween(today, item.due_date ?? today)
                 return (
                   <div
-                    key={item.sale_id}
+                    key={`${item.sale_id}-${item.installment_number ?? 0}`}
                     className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 px-5 text-sm hover:bg-slate-50 transition-all duration-150"
                   >
                     <div className="flex items-center gap-4">
@@ -377,6 +367,10 @@ export default async function CollectionsPage() {
                         #{item.sale_number}
                       </Link>
                       <span className="text-[var(--text-primary)] font-medium">{item.client_name}</span>
+                      <span className="text-xs text-[var(--text-secondary)]">
+                        Vence {formatDate(item.due_date ?? today)}
+                        {installmentLabel(item.installment_number, item.installment_count)}
+                      </span>
                       {item.client_phone && (
                         <a
                           href={buildWhatsAppUrl(

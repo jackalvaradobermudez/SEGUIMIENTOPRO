@@ -17,9 +17,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  const termData = getGlossaryTermBySlug(params.slug)
+  const { slug } = await params
+  const termData = getGlossaryTermBySlug(slug)
 
   if (!termData) {
     return {}
@@ -31,8 +32,9 @@ export async function generateMetadata({
   })
 }
 
-export default function GlossaryTermPage({ params }: { params: { slug: string } }) {
-  const termData = getGlossaryTermBySlug(params.slug)
+export default async function GlossaryTermPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const termData = getGlossaryTermBySlug(slug)
 
   if (!termData) {
     notFound()
