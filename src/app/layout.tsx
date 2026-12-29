@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Toaster } from '@/components/ui/sonner'
 import { RegisterSW } from '@/components/pwa/register-sw'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import './globals.css'
@@ -28,6 +29,7 @@ export default function RootLayout({
         <TooltipProvider>
           {children}
           <RegisterSW />
+          <Toaster theme="light" />
         </TooltipProvider>
         <GoogleAnalytics />
       </body>
