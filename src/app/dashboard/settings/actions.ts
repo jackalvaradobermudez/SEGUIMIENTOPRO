@@ -97,3 +97,18 @@ export async function upsertGoalAction(formData: FormData) {
   revalidatePath('/dashboard')
   return { success: true }
 }
+
+export async function changePasswordAction(newPassword: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.auth.updateUser({ password: newPassword })
+
+  if (error) {
+    return {
+      error: error.message.includes('different from the old')
+        ? 'La nueva contraseña debe ser diferente a la actual.'
+        : 'No se pudo cambiar la contraseña. Intenta de nuevo.',
+    }
+  }
+
+  return { success: true }
+}

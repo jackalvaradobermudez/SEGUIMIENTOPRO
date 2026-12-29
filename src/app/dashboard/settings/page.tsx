@@ -3,6 +3,7 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { currentYearMonth } from '@/lib/time'
 import { BusinessSettingsForm } from '@/components/forms/business-settings-form'
 import { GoalForm } from '@/components/forms/goal-form'
+import { ChangePasswordForm } from '@/components/forms/change-password-form'
 import { WhatsAppTemplatesSection } from '@/components/settings/whatsapp-templates-section'
 import { NotificationsSettingsCard } from '@/components/settings/notifications-settings-card'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -96,10 +97,14 @@ export default async function SettingsPage() {
             <CardTitle className="text-base">Cuenta</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-6">
               <div>
                 <p className="text-sm text-muted-foreground">Correo electrónico</p>
                 <p className="text-sm font-medium">{user?.email ?? '—'}</p>
+              </div>
+              <div className="flex flex-col gap-4 border-t pt-6">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Cambiar contraseña</p>
+                <ChangePasswordForm />
               </div>
               <LogoutButton />
             </div>
