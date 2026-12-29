@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { saleSchema } from '@/lib/validations/sale'
 import { checkMonthlySalesLimit } from '@/lib/plan-limits'
+import { buildInstallmentPlan } from '@/lib/installments'
 
 export async function createSaleAction(input: unknown, options?: { skipRedirect?: boolean }) {
   const business = await getActiveBusiness()
@@ -20,6 +21,13 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
   }
 
   const { data } = parsed
+  const installmentCount = data.sale_type === 'credit' ? data.installments : 1
+  const expectedTotal =
+    data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) - data.discount
+
+  if (installmentCount > 1 && expectedTotal < installmentCount) {
+    return { error: 'El total es muy bajo para dividirlo en esas cuotas.' }
+  }
 
   const { data: sale, error: saleError } = await supabase
     .from('sales')
@@ -29,7 +37,7 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
       sale_date: data.sale_date,
       sale_type: data.sale_type,
       due_date: data.sale_type === 'credit' ? data.due_date || null : null,
-      installments: data.installments,
+      installments: installmentCount,
       discount: data.discount,
       payment_method: data.payment_method,
       notes: data.notes?.trim() || null,
@@ -56,13 +64,30 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
     return { error: 'No se pudieron registrar los productos de la venta.' }
   }
 
-  if (data.sale_type === 'cash') {
-    const { data: refreshedSale } = await supabase
-      .from('sales')
-      .select('total_amount')
-      .eq('id', sale.id)
-      .single()
+  // El total lo calcula un trigger al insertar los productos.
+  const { data: refreshedSale } = await supabase
+    .from('sales')
+    .select('total_amount')
+    .eq('id', sale.id)
+    .single()
 
+  if (installmentCount > 1 && data.due_date) {
+    const plan = buildInstallmentPlan({
+      total: refreshedSale?.total_amount ?? expectedTotal,
+      count: installmentCount,
+      firstDueDate: data.due_date,
+      frequency: data.installment_frequency,
+    })
+    const { error: planError } = await supabase
+      .from('sale_installments')
+      .insert(plan.map((item) => ({ ...item, sale_id: sale.id })))
+
+    if (planError) {
+      return { error: 'La venta se creó pero no se pudo generar el plan de cuotas.' }
+    }
+  }
+
+  if (data.sale_type === 'cash') {
     const { error: paymentError } = await supabase.from('payments').insert({
       sale_id: sale.id,
       business_id: business.id,

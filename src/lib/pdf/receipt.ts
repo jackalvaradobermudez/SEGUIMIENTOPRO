@@ -33,6 +33,13 @@ export interface ReceiptSale {
   payment_method: string
 }
 
+export interface ReceiptInstallment {
+  number: number
+  due_date: string
+  amount: number
+  pending: number
+}
+
 export interface StatementSale {
   sale_number: number
   sale_date: string
@@ -67,6 +74,7 @@ function formatDate(dateStr: string): string {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? { timeZone: 'UTC' } : {}),
   }).format(new Date(dateStr))
 }
 
@@ -89,6 +97,7 @@ export async function generateSaleReceipt(
   client: ReceiptClient,
   items: ReceiptItem[],
   business: ReceiptBusiness,
+  installments: ReceiptInstallment[] = [],
 ): Promise<void> {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
@@ -218,6 +227,39 @@ export async function generateSaleReceipt(
   doc.setDrawColor(226, 232, 240)
   doc.line(MARGIN, y, W - MARGIN, y)
   y += 16
+
+  // ── Plan de cuotas ───────────────────────────
+  if (installments.length > 0) {
+    const bottom = doc.internal.pageSize.getHeight() - 64
+    if (y + 28 > bottom) {
+      doc.addPage()
+      y = MARGIN
+    }
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(100, 116, 139)
+    doc.text('PLAN DE CUOTAS', MARGIN, y)
+    y += 14
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(15, 23, 42)
+    for (const item of installments) {
+      if (y > bottom) {
+        doc.addPage()
+        y = MARGIN
+      }
+      doc.text(`${item.number} de ${installments.length}`, MARGIN, y)
+      doc.text(formatDate(item.due_date), MARGIN + CONTENT_W * 0.2, y)
+      doc.text(formatAmt(item.amount, business.currency), MARGIN + CONTENT_W * 0.7, y, { align: 'right' })
+      doc.text(
+        item.pending > 0 ? `Pendiente ${formatAmt(item.pending, business.currency)}` : 'Pagada',
+        W - MARGIN - 8,
+        y,
+        { align: 'right' },
+      )
+      y += 14
+    }
+    y += 10
+  }
 
   // ── Notas ────────────────────────────────────
   if (sale.notes) {

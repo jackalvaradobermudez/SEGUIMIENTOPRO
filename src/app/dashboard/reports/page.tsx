@@ -74,6 +74,7 @@ export default async function ReportsPage({
     { data: periodSales },
     { data: agingData },
     { data: allClients },
+    { data: overdueReceivables },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -92,6 +93,11 @@ export default async function ReportsPage({
       .select('id, name')
       .eq('business_id', business.id)
       .is('deleted_at', null),
+    supabase
+      .from('v_receivables')
+      .select('sale_id, balance')
+      .eq('business_id', business.id)
+      .lt('due_date', today),
   ])
 
   // Mapa de clientes
@@ -104,9 +110,10 @@ export default async function ReportsPage({
   const totalSold = activeSales.reduce((acc, s) => acc + s.total_amount, 0)
   const totalCollected = activeSales.reduce((acc, s) => acc + s.paid_amount, 0)
   const totalPending = activeSales.reduce((acc, s) => acc + (s.balance ?? 0), 0)
-  const totalOverdue = activeSales
-    .filter((s) => s.status === 'overdue')
-    .reduce((acc, s) => acc + (s.balance ?? 0), 0)
+  const periodSaleIds = new Set(activeSales.map((s) => s.id))
+  const totalOverdue = (overdueReceivables ?? [])
+    .filter((r) => r.sale_id && periodSaleIds.has(r.sale_id))
+    .reduce((acc, r) => acc + (r.balance ?? 0), 0)
 
   // ── Top clientes del período ──────────────────────────────────────────────
   const clientTotals = new Map<string, { name: string; total: number; count: number }>()

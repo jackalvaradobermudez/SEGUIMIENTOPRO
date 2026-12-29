@@ -30,6 +30,7 @@ import { CollectionActionsTable } from '@/components/tables/collection-actions-t
 import { cancelSaleAction } from '@/app/dashboard/sales/actions'
 import { formatCurrency, formatDate, getStatusLabel, buildWhatsAppUrl } from '@/lib/utils'
 import { SALE_STATUS_BADGE_CLASS } from '@/lib/constants'
+import type { Installment, InstallmentStatus } from '@/lib/installments'
 import type { Database } from '@/types/database'
 
 type Sale = Database['public']['Tables']['sales']['Row']
@@ -42,6 +43,7 @@ export function SaleDetail({
   clientPhone,
   items,
   payments,
+  installments,
   collectionActions,
   currency,
   businessName,
@@ -52,6 +54,7 @@ export function SaleDetail({
   clientPhone: string | null
   items: SaleItem[]
   payments: PaymentRow[]
+  installments: (Installment & { pending: number; status: InstallmentStatus })[]
   collectionActions: CollectionActionRow[]
   currency: string
   businessName: string
@@ -123,6 +126,7 @@ export function SaleDetail({
               subtotal: it.subtotal,
             }))}
             business={{ name: businessName, currency }}
+            installments={installments}
           />
           {clientPhone && (
             <a
@@ -171,6 +175,43 @@ export function SaleDetail({
               </TableBody>
             </Table>
           </div>
+
+          {installments.length > 0 && (
+            <div id="sale-installments">
+              <h2 className="section-title mb-4">Plan de cuotas</h2>
+              <Table className="data-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cuota</TableHead>
+                    <TableHead>Vence</TableHead>
+                    <TableHead>Valor</TableHead>
+                    <TableHead>Pendiente</TableHead>
+                    <TableHead>Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {installments.map((item) => {
+                    const status = sale.status === 'cancelled' ? 'cancelled' : item.status
+                    return (
+                      <TableRow key={item.number}>
+                        <TableCell>
+                          {item.number} de {installments.length}
+                        </TableCell>
+                        <TableCell>{formatDate(item.due_date)}</TableCell>
+                        <TableCell>{formatCurrency(item.amount, currency)}</TableCell>
+                        <TableCell>{formatCurrency(item.pending, currency)}</TableCell>
+                        <TableCell>
+                          <span className={`${SALE_STATUS_BADGE_CLASS[status]} rounded-full px-2 py-0.5 text-xs font-medium`}>
+                            {getStatusLabel(status)}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
           <div>
             <div className="section-header">

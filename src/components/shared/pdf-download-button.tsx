@@ -8,6 +8,7 @@ import type {
   ReceiptClient,
   ReceiptItem,
   ReceiptBusiness,
+  ReceiptInstallment,
   StatementSale,
   StatementPayment,
 } from '@/lib/pdf/receipt'
@@ -20,17 +21,18 @@ interface SalePDFButtonProps {
   client: ReceiptClient
   items: ReceiptItem[]
   business: ReceiptBusiness
+  installments?: ReceiptInstallment[]
   id?: string
 }
 
-export function SalePDFButton({ sale, client, items, business, id }: SalePDFButtonProps) {
+export function SalePDFButton({ sale, client, items, business, installments, id }: SalePDFButtonProps) {
   const [loading, setLoading] = useState(false)
 
   async function handleDownload() {
     setLoading(true)
     try {
       const { generateSaleReceipt } = await import('@/lib/pdf/receipt')
-      await generateSaleReceipt(sale, client, items, business)
+      await generateSaleReceipt(sale, client, items, business, installments)
     } catch {
       // silently fail — usuario verá que no descargó
     } finally {

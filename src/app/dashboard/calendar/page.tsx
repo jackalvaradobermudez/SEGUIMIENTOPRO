@@ -46,14 +46,11 @@ export default async function CalendarPage({
       .select('*')
       .eq('business_id', business.id),
     supabase
-      .from('sales')
-      .select('id, sale_number, due_date, balance, status, client_id')
+      .from('v_receivables')
+      .select('*')
       .eq('business_id', business.id)
       .gte('due_date', monthStart)
-      .lt('due_date', monthEnd)
-      .gt('balance', 0)
-      .in('status', ['pending', 'partial', 'overdue'])
-      .is('deleted_at', null),
+      .lt('due_date', monthEnd),
     supabase
       .from('collection_actions')
       .select('id, promised_date, sale_id')
@@ -64,7 +61,7 @@ export default async function CalendarPage({
 
   // Resolve client names
   const clientIds = new Set<string>()
-  for (const s of dueSales ?? []) clientIds.add(s.client_id)
+  for (const s of dueSales ?? []) if (s.client_id) clientIds.add(s.client_id)
   const clientMap = new Map<string, string>()
   if (clientIds.size > 0) {
     const { data: clients } = await supabase

@@ -47,6 +47,7 @@ export default async function SalesPage() {
     { data: monthPayments },
     { data: prevMonthSales },
     { data: prevMonthPayments },
+    { data: overdueReceivables },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -80,6 +81,11 @@ export default async function SalesPage() {
       .gte('payment_date', prevMonthStartISO)
       .lt('payment_date', monthStartISO)
       .is('deleted_at', null),
+    supabase
+      .from('v_receivables')
+      .select('balance')
+      .eq('business_id', business.id)
+      .lt('due_date', today),
   ])
 
   const clientMap = new Map((clients ?? []).map((c) => [c.id, c]))
@@ -116,9 +122,8 @@ export default async function SalesPage() {
     .filter((s) => s.status !== 'paid')
     .reduce((sum, s) => sum + (s.balance ?? 0), 0)
 
-  const overdueSales = activeSales.filter((s) => s.status === 'overdue')
-  const overdueCount = overdueSales.length
-  const overdueAmount = overdueSales.reduce((sum, s) => sum + (s.balance ?? 0), 0)
+  const overdueCount = activeSales.filter((s) => s.status === 'overdue').length
+  const overdueAmount = (overdueReceivables ?? []).reduce((sum, s) => sum + (s.balance ?? 0), 0)
 
   const prevMonthTotal = (prevMonthSales ?? []).reduce((sum, s) => sum + s.total_amount, 0)
   const prevMonthCollected = (prevMonthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
