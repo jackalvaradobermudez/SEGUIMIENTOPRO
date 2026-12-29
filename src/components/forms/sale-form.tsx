@@ -59,19 +59,27 @@ import {
 } from "@/lib/installments";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
-export type ClientOption = { id: string; name: string; phone: string | null };
+export type ClientOption = {
+  id: string
+  name: string
+  phone: string | null
+  discount_percent: number
+  credit_days: number
+  shipping_cost: number
+}
 
 export function SaleForm({
   clients,
   products,
   currency,
 }: {
-  clients: ClientOption[];
-  products: ProductOption[];
-  currency: string;
+  clients: ClientOption[]
+  products: ProductOption[]
+  currency: string
 }) {
-  const [submitting, setSubmitting] = useState(false);
-  const [clientPopoverOpen, setClientPopoverOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false)
+  const [clientPopoverOpen, setClientPopoverOpen] = useState(false)
+  const [autoDiscount, setAutoDiscount] = useState(false)
 
   const form = useForm<SaleFormData>({
     // z.coerce fields make the resolver's input type diverge from SaleFormData; cast is safe at runtime.
@@ -84,6 +92,7 @@ export function SaleForm({
       installments: 1,
       installment_frequency: "monthly",
       discount: 0,
+      shipping_cost: 0,
       payment_method: "cash",
       notes: "",
       items: [{ description: "", quantity: 1, unit_price: 0 }],
@@ -97,6 +106,7 @@ export function SaleForm({
   const saleType = useWatch({ control: form.control, name: "sale_type" });
   const clientId = useWatch({ control: form.control, name: "client_id" });
   const discount = useWatch({ control: form.control, name: "discount" }) || 0;
+  const shipping = useWatch({ control: form.control, name: "shipping_cost" }) || 0;
   const items = useWatch({ control: form.control, name: "items" });
   const dueDate = useWatch({ control: form.control, name: "due_date" });
   const frequency = useWatch({
@@ -113,7 +123,11 @@ export function SaleForm({
       sum + (Number(item.quantity) || 0) * (Number(item.unit_price) || 0),
     0,
   );
-  const total = Math.max(subtotal - Number(discount), 0);
+  const groupPercent = selectedClient ? Number(selectedClient.discount_percent) || 0 : 0;
+  const effectiveDiscount = autoDiscount
+    ? Math.round((subtotal * groupPercent) / 100 * 100) / 100
+    : Number(discount);
+  const total = Math.max(subtotal - effectiveDiscount + Number(shipping), 0);
   const hasPlan = saleType === "credit" && installments > 1;
   const plan =
     hasPlan &&
@@ -128,6 +142,31 @@ export function SaleForm({
         })
       : [];
 
+  function applyGroupDefaults(client: ClientOption) {
+    const percent = Number(client.discount_percent) || 0
+    const creditDays = Number(client.credit_days) || 0
+    const shippingCost = Number(client.shipping_cost) || 0
+
+    setAutoDiscount(percent > 0)
+    form.setValue("discount", 0)
+    form.setValue("shipping_cost", shippingCost)
+
+    if (creditDays > 0) {
+      const saleDate = form.getValues("sale_date")
+      if (saleDate) {
+        const due = new Date(`${saleDate}T00:00:00`)
+        due.setDate(due.getDate() + creditDays)
+        form.setValue("due_date", due.toISOString().split("T")[0])
+      }
+    }
+  }
+
+  function handleSelectClient(client: ClientOption) {
+    form.setValue("client_id", client.id)
+    setClientPopoverOpen(false)
+    applyGroupDefaults(client)
+  }
+
   function handleSelectProduct(index: number, product: ProductOption) {
     update(index, {
       ...form.getValues(`items.${index}`),
@@ -139,7 +178,7 @@ export function SaleForm({
 
   async function onSubmit(values: SaleFormData) {
     setSubmitting(true);
-    const result = await createSaleAction(values);
+    const result = await createSaleAction({ ...values, discount: effectiveDiscount });
 
     if (result && 'error' in result) {
       toast.error(result.error);
@@ -206,10 +245,7 @@ export function SaleForm({
                           <CommandItem
                             key={client.id}
                             value={`${client.name} ${client.phone ?? ""}`}
-                            onSelect={() => {
-                              field.onChange(client.id);
-                              setClientPopoverOpen(false);
-                            }}
+                            onSelect={() => handleSelectClient(client)}
                           >
                             <Check
                               className={cn(
@@ -243,7 +279,27 @@ export function SaleForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Tipo de venta</FormLabel>
-              <Tabs value={field.value} onValueChange={field.onChange}>
+              <Tabs
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value)
+                  if (
+                    value === "credit" &&
+                    !form.getValues("due_date") &&
+                    selectedClient
+                  ) {
+                    const creditDays = Number(selectedClient.credit_days) || 0
+                    if (creditDays > 0) {
+                      const saleDate = form.getValues("sale_date")
+                      if (saleDate) {
+                        const due = new Date(`${saleDate}T00:00:00`)
+                        due.setDate(due.getDate() + creditDays)
+                        form.setValue("due_date", due.toISOString().split("T")[0])
+                      }
+                    }
+                  }
+                }}
+              >
                 <TabsList>
                   <TabsTrigger value="cash" id="sale-type-cash">
                     Contado
@@ -444,7 +500,34 @@ export function SaleForm({
               <FormItem className="flex-row items-center justify-between gap-2 space-y-0">
                 <FormLabel className="text-muted-foreground">
                   Descuento
+                  {autoDiscount && (
+                    <span className="ml-1 text-[var(--brand-600)]">
+                      ({groupPercent}% grupo)
+                    </span>
+                  )}
                 </FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    className="w-28"
+                    value={autoDiscount ? effectiveDiscount : (field.value ?? 0)}
+                    onChange={(e) => {
+                      setAutoDiscount(false)
+                      field.onChange(e.target.value === "" ? 0 : Number(e.target.value))
+                    }}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="shipping_cost"
+            render={({ field }) => (
+              <FormItem className="flex-row items-center justify-between gap-2 space-y-0">
+                <FormLabel className="text-muted-foreground">Envío</FormLabel>
                 <FormControl>
                   <Input
                     type="number"

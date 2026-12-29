@@ -1,5 +1,5 @@
 -- ============================================================
--- SeguimientoPro — Migración 013: cuotas con fecha y monto
+-- SeguimientoPro — Migración 016: cuotas con fecha y monto
 -- 1. Tabla sale_installments: el plan de pagos de cada venta.
 -- 2. sales.due_date apunta siempre a la próxima cuota sin cubrir.
 -- 3. v_receivables: saldos por cobrar, una fila por cuota (o por venta sin plan).

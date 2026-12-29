@@ -23,7 +23,7 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
   const { data } = parsed
   const installmentCount = data.sale_type === 'credit' ? data.installments : 1
   const expectedTotal =
-    data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) - data.discount
+    data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) - data.discount + data.shipping_cost
 
   if (installmentCount > 1 && expectedTotal < installmentCount) {
     return { error: 'El total es muy bajo para dividirlo en esas cuotas.' }
@@ -39,6 +39,7 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
       due_date: data.sale_type === 'credit' ? data.due_date || null : null,
       installments: installmentCount,
       discount: data.discount,
+      shipping_cost: data.shipping_cost,
       payment_method: data.payment_method,
       notes: data.notes?.trim() || null,
       deleted_at: null,
