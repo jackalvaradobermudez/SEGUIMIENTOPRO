@@ -551,6 +551,42 @@ export type Database = {
           },
         ]
       }
+      point_adjustments: {
+        Row: {
+          adjusted_on: string
+          business_id: string
+          created_at: string
+          id: string
+          points: number
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          adjusted_on: string
+          business_id: string
+          created_at?: string
+          id?: string
+          points: number
+          reason: string
+        }
+        Update: {
+          adjusted_on?: string
+          business_id?: string
+          created_at?: string
+          id?: string
+          points?: number
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "point_adjustments_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           business_id: string
@@ -566,6 +602,7 @@ export type Database = {
           is_active: boolean
           lot: string | null
           name: string
+          points: number | null
           sku: string | null
           stock: number | null
           stock_minimum: number | null
@@ -588,6 +625,7 @@ export type Database = {
           is_active?: boolean
           lot?: string | null
           name: string
+          points?: number | null
           sku?: string | null
           stock?: number | null
           stock_minimum?: number | null
@@ -609,6 +647,7 @@ export type Database = {
           is_active?: boolean
           lot?: string | null
           name?: string
+          points?: number | null
           sku?: string | null
           stock?: number | null
           stock_minimum?: number | null
@@ -619,6 +658,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "products_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      program_periods: {
+        Row: {
+          business_id: string
+          created_at: string
+          ends_on: string
+          goal_points: number
+          id: string
+          is_confirmed: boolean
+          levels: Json
+          starts_on: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          ends_on: string
+          goal_points: number
+          id?: string
+          is_confirmed?: boolean
+          levels: Json
+          starts_on: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          ends_on?: string
+          goal_points?: number
+          id?: string
+          is_confirmed?: boolean
+          levels?: Json
+          starts_on?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_periods_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
@@ -879,6 +963,7 @@ export type Database = {
           sale_id: string
           subtotal: number | null
           unit_cost: number | null
+          unit_points: number | null
           unit_price: number
         }
         ComputedFields: never
@@ -892,6 +977,7 @@ export type Database = {
           sale_id: string
           subtotal?: never
           unit_cost?: number | null
+          unit_points?: number | null
           unit_price: number
         }
         Update: {
@@ -904,6 +990,7 @@ export type Database = {
           sale_id?: string
           subtotal?: never
           unit_cost?: number | null
+          unit_points?: number | null
           unit_price?: number
         }
         Relationships: [
@@ -1033,6 +1120,119 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_upcoming_birthdays"
             referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      supplier_order_items: {
+        Row: {
+          cost_after: number | null
+          cost_before: number | null
+          description: string
+          id: string
+          order_id: string
+          position: number
+          product_id: string | null
+          quantity: number
+          unit_points: number | null
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          cost_after?: number | null
+          cost_before?: number | null
+          description: string
+          id?: string
+          order_id: string
+          position: number
+          product_id?: string | null
+          quantity: number
+          unit_points?: number | null
+          unit_price: number
+        }
+        Update: {
+          cost_after?: number | null
+          cost_before?: number | null
+          description?: string
+          id?: string
+          order_id?: string
+          position?: number
+          product_id?: string | null
+          quantity?: number
+          unit_points?: number | null
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_orders: {
+        Row: {
+          business_id: string
+          created_at: string
+          discount_percent: number
+          document_id: string | null
+          id: string
+          notes: string | null
+          order_date: string
+          order_number: number
+          received_date: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          discount_percent?: number
+          document_id?: string | null
+          id?: string
+          notes?: string | null
+          order_date: string
+          order_number: number
+          received_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          discount_percent?: number
+          document_id?: string | null
+          id?: string
+          notes?: string | null
+          order_date?: string
+          order_number?: number
+          received_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_orders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_orders_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1208,6 +1408,24 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_program_progress: {
+        Row: {
+          adjusted_points: number | null
+          business_id: string | null
+          ends_on: string | null
+          goal_points: number | null
+          id: string | null
+          is_confirmed: boolean | null
+          levels: Json | null
+          ordered_points: number | null
+          pending_points: number | null
+          sold_items_without_points: number | null
+          sold_points: number | null
+          starts_on: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_quotes: {
         Row: {
           business_id: string | null
@@ -1245,6 +1463,26 @@ export type Database = {
           sale_id: string | null
           shipping_cost: number | null
           total_amount: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_supplier_orders: {
+        Row: {
+          business_id: string | null
+          discount_percent: number | null
+          document_id: string | null
+          id: string | null
+          missing_points_items: number | null
+          notes: string | null
+          order_date: string | null
+          order_number: number | null
+          points: number | null
+          received_date: string | null
+          status: string | null
+          subtotal: number | null
+          total_amount: number | null
+          units: number | null
         }
         ComputedFields: never
         Relationships: []
@@ -1347,6 +1585,10 @@ export type Database = {
         Args: { p_business_id: string }
         Returns: number
       }
+      receive_supplier_order: {
+        Args: { p_order_id: string; p_received_date: string }
+        Returns: undefined
+      }
       save_quote: {
         Args: {
           p_business_id: string
@@ -1360,6 +1602,22 @@ export type Database = {
           p_valid_until: string
         }
         Returns: string
+      }
+      save_supplier_order: {
+        Args: {
+          p_business_id: string
+          p_discount_percent: number
+          p_items: Json
+          p_notes: string | null
+          p_order_date: string
+          p_order_id: string
+          p_received_date?: string | null
+        }
+        Returns: string
+      }
+      undo_supplier_order_receipt: {
+        Args: { p_order_id: string }
+        Returns: undefined
       }
     }
     Enums: {

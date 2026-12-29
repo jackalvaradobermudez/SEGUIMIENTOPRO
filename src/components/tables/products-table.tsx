@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/table'
 import { deleteProductAction, toggleProductActiveAction } from '@/app/dashboard/products/actions'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { formatPoints } from '@/lib/points'
 import { marginPercent } from '@/lib/profit'
 
 export type ProductRow = {
@@ -31,6 +32,7 @@ export type ProductRow = {
   category: string | null
   default_price: number
   cost_price: number | null
+  points: number | null
   stock: number
   stock_minimum: number
   track_stock: boolean
@@ -144,7 +146,12 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                             <Package size={16} />
                           </div>
                         )}
-                        <span className="font-semibold text-[var(--text-primary)]">{product.name}</span>
+                        <span>
+                          <span className="block font-semibold text-[var(--text-primary)]">{product.name}</span>
+                          {product.points != null && (
+                            <span className="text-xs text-[var(--text-secondary)]">{formatPoints(product.points)} puntos</span>
+                          )}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-[var(--text-secondary)]">{product.category ?? '—'}</TableCell>

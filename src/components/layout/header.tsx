@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Plus, Settings, ShoppingCart, ClipboardList, Users, CreditCard, LayoutDashboard, Menu } from 'lucide-react'
+import { ChevronDown, Plus, Settings, ShoppingCart, ClipboardList, Truck, Users, CreditCard, LayoutDashboard, Menu } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useRef, useEffect } from 'react'
 import { User } from '@supabase/supabase-js'
@@ -134,6 +134,14 @@ export default function Header({ user }: HeaderProps) {
               >
                 <Plus size={15} className="text-sky-400" />
                 <span>Nuevo producto</span>
+              </Link>
+              <Link
+                href="/dashboard/orders/new"
+                onClick={() => setIsQuickMenuOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
+              >
+                <Truck size={15} className="text-amber-500" />
+                <span>Nuevo pedido a la compañía</span>
               </Link>
               <div className="my-1 border-t border-slate-100" />
               <Link

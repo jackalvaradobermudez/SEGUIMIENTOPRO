@@ -1,11 +1,17 @@
 import { ProductForm } from '@/components/forms/product-form'
+import { createClient } from '@/lib/supabase/server'
+import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { usesPoints } from '@/lib/supabase/get-quarter'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Nuevo producto — SeguimientoPro',
 }
 
-export default function NewProductPage() {
+export default async function NewProductPage() {
+  const business = await getActiveBusiness()
+  const showPoints = await usesPoints(await createClient(), business.id)
+
   return (
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
@@ -16,7 +22,7 @@ export default function NewProductPage() {
       </div>
 
       <div className="max-w-xl">
-        <ProductForm />
+        <ProductForm showPoints={showPoints} />
       </div>
     </div>
   )

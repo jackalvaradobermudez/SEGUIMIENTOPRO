@@ -10,6 +10,10 @@ export const productSchema = z.object({
     (value) => (value === '' || value == null ? undefined : value),
     z.coerce.number().min(0, 'El costo no puede ser negativo').optional(),
   ),
+  points: z.preprocess(
+    (value) => (value === '' || value == null ? undefined : value),
+    z.coerce.number().min(0, 'Los puntos no pueden ser negativos').optional(),
+  ),
   unit: z.string().min(1).default('unidad'),
   track_stock: z.boolean().default(false),
   stock: z.coerce.number().min(0).default(0),
