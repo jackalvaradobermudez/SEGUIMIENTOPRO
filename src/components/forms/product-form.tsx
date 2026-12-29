@@ -31,9 +31,10 @@ import { UNIT_OPTIONS } from '@/lib/constants'
 type ProductFormProps = {
   productId?: string
   defaultValues?: Partial<ProductFormData>
+  showPoints?: boolean
 }
 
-export function ProductForm({ productId, defaultValues }: ProductFormProps) {
+export function ProductForm({ productId, defaultValues, showPoints = false }: ProductFormProps) {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
   const isEditing = !!productId
@@ -48,6 +49,7 @@ export function ProductForm({ productId, defaultValues }: ProductFormProps) {
       sku: '',
       default_price: 0,
       cost_price: undefined,
+      points: undefined,
       unit: 'unidad',
       track_stock: false,
       stock: 0,
@@ -68,6 +70,7 @@ export function ProductForm({ productId, defaultValues }: ProductFormProps) {
     formData.set('sku', values.sku ?? '')
     formData.set('default_price', String(values.default_price))
     formData.set('cost_price', values.cost_price != null ? String(values.cost_price) : '')
+    formData.set('points', values.points != null ? String(values.points) : '')
     formData.set('unit', values.unit)
     formData.set('track_stock', String(values.track_stock))
     formData.set('stock', String(values.stock))
@@ -209,6 +212,30 @@ export function ProductForm({ productId, defaultValues }: ProductFormProps) {
             )}
           />
         </div>
+
+        {showPoints && (
+          <FormField
+            control={form.control}
+            name="points"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Puntos por unidad</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    className="sm:w-56"
+                    placeholder="Déjalo vacío si no los conoces"
+                    {...field}
+                    value={field.value ?? ''}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
 
         <FormField
           control={form.control}

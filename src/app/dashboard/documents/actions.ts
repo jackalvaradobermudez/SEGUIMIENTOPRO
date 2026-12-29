@@ -87,20 +87,20 @@ export async function saveDocumentAction(input: {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  const { error } = await supabase.from('documents').insert({
+  const { data, error } = await supabase.from('documents').insert({
     business_id: business.id,
     filename: input.filename,
     storage_path: input.storagePath,
     file_type: input.fileType,
     deleted_at: null,
-  })
+  }).select('id').single()
 
   if (error) {
     return { error: 'No se pudo guardar el documento.' }
   }
 
   revalidatePath('/dashboard/documents')
-  return { success: true }
+  return { success: true, id: data.id }
 }
 
 export async function deleteDocumentAction(id: string) {

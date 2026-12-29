@@ -1,0 +1,190 @@
+'use client'
+
+import { useTransition } from 'react'
+import { useFieldArray, useForm, useWatch, type Resolver } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
+import { saveOrderAction } from '@/app/dashboard/orders/actions'
+import { OrderItemRow } from '@/components/orders/order-item-row'
+import { SummaryRow } from '@/components/quotes/quote-lines'
+import { QuoteCard } from '@/components/quotes/quote-shell'
+import { Button } from '@/components/ui/button'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { orderTotals } from '@/lib/orders'
+import { formatPoints, formatUnits, type Quarter } from '@/lib/points'
+import type { OrderProduct } from '@/lib/supabase/get-order'
+import { orderSchema, type OrderFormData } from '@/lib/validations/order'
+import { formatCurrency } from '@/lib/utils'
+
+export function OrderForm({
+  orderId,
+  products,
+  quarters,
+  today,
+  currency,
+  defaultValues,
+}: {
+  orderId: string
+  products: OrderProduct[]
+  quarters: Quarter[]
+  today: string
+  currency: string
+  defaultValues: OrderFormData
+}) {
+  const [saving, startSaving] = useTransition()
+  const form = useForm<OrderFormData>({
+    // z.coerce separa el tipo de entrada del de salida; en ejecución es el mismo formulario.
+    resolver: zodResolver(orderSchema) as Resolver<OrderFormData>,
+    defaultValues,
+  })
+  const { isSubmitted } = form.formState
+  const { fields, append, remove, update } = useFieldArray({ control: form.control, name: 'items' })
+  const [items, orderDate, discount] = useWatch({ control: form.control, name: ['items', 'order_date', 'discount_percent'] })
+
+  const totals = orderTotals(items, Number(discount) || 0)
+  const quarter = quarters.find((q) => q.startsOn <= orderDate && orderDate <= q.endsOn)
+  const newTotal = (quarter?.total ?? 0) + totals.points
+
+  function handleSelectProduct(index: number, product: OrderProduct) {
+    update(index, {
+      ...form.getValues(`items.${index}`),
+      product_id: product.id,
+      description: product.name,
+      unit_price: product.default_price,
+      unit_points: product.points,
+    })
+    // `update` no revalida: sin esto, los avisos del intento anterior se quedan en pantalla.
+    if (isSubmitted) void form.trigger('items')
+  }
+
+  const submit = (received: boolean) =>
+    form.handleSubmit((values) => {
+      startSaving(async () => {
+        const result = await saveOrderAction(orderId, values, received)
+        if (result?.error) toast.error(result.error)
+      })
+    })
+
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={submit(true)}
+        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+        id="order-form"
+      >
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-2 items-start gap-4">
+            <FormField
+              control={form.control}
+              name="order_date"
+              render={({ field }) => (
+                <FormItem className="min-w-0">
+                  <FormLabel>Fecha del pedido *</FormLabel>
+                  <FormControl>
+                    <Input type="date" max={today} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="discount_percent"
+              render={({ field }) => (
+                <FormItem className="min-w-0">
+                  <FormLabel>Tu descuento (%)</FormLabel>
+                  <FormControl>
+                    <Input type="number" min={0} max={99.99} step="0.01" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-medium leading-none">Productos *</p>
+            {fields.map((item, index) => (
+              <OrderItemRow
+                key={item.id}
+                index={index}
+                control={form.control}
+                products={products}
+                currency={currency}
+                onSelectProduct={handleSelectProduct}
+                onRemove={() => remove(index)}
+                canRemove={fields.length > 1}
+              />
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              id="add-order-item"
+              onClick={() => append({ product_id: '', description: '', quantity: 1, unit_price: 0, unit_points: null })}
+            >
+              <Plus className="size-4" />
+              Agregar producto
+            </Button>
+          </div>
+
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Notas</FormLabel>
+                <FormControl>
+                  <Textarea placeholder="Ej: número de factura o promoción" rows={2} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <QuoteCard title="Lo que pagas">
+            <SummaryRow label="Precio a clientes" value={formatCurrency(totals.subtotal, currency)} />
+            <SummaryRow label="Tu descuento" value={`−${formatCurrency(totals.subtotal - totals.total, currency)}`} />
+            <div className="flex justify-between border-t border-[var(--border)] pt-3 text-base font-bold">
+              <span>Total del pedido</span>
+              <span className="tabular-nums">{formatCurrency(totals.total, currency)}</span>
+            </div>
+          </QuoteCard>
+
+          {(quarter || totals.points > 0) && (
+            <QuoteCard title="Con este pedido" id="order-impact">
+              <SummaryRow label="Puntos que suma" value={`+${formatPoints(totals.points)}`} />
+              {quarter ? (
+                <>
+                  <SummaryRow label="Tu trimestre queda en" value={`${formatPoints(newTotal)} de ${formatPoints(quarter.goal)}`} />
+                  <SummaryRow label="Te faltarían" value={formatPoints(Math.max(quarter.goal - newTotal, 0))} />
+                </>
+              ) : (
+                <p className="text-[var(--text-secondary)]">La fecha del pedido no está en ningún trimestre que hayas definido.</p>
+              )}
+            </QuoteCard>
+          )}
+
+          <div className="flex flex-col gap-3">
+            <Button type="submit" className="h-11 w-full" disabled={saving} id="save-received-order">
+              {saving ? 'Guardando...' : 'Guardar pedido recibido'}
+            </Button>
+            <Button type="button" variant="outline" className="h-11 w-full" disabled={saving} onClick={submit(false)} id="save-pending-order">
+              Guardar, aún no llega
+            </Button>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Al recibirlo entran {formatUnits(totals.units)} a tus existencias, en los productos que controlan inventario, y
+              se actualiza el costo de cada producto.
+            </p>
+          </div>
+        </div>
+      </form>
+    </Form>
+  )
+}

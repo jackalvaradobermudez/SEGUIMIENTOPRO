@@ -17,7 +17,7 @@ export default async function ProductsPage() {
   const [{ data: products }, { data: lowStock }] = await Promise.all([
     supabase
       .from('products')
-      .select('id, name, category, default_price, cost_price, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url')
+      .select('id, name, category, default_price, cost_price, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('name', { ascending: true }),

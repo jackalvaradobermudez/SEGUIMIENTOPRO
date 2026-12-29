@@ -17,7 +17,8 @@ import {
   Settings,
   FileText,
   ClipboardList,
-  Store
+  Store,
+  Truck
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSidebar } from '@/components/layout/sidebar-provider'
@@ -28,6 +29,7 @@ const NAV = [
   { href: '/dashboard/clients', label: 'Clientes', icon: Users },
   { href: '/dashboard/products', label: 'Productos', icon: Package },
   { href: '/dashboard/catalog', label: 'Catálogo', icon: Store },
+  { href: '/dashboard/orders', label: 'Pedidos', icon: Truck },
   { href: '/dashboard/quotes', label: 'Cotizaciones', icon: ClipboardList },
   { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
   { href: '/dashboard/collections', label: 'Cobros', icon: CreditCard, badge: 'CORE' },
