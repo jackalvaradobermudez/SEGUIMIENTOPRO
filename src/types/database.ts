@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       businesses: {
@@ -29,6 +54,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string
@@ -76,6 +102,7 @@ export type Database = {
           tags: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           birthday?: string | null
@@ -132,6 +159,7 @@ export type Database = {
           result: Database["public"]["Enums"]["collection_result"] | null
           sale_id: string
         }
+        ComputedFields: never
         Insert: {
           action_date?: string
           action_type: Database["public"]["Enums"]["collection_type"]
@@ -203,6 +231,45 @@ export type Database = {
           },
         ]
       }
+      documents: {
+        Row: {
+          business_id: string
+          created_at: string
+          deleted_at: string | null
+          file_type: string
+          filename: string
+          id: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          deleted_at?: string | null
+          file_type: string
+          filename: string
+          id?: string
+          storage_path: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          file_type?: string
+          filename?: string
+          id?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goals: {
         Row: {
           business_id: string
@@ -214,6 +281,7 @@ export type Database = {
           sales_target: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           collection_target?: number | null
@@ -257,6 +325,7 @@ export type Database = {
           updated_at: string
           wompi_transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_in_cents: number
           business_id: string
@@ -304,6 +373,7 @@ export type Database = {
           receipt_number: string | null
           sale_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           business_id: string
@@ -368,8 +438,10 @@ export type Database = {
           default_price: number
           deleted_at: string | null
           description: string | null
+          expiry_date: string | null
           id: string
           is_active: boolean
+          lot: string | null
           name: string
           sku: string | null
           stock: number | null
@@ -378,6 +450,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           category?: string | null
@@ -386,8 +459,10 @@ export type Database = {
           default_price?: number
           deleted_at?: string | null
           description?: string | null
+          expiry_date?: string | null
           id?: string
           is_active?: boolean
+          lot?: string | null
           name: string
           sku?: string | null
           stock?: number | null
@@ -404,8 +479,10 @@ export type Database = {
           default_price?: number
           deleted_at?: string | null
           description?: string | null
+          expiry_date?: string | null
           id?: string
           is_active?: boolean
+          lot?: string | null
           name?: string
           sku?: string | null
           stock?: number | null
@@ -438,6 +515,7 @@ export type Database = {
           sale_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           client_id?: string | null
@@ -520,6 +598,7 @@ export type Database = {
           subtotal: number | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -527,7 +606,7 @@ export type Database = {
           product_id?: string | null
           quantity?: number
           sale_id: string
-          subtotal?: number | null
+          subtotal?: never
           unit_price: number
         }
         Update: {
@@ -537,7 +616,7 @@ export type Database = {
           product_id?: string | null
           quantity?: number
           sale_id?: string
-          subtotal?: number | null
+          subtotal?: never
           unit_price?: number
         }
         Relationships: [
@@ -600,8 +679,9 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          balance?: number | null
+          balance?: never
           business_id: string
           client_id: string
           created_at?: string
@@ -622,7 +702,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          balance?: number | null
+          balance?: never
           business_id?: string
           client_id?: string
           created_at?: string
@@ -666,6 +746,54 @@ export type Database = {
           },
         ]
       }
+      whatsapp_templates: {
+        Row: {
+          business_id: string
+          created_at: string | null
+          deleted_at: string | null
+          id: string
+          is_active: boolean | null
+          is_default: boolean | null
+          message_body: string
+          name: string
+          template_type: Database["public"]["Enums"]["whatsapp_template_type"]
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          message_body: string
+          name: string
+          template_type: Database["public"]["Enums"]["whatsapp_template_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          message_body?: string
+          name?: string
+          template_type?: Database["public"]["Enums"]["whatsapp_template_type"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_templates_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       v_aging_report: {
@@ -688,6 +816,7 @@ export type Database = {
           sale_number: number | null
           total_amount: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "sales_business_id_fkey"
@@ -722,6 +851,7 @@ export type Database = {
           stock_minimum: number | null
           units_needed: number | null
         }
+        ComputedFields: never
         Insert: {
           business_id?: string | null
           id?: string | null
@@ -761,6 +891,7 @@ export type Database = {
           total_pending: number | null
           total_sold: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "sales_business_id_fkey"
@@ -781,6 +912,7 @@ export type Database = {
           name: string | null
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           birth_day?: never
           birth_month?: never
@@ -821,6 +953,7 @@ export type Database = {
           sale_id: string | null
           sale_number: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "sales_business_id_fkey"
@@ -842,53 +975,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_upcoming_birthdays"
             referencedColumns: ["client_id"]
-          },
-        ]
-      }
-      whatsapp_templates: {
-        Row: {
-          business_id: string
-          created_at: string | null
-          deleted_at: string | null
-          id: string
-          is_active: boolean | null
-          is_default: boolean | null
-          message_body: string
-          name: string
-          template_type: Database["public"]["Enums"]["whatsapp_template_type"]
-          updated_at: string | null
-        }
-        Insert: {
-          business_id: string
-          created_at?: string | null
-          deleted_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_default?: boolean | null
-          message_body: string
-          name: string
-          template_type: Database["public"]["Enums"]["whatsapp_template_type"]
-          updated_at?: string | null
-        }
-        Update: {
-          business_id?: string
-          created_at?: string | null
-          deleted_at?: string | null
-          id?: string
-          is_active?: boolean | null
-          is_default?: boolean | null
-          message_body?: string
-          name?: string
-          template_type?: Database["public"]["Enums"]["whatsapp_template_type"]
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "whatsapp_templates_business_id_fkey"
-            columns: ["business_id"]
-            isOneToOne: false
-            referencedRelation: "businesses"
-            referencedColumns: ["id"]
           },
         ]
       }
@@ -939,12 +1025,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -968,11 +1054,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -993,11 +1079,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1018,11 +1104,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1035,11 +1121,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1048,16 +1134,10 @@ export type CompositeTypes<
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
-// Tipos derivados de los enums de Supabase — expuestos como aliases para imports directos
-// El CLI genera los enums como constantes de runtime, no como tipos TypeScript nombrados
-export type SaleStatus = (typeof Constants.public.Enums.sale_status)[number]
-export type PaymentMethod = (typeof Constants.public.Enums.payment_method_type)[number]
-export type SaleType = (typeof Constants.public.Enums.sale_type)[number]
-export type CollectionType = (typeof Constants.public.Enums.collection_type)[number]
-export type CollectionResult = (typeof Constants.public.Enums.collection_result)[number]
-export type ReminderType = (typeof Constants.public.Enums.reminder_type)[number]
-
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       collection_result: [
@@ -1091,9 +1171,7 @@ export const Constants = {
   },
 } as const
 
-export type WhatsAppTemplateType =
-  | 'reminder_soft'
-  | 'reminder_due_day'
-  | 'reminder_overdue'
-  | 'payment_thanks'
-  | 'account_statement'
+// Aliases compatibles con el código existente (enums como uniones de literales)
+export type SaleStatus = Database['public']['Enums']['sale_status']
+export type PaymentMethod = Database['public']['Enums']['payment_method_type']
+export type SaleType = Database['public']['Enums']['sale_type']
