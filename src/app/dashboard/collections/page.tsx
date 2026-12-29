@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { todayISO as todayInTz } from '@/lib/time'
+import { OPEN_SALE_STATUSES } from '@/lib/sale-status'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -84,13 +85,11 @@ export default async function CollectionsPage() {
   const today = todayInTz(business.timezone)
 
   const [
-    { data: portfolio },
     { data: dueTodayRaw },
     { data: upcomingRaw },
     { data: brokenSaleIds },
-    { data: criticalRaw },
+    { data: overdueRaw },
   ] = await Promise.all([
-    supabase.from('v_portfolio_summary').select('*').eq('business_id', business.id).single(),
     supabase
       .from('sales')
       .select('id, balance, sale_number, due_date, client_id')
@@ -98,7 +97,7 @@ export default async function CollectionsPage() {
       .eq('due_date', today)
       .gt('balance', 0)
       .is('deleted_at', null)
-      .in('status', ['pending', 'partial', 'overdue'])
+      .in('status', OPEN_SALE_STATUSES)
       .order('balance', { ascending: false }),
     supabase
       .from('v_upcoming_collections')
@@ -117,16 +116,17 @@ export default async function CollectionsPage() {
       .from('sales')
       .select('id, balance, sale_number, client_id')
       .eq('business_id', business.id)
-      .eq('status', 'overdue')
+      .in('status', OPEN_SALE_STATUSES)
+      .lt('due_date', today)
       .gt('balance', 0)
       .is('deleted_at', null)
-      .order('balance', { ascending: false })
-      .limit(10),
+      .order('balance', { ascending: false }),
   ])
 
   const templates = await getBusinessTemplates()
 
-  const totalOverdue = portfolio?.total_overdue ?? 0
+  const totalOverdue = (overdueRaw ?? []).reduce((sum, s) => sum + (s.balance ?? 0), 0)
+  const criticalRaw = (overdueRaw ?? []).slice(0, 10)
   const hasOverdue = totalOverdue > 0
 
   // Construir broken promises: combinar brokenSaleIds con los sales que aún tienen balance
@@ -173,7 +173,7 @@ export default async function CollectionsPage() {
   const allClientIds = collectClientIds(
     dueTodayRaw ?? [],
     brokenList.length > 0 ? brokenList.map(b => ({ client_id: b.clientId })) : [],
-    criticalRaw ?? [],
+    criticalRaw,
     (upcomingRaw ?? []).filter((u): u is typeof u & { client_id: string } => u.client_id !== null),
   )
 
@@ -193,7 +193,7 @@ export default async function CollectionsPage() {
     clientPhone: clientMap.get(b.clientId)?.phone ?? null,
   }))
 
-  const criticalList: CriticalEntry[] = (criticalRaw ?? []).map((c) => ({
+  const criticalList: CriticalEntry[] = criticalRaw.map((c) => ({
     ...c,
     // balance es GENERATED — nullable en tipo TS pero siempre tiene valor
     balance: c.balance ?? 0,

@@ -42,11 +42,11 @@ export function CollectionFocus({ data, currency }: { data: FocusData; currency:
     })
   }
 
-  // Prioridad 2: cartera > 60 días sin gestión
+  // Prioridad 2: cartera vencida
   for (const o of data.overdue60) {
     items.push({
       type: 'overdue_60',
-      label: 'Vencida +60 días',
+      label: 'Vencida',
       saleId: o.saleId,
       clientId: o.clientId,
       clientName: o.clientName,

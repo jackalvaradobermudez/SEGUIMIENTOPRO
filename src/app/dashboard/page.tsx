@@ -3,6 +3,7 @@ import { Users, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { todayISO as todayInTz, startOfMonthISO, startOfPrevMonthISO, currentYearMonth } from '@/lib/time'
+import { OPEN_SALE_STATUSES, getEffectiveSaleStatus } from '@/lib/sale-status'
 import { KpiCards, type KpiData } from '@/components/dashboard/kpi-cards'
 import { CriticalAlerts } from '@/components/dashboard/critical-alerts'
 import { CollectionFocus } from '@/components/dashboard/collection-focus'
@@ -98,7 +99,7 @@ export default async function DashboardPage() {
     { data: todayPayments },
     { data: todayDueRaw },
     { data: brokenPromiseActions },
-    { data: overdueWithoutAction },
+    { data: overdueSales },
     { data: goals },
     { data: allSalesForAging },
     { data: allPaymentsForAging },
@@ -140,7 +141,7 @@ export default async function DashboardPage() {
       .limit(10),
     supabase
       .from('sales')
-      .select('id, sale_number, sale_date, total_amount, status, client_id')
+      .select('id, sale_number, sale_date, due_date, total_amount, paid_amount, balance, status, client_id')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
@@ -158,19 +159,20 @@ export default async function DashboardPage() {
       .eq('due_date', todayISO)
       .gt('balance', 0)
       .is('deleted_at', null)
-      .in('status', ['pending', 'partial', 'overdue']),
+      .in('status', OPEN_SALE_STATUSES),
     supabase
       .from('collection_actions')
       .select('sale_id')
       .eq('business_id', business.id)
       .eq('result', 'promised')
       .lte('promised_date', todayISO),
-    // Cartera vencida > 60 días sin gestión reciente
+    // Cartera vencida: saldo abierto con fecha de vencimiento pasada
     supabase
       .from('sales')
       .select('id, balance, client_id')
       .eq('business_id', business.id)
-      .eq('status', 'overdue')
+      .in('status', OPEN_SALE_STATUSES)
+      .lt('due_date', todayISO)
       .gt('balance', 0)
       .is('deleted_at', null)
       .order('balance', { ascending: false }),
@@ -208,7 +210,7 @@ export default async function DashboardPage() {
   const prevMonthTotal = (prevMonthSales ?? []).reduce((sum, s) => sum + s.total_amount, 0)
   const prevMonthCollected = (prevMonthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
   const pendingBalance = portfolio?.total_pending ?? 0
-  const overdueBalance = portfolio?.total_overdue ?? 0
+  const overdueBalance = (overdueSales ?? []).reduce((sum, s) => sum + (s.balance ?? 0), 0)
   const overduePercentage = pendingBalance > 0 ? Math.round((overdueBalance / pendingBalance) * 100) : 0
 
   // Días promedio de cobro reales: días desde la venta hasta su último pago
@@ -282,7 +284,7 @@ export default async function DashboardPage() {
     }))
   }
 
-  let overdueFocus = (overdueWithoutAction ?? []).slice(0, 5).map((s) => ({
+  let overdueFocus = (overdueSales ?? []).slice(0, 5).map((s) => ({
     saleId: s.id,
     clientId: s.client_id,
     clientName: '',
@@ -320,7 +322,7 @@ export default async function DashboardPage() {
       sale_number: sale.sale_number,
       sale_date: sale.sale_date,
       total_amount: sale.total_amount,
-      status: sale.status,
+      status: getEffectiveSaleStatus(sale, todayISO),
       clientName: clientMap.get(sale.client_id) ?? '—',
     }))
   }
