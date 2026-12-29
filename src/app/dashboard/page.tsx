@@ -98,6 +98,8 @@ export default async function DashboardPage() {
     { data: brokenPromiseActions },
     { data: overdueWithoutAction },
     { data: goals },
+    { data: allSalesForAging },
+    { data: allPaymentsForAging },
   ] = await Promise.all([
     supabase.from('v_portfolio_summary').select('*').eq('business_id', business.id).single(),
     supabase
@@ -177,6 +179,17 @@ export default async function DashboardPage() {
       .eq('period_year', now.getFullYear())
       .eq('period_month', now.getMonth() + 1)
       .single(),
+    supabase
+      .from('sales')
+      .select('id, sale_date, balance')
+      .eq('business_id', business.id)
+      .is('deleted_at', null)
+      .neq('status', 'cancelled'),
+    supabase
+      .from('payments')
+      .select('sale_id, payment_date')
+      .eq('business_id', business.id)
+      .is('deleted_at', null),
   ])
 
   // RPC not yet in generated types; query directly for clients with recent actions
@@ -196,9 +209,23 @@ export default async function DashboardPage() {
   const overdueBalance = portfolio?.total_overdue ?? 0
   const overduePercentage = pendingBalance > 0 ? Math.round((overdueBalance / pendingBalance) * 100) : 0
 
-  // Avg collection days approximation
-  const avgCollectionDays = portfolio?.clients_with_debt
-    ? Math.round(((portfolio?.open_sales ?? 0) > 0 ? 30 : 0))
+  // Días promedio de cobro reales: días desde la venta hasta su último pago
+  // (o hasta hoy si la venta sigue con saldo pendiente).
+  const lastPaymentBySale = new Map<string, string>()
+  for (const p of allPaymentsForAging ?? []) {
+    const prev = lastPaymentBySale.get(p.sale_id)
+    if (!prev || p.payment_date > prev) lastPaymentBySale.set(p.sale_id, p.payment_date)
+  }
+  const nowMs = now.getTime()
+  const agingDays = (allSalesForAging ?? []).map((s) => {
+    const start = new Date(s.sale_date).getTime()
+    const paidOff = (s.balance ?? 0) <= 0
+    const lastPayment = lastPaymentBySale.get(s.id)
+    const end = paidOff && lastPayment ? new Date(lastPayment).getTime() : nowMs
+    return Math.max(0, Math.round((end - start) / 86400000))
+  })
+  const avgCollectionDays = agingDays.length
+    ? Math.round(agingDays.reduce((sum, d) => sum + d, 0) / agingDays.length)
     : 0
 
   const kpiData: KpiData = {

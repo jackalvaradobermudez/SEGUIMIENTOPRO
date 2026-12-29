@@ -32,6 +32,7 @@ interface DueTodayEntry {
 
 interface BrokenPromiseEntry {
   saleId: string
+  clientId: string
   saleNumber: number
   balance: number
   promisedDate: string
@@ -152,6 +153,7 @@ export default async function CollectionsPage() {
       const bp = brokenPromiseMap.get(s.id)!
       return {
         saleId: s.id,
+        clientId: s.client_id,
         saleNumber: s.sale_number,
         // balance es GENERATED — nullable en el tipo TS pero siempre tiene valor
         balance: s.balance ?? 0,
@@ -169,7 +171,7 @@ export default async function CollectionsPage() {
   // upcomingRaw tiene client_id nullable (tipo generado de view); filtramos los no-nulos
   const allClientIds = collectClientIds(
     dueTodayRaw ?? [],
-    brokenList.length > 0 ? brokenList.map(b => ({ client_id: b.saleId })) : [],
+    brokenList.length > 0 ? brokenList.map(b => ({ client_id: b.clientId })) : [],
     criticalRaw ?? [],
     (upcomingRaw ?? []).filter((u): u is typeof u & { client_id: string } => u.client_id !== null),
   )
@@ -186,8 +188,8 @@ export default async function CollectionsPage() {
 
   brokenList = brokenList.map((b) => ({
     ...b,
-    clientName: clientMap.get(b.saleId)?.name ?? '—',
-    clientPhone: clientMap.get(b.saleId)?.phone ?? null,
+    clientName: clientMap.get(b.clientId)?.name ?? '—',
+    clientPhone: clientMap.get(b.clientId)?.phone ?? null,
   }))
 
   const criticalList: CriticalEntry[] = (criticalRaw ?? []).map((c) => ({

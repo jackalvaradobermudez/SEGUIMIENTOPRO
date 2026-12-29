@@ -16,7 +16,7 @@ export async function registerPaymentAction(saleId: string, input: unknown) {
 
   const { data: sale } = await supabase
     .from('sales')
-    .select('id')
+    .select('id, balance, total_amount, paid_amount')
     .eq('id', saleId)
     .eq('business_id', business.id)
     .single()
@@ -26,6 +26,11 @@ export async function registerPaymentAction(saleId: string, input: unknown) {
   }
 
   const { data } = parsed
+
+  const pendingBalance = sale.balance ?? (sale.total_amount - sale.paid_amount)
+  if (Math.round(data.amount * 100) > Math.round(pendingBalance * 100)) {
+    return { error: 'El abono supera el saldo pendiente de la venta.' }
+  }
 
   const { error } = await supabase.from('payments').insert({
     sale_id: saleId,

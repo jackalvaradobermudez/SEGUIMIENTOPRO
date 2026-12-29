@@ -62,7 +62,7 @@ export async function deleteReminderAction(reminderId: string) {
 
   const { error } = await supabase
     .from('reminders')
-    .update({ is_completed: true, completed_at: new Date().toISOString() })
+    .delete()
     .eq('id', reminderId)
     .eq('business_id', business.id)
 

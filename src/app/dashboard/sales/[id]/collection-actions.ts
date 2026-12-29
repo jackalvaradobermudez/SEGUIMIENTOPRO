@@ -51,7 +51,7 @@ export async function deleteCollectionActionAction(
 
   const { error } = await supabase
     .from('collection_actions')
-    .update({ notes: '(Eliminado)', result: null })
+    .delete()
     .eq('id', actionId)
     .eq('business_id', business.id)
 
