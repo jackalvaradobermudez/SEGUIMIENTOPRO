@@ -150,7 +150,7 @@ export function NotificationsSettingsCard({
               />
               <div>
                 <p className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-600)] transition-colors">Enviar alertas automáticas a clientes</p>
-                <p className="text-[10px] text-slate-400">Le escribimos 3 días antes del vencimiento y al vencerse un cobro, a las 9 a. m. (hora de Colombia), sin domingos ni festivos. Sus respuestas llegan al correo de tu cuenta. Actívalo solo si tus clientes te autorizaron a escribirles por correo.</p>
+                <p className="text-[10px] text-slate-400">Les escribimos 3 días antes, el día del vencimiento, y 3 y 10 días después, a las 9 a. m. (hora de Colombia), sin domingos ni festivos. Solo a quienes autorizaron el correo desde su enlace, que encuentras en la ficha de cada cliente. Sus respuestas llegan al correo de tu cuenta.</p>
               </div>
             </label>
 

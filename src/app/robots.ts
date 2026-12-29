@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: '/dashboard/',
+      disallow: ['/dashboard/', '/autorizar/'],
     },
     sitemap: 'https://seguimientopro.com/sitemap.xml',
   }

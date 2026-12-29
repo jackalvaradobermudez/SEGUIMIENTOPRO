@@ -143,6 +143,7 @@ export type Database = {
           birthday: string | null
           business_id: string
           company: string | null
+          consent_token: string
           created_at: string
           deleted_at: string | null
           email: string | null
@@ -161,6 +162,7 @@ export type Database = {
           birthday?: string | null
           business_id: string
           company?: string | null
+          consent_token?: string
           created_at?: string
           deleted_at?: string | null
           email?: string | null
@@ -178,6 +180,7 @@ export type Database = {
           birthday?: string | null
           business_id?: string
           company?: string | null
+          consent_token?: string
           created_at?: string
           deleted_at?: string | null
           email?: string | null
@@ -263,6 +266,7 @@ export type Database = {
           notes: string | null
           promised_amount: number | null
           promised_date: string | null
+          reminder_id: string | null
           result: Database["public"]["Enums"]["collection_result"] | null
           sale_id: string
         }
@@ -277,6 +281,7 @@ export type Database = {
           notes?: string | null
           promised_amount?: number | null
           promised_date?: string | null
+          reminder_id?: string | null
           result?: Database["public"]["Enums"]["collection_result"] | null
           sale_id: string
         }
@@ -290,6 +295,7 @@ export type Database = {
           notes?: string | null
           promised_amount?: number | null
           promised_date?: string | null
+          reminder_id?: string | null
           result?: Database["public"]["Enums"]["collection_result"] | null
           sale_id?: string
         }
@@ -373,6 +379,101 @@ export type Database = {
             columns: ["business_id"]
             isOneToOne: false
             referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_consents: {
+        Row: {
+          business_id: string
+          channel: string
+          client_id: string
+          consent_text: string | null
+          contact: string | null
+          created_at: string
+          granted: boolean
+          id: number
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          channel: string
+          client_id: string
+          consent_text?: string | null
+          contact?: string | null
+          created_at?: string
+          granted: boolean
+          id?: never
+          source: string
+        }
+        Update: {
+          business_id?: string
+          channel?: string
+          client_id?: string
+          consent_text?: string | null
+          contact?: string | null
+          created_at?: string
+          granted?: boolean
+          id?: never
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_consents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_consents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_reminders: {
+        Row: {
+          business_id: string
+          channel: string
+          client_id: string
+          created_at: string
+          id: string
+          keys: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          channel: string
+          client_id: string
+          created_at?: string
+          id?: string
+          keys: string[]
+        }
+        Update: {
+          business_id?: string
+          channel?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          keys?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_reminders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_reminders_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
             referencedColumns: ["id"]
           },
         ]
@@ -1442,6 +1543,18 @@ export type Database = {
           },
         ]
       }
+      v_client_consents: {
+        Row: {
+          business_id: string | null
+          channel: string | null
+          client_id: string | null
+          created_at: string | null
+          granted: boolean | null
+          source: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_receivables: {
         Row: {
           balance: number | null
@@ -1632,6 +1745,17 @@ export type Database = {
       fill_missing_sale_costs: {
         Args: { p_business_id: string }
         Returns: number
+      }
+      log_reminder: {
+        Args: {
+          p_business_id: string
+          p_channel: string
+          p_client_id: string
+          p_keys: string[]
+          p_notes: string
+          p_sale_ids: string[]
+        }
+        Returns: string | null
       }
       receive_supplier_order: {
         Args: { p_order_id: string; p_received_date: string }

@@ -1,35 +1,28 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
-import { todayISO as todayInTz } from '@/lib/time'
+import { actionDateISO, addDaysISO, currentHour, todayISO as todayInTz } from '@/lib/time'
+import { DueReminders } from '@/components/collections/due-reminders'
+import { isCollectionTime, nextCollectionSlot } from '@/lib/reminders/collection-days'
+import { toReminderRow } from '@/lib/reminders/due-rows'
+import { loadDueReminders } from '@/lib/reminders/load'
 import { groupReceivablesBySale } from '@/lib/receivables'
 import { installmentLabel } from '@/lib/installments'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import {
   AlertTriangle,
-  CalendarClock,
   Clock,
   DollarSign,
-  MessageCircle,
   ArrowRight,
   CreditCard,
 } from 'lucide-react'
-import { formatCurrency, formatDate, daysBetween, buildWhatsAppUrl, interpolateTemplate } from '@/lib/utils'
+import { formatCurrency, formatDate, daysBetween } from '@/lib/utils'
 import { getBusinessTemplates } from '@/lib/whatsapp/get-message'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Cobros — SeguimientoPro',
-}
-
-interface DueTodayEntry {
-  id: string
-  balance: number
-  sale_number: number
-  client_id: string
-  clientName: string
-  clientPhone: string | null
 }
 
 interface BrokenPromiseEntry {
@@ -85,16 +78,13 @@ export default async function CollectionsPage() {
   const today = todayInTz(business.timezone)
 
   const [
-    { data: dueTodayRaw },
     { data: upcomingRaw },
     { data: brokenSaleIds },
     { data: overdueRaw },
+    reminders,
+    { data: recentReminders },
+    templates,
   ] = await Promise.all([
-    supabase
-      .from('v_receivables')
-      .select('sale_id, balance, sale_number, client_id')
-      .eq('business_id', business.id)
-      .eq('due_date', today),
     supabase
       .from('v_upcoming_collections')
       .select('*')
@@ -113,11 +103,17 @@ export default async function CollectionsPage() {
       .select('sale_id, balance, sale_number, client_id')
       .eq('business_id', business.id)
       .lt('due_date', today),
+    loadDueReminders(supabase, business, 'whatsapp'),
+    supabase
+      .from('contact_reminders')
+      .select('id, client_id, created_at')
+      .eq('business_id', business.id)
+      .eq('channel', 'whatsapp')
+      .gte('created_at', addDaysISO(today, -1))
+      .order('created_at', { ascending: false }),
+    getBusinessTemplates(),
   ])
 
-  const templates = await getBusinessTemplates()
-
-  const dueTodaySales = groupReceivablesBySale(dueTodayRaw ?? [])
   const overdueSales = groupReceivablesBySale(overdueRaw ?? [])
   const totalOverdue = overdueSales.reduce((sum, s) => sum + s.balance, 0)
   const criticalRaw = overdueSales.slice(0, 10)
@@ -162,10 +158,12 @@ export default async function CollectionsPage() {
 
   const hasBrokenPromises = brokenList.length > 0
 
+  const todayReminders = (recentReminders ?? []).filter((r) => actionDateISO(r.created_at, business.timezone) === today)
+
   // Resolver nombres de clientes de todas las fuentes
   // upcomingRaw tiene client_id nullable (tipo generado de view); filtramos los no-nulos
   const allClientIds = collectClientIds(
-    dueTodaySales,
+    todayReminders,
     brokenList.length > 0 ? brokenList.map(b => ({ client_id: b.clientId })) : [],
     criticalRaw,
     (upcomingRaw ?? []).filter((u): u is typeof u & { client_id: string } => u.client_id !== null),
@@ -173,11 +171,22 @@ export default async function CollectionsPage() {
 
   const clientMap = await fetchClientMap(supabase, allClientIds)
 
-  const dueToday: DueTodayEntry[] = dueTodaySales.map((s) => ({
-    ...s,
-    clientName: clientMap.get(s.client_id)?.name ?? '—',
-    clientPhone: clientMap.get(s.client_id)?.phone ?? null,
+  const reminderRows = reminders.map((r) =>
+    toReminderRow(r, { businessName: business.name, currency: business.currency, today, templates }),
+  )
+  const timeFormat = new Intl.DateTimeFormat('es-CO', { timeZone: business.timezone, hour: 'numeric', minute: '2-digit' })
+  const sentToday = todayReminders.map((r) => ({
+    id: r.id,
+    clientName: clientMap.get(r.client_id)?.name ?? '—',
+    time: timeFormat.format(new Date(r.created_at)),
   }))
+
+  const hour = currentHour(business.timezone)
+  let closedNote: string | null = null
+  if (!isCollectionTime(today, hour)) {
+    const next = nextCollectionSlot(today, hour)
+    closedNote = `Ahora no se permite enviar cobros. Podrás hacerlo ${next.date === today ? 'hoy' : `el ${formatDate(next.date)}`} desde las ${next.hour} a. m.`
+  }
 
   brokenList = brokenList.map((b) => ({
     ...b,
@@ -193,7 +202,8 @@ export default async function CollectionsPage() {
 
   const upcomingCollections = (upcomingRaw ?? []).filter((u) => (u.balance ?? 0) > 0)
   const hasData =
-    dueToday.length > 0 ||
+    reminderRows.length > 0 ||
+    sentToday.length > 0 ||
     brokenList.length > 0 ||
     upcomingCollections.length > 0 ||
     criticalList.length > 0
@@ -237,66 +247,9 @@ export default async function CollectionsPage() {
       <div className="section-header">
         <h2 className="section-title">Cobros de hoy</h2>
       </div>
-      <div className="mb-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div className="sp-card">
-          <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-            <CalendarClock size={18} className="text-slate-400" />
-            <h3 className="text-base font-bold text-[var(--text-primary)]">Vencen hoy</h3>
-          </div>
-          <div className="sp-card-content !pt-2">
-            {dueToday.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">Nada vence hoy.</p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {dueToday.map((sale) => (
-                  <div
-                    key={sale.id}
-                    className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/50 p-4 px-5 text-sm hover:bg-slate-50 transition-all duration-150"
-                  >
-                    <div>
-                      <Link
-                        href={`/dashboard/sales/${sale.id}`}
-                        className="font-semibold text-[var(--brand-500)] hover:underline"
-                      >
-                        #{sale.sale_number}
-                      </Link>
-                      <span className="ml-3 text-[var(--text-primary)] font-medium">{sale.clientName}</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="font-bold text-[var(--warning-500)] tabular-nums">
-                        {formatCurrency(sale.balance, business.currency)}
-                      </span>
-                      {sale.clientPhone && (
-                        <a
-                          href={buildWhatsAppUrl(
-                            sale.clientPhone,
-                            interpolateTemplate(
-                              templates.reminder_due_day ?? '',
-                              {
-                                nombre: sale.clientName,
-                                monto: formatCurrency(sale.balance, business.currency),
-                                numero_venta: String(sale.sale_number),
-                                nombre_negocio: business.name,
-                              },
-                            ),
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="quick-link text-xs cursor-pointer"
-                          aria-label="Contactar por WhatsApp"
-                        >
-                          <MessageCircle size={14} />
-                          WhatsApp
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+      <DueReminders rows={reminderRows} sent={sentToday} currency={business.currency} closedNote={closedNote} />
 
+      <div className="mb-10">
         <div className="sp-card">
           <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
             <Clock size={18} className="text-slate-400" />
@@ -371,33 +324,6 @@ export default async function CollectionsPage() {
                         Vence {formatDate(item.due_date ?? today)}
                         {installmentLabel(item.installment_number, item.installment_count)}
                       </span>
-                      {item.client_phone && (
-                        <a
-                          href={buildWhatsAppUrl(
-                            item.client_phone,
-                            interpolateTemplate(
-                              daysLeft === 0
-                                ? (templates.reminder_due_day ?? '')
-                                : (templates.reminder_soft ?? ''),
-                              {
-                                nombre: item.client_name ?? 'Cliente',
-                                monto: formatCurrency(item.balance ?? 0, business.currency),
-                                numero_venta: String(item.sale_number),
-                                dias_vencido: String(Math.abs(daysLeft)),
-                                fecha_vencimiento: formatDate(item.due_date ?? new Date().toISOString().split('T')[0]),
-                                nombre_negocio: business.name,
-                              },
-                            ),
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="quick-link text-xs cursor-pointer"
-                          aria-label="Contactar por WhatsApp"
-                        >
-                          <MessageCircle size={14} />
-                          WhatsApp
-                        </a>
-                      )}
                     </div>
                     <div className="flex items-center gap-4">
                       <Badge variant={daysLeft <= 2 ? 'destructive' : 'secondary'} className="text-xs font-semibold">

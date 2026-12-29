@@ -1,11 +1,12 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todayISO } from '@/lib/time'
-import { isCollectionDay, isMonday, shiftISO } from './collection-days'
-import { clientAlertEmail, weeklySummaryEmail, type AlertItem } from './messages'
+import { isCollectionDay, isMonday, shiftISO } from '@/lib/reminders/collection-days'
+import { loadDueReminders, logReminder } from '@/lib/reminders/load'
+import { clientAlertEmail, weeklySummaryEmail } from './messages'
 import { sendEmail } from './send'
 
-/** Días de aviso antes del vencimiento, y de margen después (cubre festivos y fallos). */
-const WINDOW_DAYS = 3
+/** El último aviso es a los 10 días; una semana de margen cubre festivos y fallos sin escribir por deudas viejas. */
+const MAX_OVERDUE_DAYS = 17
 
 type Admin = ReturnType<typeof createAdminClient>
 type Business = {
@@ -42,58 +43,41 @@ async function sendOrRelease(admin: Admin, keys: string[], send: () => Promise<v
 
 async function sendClientAlerts(admin: Admin, business: Business, ownerEmail: string | undefined, today: string) {
   const result = { sent: 0, failed: 0 }
-  const { data: receivables, error } = await admin
-    .from('v_receivables')
-    .select('*')
-    .eq('business_id', business.id)
-    .gte('due_date', shiftISO(today, -WINDOW_DAYS))
-    .lte('due_date', shiftISO(today, WINDOW_DAYS))
-  if (error) throw new Error(error.message)
-
-  const byClient = new Map<string, { key: string; item: AlertItem }[]>()
-  for (const r of receivables) {
-    if (!r.sale_id || !r.client_id || !r.due_date || !r.sale_number) continue
-    const kind = r.due_date < today ? 'overdue' : 'due_soon'
-    const entry = {
-      key: `${kind}:${r.sale_id}:${r.installment_number ?? 0}:${r.due_date}`,
-      item: { ...r, sale_number: r.sale_number, due_date: r.due_date, balance: r.balance ?? 0 },
-    }
-    byClient.set(r.client_id, [...(byClient.get(r.client_id) ?? []), entry])
-  }
-  if (byClient.size === 0) return result
-
-  const { data: clients, error: clientsError } = await admin
-    .from('clients')
-    .select('id, name, email')
-    .in('id', [...byClient.keys()])
-    .is('deleted_at', null)
-  if (clientsError) throw new Error(clientsError.message)
-
   // Un solo correo por cliente y día, aunque deba varias ventas o cuotas.
-  for (const client of clients) {
-    const email = client.email?.trim()
-    if (!email) continue
-    try {
-      const entries = byClient.get(client.id) ?? []
-      const claimed = await claim(admin, business.id, entries.map((e) => e.key))
-      const fresh = entries.filter((e) => claimed.has(e.key))
-      if (fresh.length === 0) continue
+  const reminders = await loadDueReminders(admin, business, 'email', { dueSince: shiftISO(today, -MAX_OVERDUE_DAYS) })
 
-      await sendOrRelease(admin, [...claimed], () =>
-        sendEmail({
+  for (const reminder of reminders) {
+    const { client } = reminder
+    const email = client.email?.trim()
+    if (!email || !reminder.consent || reminder.block) continue
+    try {
+      const id = await logReminder(admin, business.id, 'email', reminder, 'Recordatorio automático por correo')
+      if (!id) continue
+
+      try {
+        await sendEmail({
           to: email,
           fromName: business.name,
           replyTo: ownerEmail,
-          idempotencyKey: `client:${client.id}:${today}:${fresh.length}`,
+          idempotencyKey: `client:${client.id}:${today}:${reminder.items.length}`,
           content: clientAlertEmail({
             clientName: client.name,
             businessName: business.name,
             currency: business.currency,
             today,
-            items: fresh.map((e) => e.item),
+            items: reminder.items.map((i) => ({
+              sale_number: i.saleNumber,
+              installment_number: i.installmentNumber,
+              installment_count: i.installmentCount,
+              due_date: i.dueDate,
+              balance: i.balance,
+            })),
           }),
-        }),
-      )
+        })
+      } catch (error) {
+        await admin.from('contact_reminders').delete().eq('id', id)
+        throw error
+      }
       result.sent++
     } catch (e) {
       console.error('[email-alerts] cliente', client.id, e instanceof Error ? e.message : e)

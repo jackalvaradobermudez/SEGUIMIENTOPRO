@@ -72,8 +72,10 @@ export function daysFromToday(date: string | Date): number {
   return Math.floor(diff / (1000 * 60 * 60 * 24))
 }
 
+/** wa.me exige el indicativo del país; un celular colombiano suele guardarse sin él. */
 export function buildWhatsAppUrl(phone: string, message: string): string {
-  const cleanPhone = phone.replace(/\D/g, '')
+  const digits = phone.replace(/\D/g, '')
+  const cleanPhone = /^3\d{9}$/.test(digits) ? `57${digits}` : digits
   const encodedMessage = encodeURIComponent(message)
   return `https://wa.me/${cleanPhone}?text=${encodedMessage}`
 }

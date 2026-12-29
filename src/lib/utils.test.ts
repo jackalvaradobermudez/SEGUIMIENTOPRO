@@ -57,6 +57,11 @@ describe('buildWhatsAppUrl', () => {
     expect(url).toBe('https://wa.me/573001234567?text=Hola')
   })
 
+  it('adds the country code to a Colombian mobile saved without it', () => {
+    expect(buildWhatsAppUrl('300 123 4567', 'Hola')).toBe('https://wa.me/573001234567?text=Hola')
+    expect(buildWhatsAppUrl('+1 305 555 0100', 'Hola')).toBe('https://wa.me/13055550100?text=Hola')
+  })
+
   it('URL-encodes the message', () => {
     const url = buildWhatsAppUrl('3001234567', 'Debes $50.000 & vence hoy')
     expect(url).toContain(encodeURIComponent('Debes $50.000 & vence hoy'))
