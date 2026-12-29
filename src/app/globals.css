@@ -16,6 +16,35 @@
   --font-inter: 'Inter', system-ui, sans-serif;
 }
 
+/* La app solo tiene tema claro: dark: se activa con la clase .dark, no con el
+   modo oscuro del dispositivo. */
+@custom-variant dark (&:is(.dark *));
+
+/* Colores que usan los componentes de src/components/ui (bg-primary, etc.).
+   Tailwind 4 los genera solo si están declarados aquí. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--surface-1);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--surface-3);
+  /* --text-muted no contrasta lo suficiente sobre blanco para leerse. */
+  --color-muted-foreground: var(--text-secondary);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border-strong);
+  /* Borde de casillas e interruptor apagado: --input es casi blanco. */
+  --color-input: var(--text-muted);
+  --color-ring: var(--ring);
+}
+
 :root {
   /* ── Brand colors ─── */
   --brand-500: #2563FF;

@@ -181,7 +181,7 @@ export function AgingTable({
                         <div className="flex items-center gap-3">
                           <Link
                             href={`/dashboard/sales/${sale.sale_id}`}
-                            className="font-medium text-accent hover:underline"
+                            className="font-medium text-primary hover:underline"
                           >
                             #{sale.sale_number}
                           </Link>

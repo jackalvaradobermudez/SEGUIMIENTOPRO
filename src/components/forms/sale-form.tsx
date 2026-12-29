@@ -168,7 +168,7 @@ export function SaleForm({
                             href="/dashboard/clients/new"
                             target="_blank"
                             id="sale-form-new-client-link"
-                            className="text-accent underline"
+                            className="text-primary underline"
                           >
                             Crear cliente nuevo
                           </Link>

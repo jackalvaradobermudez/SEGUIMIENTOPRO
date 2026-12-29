@@ -407,7 +407,7 @@ export function ClientDetail({
                 <TableCell>
                   <Link
                     href={`/dashboard/sales/${sale.id}`}
-                    className="text-accent hover:underline"
+                    className="text-primary hover:underline"
                   >
                     #{sale.sale_number}
                   </Link>
@@ -451,7 +451,7 @@ export function ClientDetail({
                   {event.link ? (
                     <Link
                       href={event.link}
-                      className="font-medium text-accent hover:underline"
+                      className="font-medium text-primary hover:underline"
                     >
                       {event.title}
                     </Link>
