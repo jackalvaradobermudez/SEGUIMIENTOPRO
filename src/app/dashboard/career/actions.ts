@@ -19,7 +19,7 @@ export async function saveCareerAction(input: unknown) {
 
   const { data } = parsed
   const today = todayISO(business.timezone)
-  if ([data.since, data.joined_on, data.last_active_order_on].some((date) => date && date > today)) {
+  if ([data.since, data.joined_on, data.last_active_order_on, data.circle_until].some((date) => date && date > today)) {
     return { error: 'Las fechas no pueden ser futuras.' }
   }
 
@@ -58,6 +58,10 @@ export async function saveCareerAction(input: unknown) {
             company_joined_on: data.joined_on,
             last_active_order_on: data.last_active_order_on,
             active_order_points: data.active_order_points,
+            national_area: data.national_area || null,
+            order_minimums: Object.fromEntries(Object.entries(data.order_minimums).filter(([, amount]) => amount != null)),
+            circle_months: data.circle_months,
+            circle_until: data.circle_until,
           }
         : { company: null },
     )

@@ -3,6 +3,7 @@ import { RankCard, StatusCard } from '@/components/career/career-cards'
 import { CareerForm } from '@/components/career/career-form'
 import { RankHistory } from '@/components/career/rank-history'
 import { QuoteCard, QuoteShell } from '@/components/quotes/quote-shell'
+import { PROGRAMS } from '@/lib/career'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getCareer } from '@/lib/supabase/get-career'
 import { createClient } from '@/lib/supabase/server'
@@ -37,6 +38,15 @@ export default async function CareerPage() {
               joined_on: profile?.company_joined_on ?? '',
               last_active_order_on: profile?.last_active_order_on ?? '',
               active_order_points: profile?.active_order_points?.toString() ?? '',
+              national_area: profile?.national_area ?? '',
+              order_minimums: Object.fromEntries(
+                PROGRAMS.flatMap((p) => p.discounts).map(({ percent }) => [
+                  percent,
+                  String((profile?.order_minimums as Record<string, number> | null)?.[percent] ?? ''),
+                ]),
+              ),
+              circle_months: profile?.circle_months?.toString() ?? '',
+              circle_until: profile?.circle_until ?? '',
             }}
           />
         </QuoteCard>

@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { DiscountCard } from '@/components/orders/discount-card'
+import type { DiscountTier } from '@/lib/monthly'
 import { orderTotals } from '@/lib/orders'
 import { formatPoints, formatUnits, type Quarter } from '@/lib/points'
 import type { OrderProduct } from '@/lib/supabase/get-order'
@@ -25,6 +27,8 @@ export function OrderForm({
   quarters,
   today,
   currency,
+  tiers,
+  otherOrders,
   defaultValues,
 }: {
   orderId: string
@@ -32,6 +36,10 @@ export function OrderForm({
   quarters: Quarter[]
   today: string
   currency: string
+  /** Descuentos del programa; vacío si no se conocen. */
+  tiers: DiscountTier[]
+  /** Lo ya pedido en cada mes, sin este pedido. */
+  otherOrders: Record<string, number>
   defaultValues: OrderFormData
 }) {
   const [saving, startSaving] = useTransition()
@@ -156,6 +164,17 @@ export function OrderForm({
               <span className="tabular-nums">{formatCurrency(totals.total, currency)}</span>
             </div>
           </QuoteCard>
+
+          {tiers.length > 0 && (
+            <DiscountCard
+              tiers={tiers}
+              orderAmount={totals.subtotal}
+              otherAmount={otherOrders[orderDate?.slice(0, 7)] ?? 0}
+              discount={Number(discount) || 0}
+              currency={currency}
+              onApply={(percent) => form.setValue('discount_percent', percent, { shouldDirty: true, shouldValidate: true })}
+            />
+          )}
 
           {(quarter || totals.points > 0) && (
             <QuoteCard title="Con este pedido" id="order-impact">

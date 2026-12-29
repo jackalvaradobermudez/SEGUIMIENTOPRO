@@ -42,6 +42,8 @@ export type Database = {
       businesses: {
         Row: {
           active_order_points: number | null
+          circle_months: number | null
+          circle_until: string | null
           company: string | null
           company_country: string | null
           company_joined_on: string | null
@@ -55,8 +57,11 @@ export type Database = {
           last_active_order_on: string | null
           logo_url: string | null
           name: string
+          national_area: string | null
+          order_minimums: Json | null
           plan: string
           plan_expires_at: string | null
+          referred_by: string | null
           timezone: string
           updated_at: string
           user_id: string
@@ -64,6 +69,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active_order_points?: number | null
+          circle_months?: number | null
+          circle_until?: string | null
           company?: string | null
           company_country?: string | null
           company_joined_on?: string | null
@@ -77,14 +84,19 @@ export type Database = {
           last_active_order_on?: string | null
           logo_url?: string | null
           name: string
+          national_area?: string | null
+          order_minimums?: Json | null
           plan?: string
           plan_expires_at?: string | null
+          referred_by?: string | null
           timezone?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           active_order_points?: number | null
+          circle_months?: number | null
+          circle_until?: string | null
           company?: string | null
           company_country?: string | null
           company_joined_on?: string | null
@@ -98,8 +110,11 @@ export type Database = {
           last_active_order_on?: string | null
           logo_url?: string | null
           name?: string
+          national_area?: string | null
+          order_minimums?: Json | null
           plan?: string
           plan_expires_at?: string | null
+          referred_by?: string | null
           timezone?: string
           updated_at?: string
           user_id?: string
@@ -114,6 +129,7 @@ export type Database = {
           id: string
           image_url: string | null
           name: string
+          points: number | null
           sku: string | null
         }
         ComputedFields: never
@@ -124,6 +140,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name: string
+          points?: number | null
           sku?: string | null
         }
         Update: {
@@ -133,6 +150,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           name?: string
+          points?: number | null
           sku?: string | null
         }
         Relationships: []
@@ -706,6 +724,7 @@ export type Database = {
       products: {
         Row: {
           business_id: string
+          catalog_product_id: string | null
           category: string | null
           cost_price: number | null
           created_at: string
@@ -729,6 +748,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           business_id: string
+          catalog_product_id?: string | null
           category?: string | null
           cost_price?: number | null
           created_at?: string
@@ -751,6 +771,7 @@ export type Database = {
         }
         Update: {
           business_id?: string
+          catalog_product_id?: string | null
           category?: string | null
           cost_price?: number | null
           created_at?: string

@@ -1,9 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Check, Package, Plus, Search } from 'lucide-react'
-import { addCatalogProductToMyProducts } from './actions'
+import { Button } from '@/components/ui/button'
+import { formatPoints } from '@/lib/points'
+import { addCatalogProductsAction } from './actions'
 import { formatCurrency } from '@/lib/utils'
 import type { CatalogProductRow } from './page'
 
@@ -16,16 +18,20 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export default function CatalogClient({
   catalog,
+  owned,
   currency,
 }: {
   catalog: CatalogProductRow[]
+  /** Fichas que ya están entre los productos del negocio. */
+  owned: string[]
   currency: string
 }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [visible, setVisible] = useState(60)
-  const [added, setAdded] = useState<Set<string>>(new Set())
-  const [busy, setBusy] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [saving, startSaving] = useTransition()
+  const ownedIds = useMemo(() => new Set(owned), [owned])
 
   const categories = useMemo(() => {
     const s = new Set(catalog.map((p) => p.category).filter((c): c is string => !!c))
@@ -41,24 +47,33 @@ export default function CatalogClient({
     })
   }, [catalog, query, category])
 
-  async function handleAdd(p: CatalogProductRow) {
-    setBusy(p.id)
-    const result = await addCatalogProductToMyProducts(p.id)
-    if (result?.error) {
-      toast.error(result.error)
-    } else {
-      toast.success('Agregado a tus productos')
-      setAdded((prev) => new Set(prev).add(p.id))
-    }
-    setBusy(null)
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
+
+  function handleAdd() {
+    startSaving(async () => {
+      const result = await addCatalogProductsAction([...selected])
+      if (result.error) {
+        toast.error(result.error)
+        return
+      }
+      toast.success(result.added === 1 ? '1 producto agregado' : `${result.added} productos agregados`)
+      setSelected(new Set())
+    })
   }
 
   return (
+    <>
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
           <h1 className="page-title">Catálogo</h1>
-          <p className="page-subtitle">Explora el catálogo y agrega productos a tu listado</p>
+          <p className="page-subtitle">Elige varios productos y agrégalos de una vez a tu listado</p>
         </div>
       </div>
 
@@ -71,7 +86,7 @@ export default function CatalogClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar producto o SKU…"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)] sm:w-80"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)] sm:w-80"
           />
         </div>
         <div className="flex flex-wrap gap-2">
@@ -102,12 +117,15 @@ export default function CatalogClient({
       {/* Grid de productos */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {filtered.slice(0, visible).map((p) => {
-          const isAdded = added.has(p.id)
+          const isOwned = ownedIds.has(p.id)
+          const isSelected = selected.has(p.id)
           const color = CATEGORY_COLORS[p.category ?? ''] ?? 'bg-slate-100 text-slate-500'
           return (
             <div
               key={p.id}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all hover:shadow-md"
+              className={`group flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:shadow-md ${
+                isSelected ? 'border-[var(--brand-500)] ring-2 ring-[var(--brand-500)]' : 'border-slate-100'
+              }`}
             >
               <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
                 {p.image_url ? (
@@ -129,22 +147,27 @@ export default function CatalogClient({
                   {p.name}
                 </p>
                 {p.sku && <p className="text-xs text-[var(--text-secondary)]">SKU {p.sku}</p>}
-                <div className="mt-auto flex items-center justify-between pt-2">
+                {p.points != null && <p className="text-xs text-[var(--text-secondary)]">{formatPoints(p.points)} puntos</p>}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2 pt-2">
                   <span className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
                     {formatCurrency(p.default_price, currency)}
                   </span>
                   <button
                     type="button"
-                    disabled={isAdded || busy === p.id}
-                    onClick={() => handleAdd(p)}
-                    className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
-                      isAdded
-                        ? 'bg-emerald-100 text-emerald-600'
-                        : 'bg-[var(--brand-500)] text-white hover:bg-[var(--brand-600)] disabled:opacity-60'
+                    disabled={isOwned || saving}
+                    aria-pressed={isSelected}
+                    aria-label={isOwned ? `${p.name}: ya lo tienes` : `Elegir ${p.name}`}
+                    onClick={() => toggle(p.id)}
+                    className={`inline-flex h-8 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold transition-colors ${
+                      isOwned
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : isSelected
+                          ? 'bg-[var(--brand-600)] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-60'
                     }`}
                   >
-                    {isAdded ? <Check size={14} /> : <Plus size={14} />}
-                    {isAdded ? 'Agregado' : 'Agregar'}
+                    {isOwned || isSelected ? <Check size={12} /> : <Plus size={12} />}
+                    {isOwned ? 'Ya lo tienes' : isSelected ? 'Elegido' : 'Elegir'}
                   </button>
                 </div>
               </div>
@@ -171,6 +194,29 @@ export default function CatalogClient({
           </button>
         </div>
       )}
+
+      {selected.size > 0 && <div className="h-28" aria-hidden />}
     </div>
+
+    {/* Fuera de la página: su animación y el recorte de .dashboard-main impiden fijar la barra desde dentro. */}
+    {selected.size > 0 && (
+      <div
+        className="fixed bottom-4 left-4 right-4 z-30 md:left-[calc(var(--sidebar-width)+3rem)] md:right-12 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-lg"
+        id="catalog-selection"
+      >
+        <p className="text-sm font-medium" aria-live="polite">
+          {selected.size === 1 ? '1 producto elegido' : `${selected.size} productos elegidos`}
+        </p>
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" disabled={saving} onClick={() => setSelected(new Set())}>
+            Quitar selección
+          </Button>
+          <Button type="button" disabled={saving} onClick={handleAdd} id="add-selected">
+            {saving ? 'Agregando...' : 'Agregar a mis productos'}
+          </Button>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

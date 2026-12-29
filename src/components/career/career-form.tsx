@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { COUNTRIES, findProgram, PROGRAMS } from '@/lib/career'
+import { formatCurrency } from '@/lib/utils'
 import { careerSchema, type CareerFormValues } from '@/lib/validations/career'
 
 const OTHER = 'other'
@@ -183,6 +184,20 @@ export function CareerForm({ defaultValues, today }: { defaultValues: CareerForm
               )}
             />
 
+            <FormField
+              control={form.control}
+              name="national_area"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Área nacional (opcional)</FormLabel>
+                  <FormControl>
+                    <Input maxLength={80} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {program && (
               <fieldset className="flex flex-col gap-4 border-t border-[var(--border)] pt-5">
                 <legend className="sr-only">Datos para tu estatus</legend>
@@ -221,6 +236,66 @@ export function CareerForm({ defaultValues, today }: { defaultValues: CareerForm
                     </FormItem>
                   )}
                 />
+              </fieldset>
+            )}
+
+            {program && (
+              <fieldset className="flex flex-col gap-4 border-t border-[var(--border)] pt-5">
+                <legend className="sr-only">Datos para tus metas del mes</legend>
+                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                  {program.discounts.map(({ percent, minAmount }) => (
+                    <FormField
+                      key={percent}
+                      control={form.control}
+                      name={`order_minimums.${percent}`}
+                      render={({ field }) => (
+                        <FormItem className="min-w-0">
+                          <FormLabel>Monto para el {percent} %</FormLabel>
+                          <FormControl>
+                            <Input type="number" min={1} step="1" placeholder={String(minAmount)} {...field} value={field.value ?? ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Déjalos vacíos para usar los de diciembre de 2026:{' '}
+                  {program.discounts.map((d) => `${formatCurrency(d.minAmount, program.currency)} (${d.percent} %)`).join(' y ')}. Cámbialos si tu
+                  compañía los actualiza.
+                </p>
+                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="circle_months"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0">
+                        <FormLabel>Meses seguidos en {program.circle.name}</FormLabel>
+                        <FormControl>
+                          <Input type="number" min={1} max={600} step="1" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="circle_until"
+                    render={({ field }) => (
+                      <FormItem className="min-w-0">
+                        <FormLabel>Contados hasta</FormLabel>
+                        <FormControl>
+                          <Input type="date" max={today} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Escribe los meses que ya llevabas y cualquier día del último que contó. Desde ahí se suman con tus pedidos.
+                </p>
               </fieldset>
             )}
           </>

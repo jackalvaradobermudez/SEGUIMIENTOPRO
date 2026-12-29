@@ -13,6 +13,7 @@ import { MonthlyProgress } from '@/components/dashboard/monthly-progress'
 import { MonthlyProfit } from '@/components/dashboard/monthly-profit'
 import { OpenQuotes } from '@/components/dashboard/open-quotes'
 import { StatusCard } from '@/components/career/career-cards'
+import { MonthCard } from '@/components/career/month-card'
 import { QuarterCard } from '@/components/orders/quarter-card'
 import { getCareer } from '@/lib/supabase/get-career'
 import { getQuarters } from '@/lib/supabase/get-quarter'
@@ -409,6 +410,7 @@ export default async function DashboardPage() {
 
         <div className="flex flex-col gap-8">
           {quarters.length > 0 && <QuarterCard current={currentQuarter} latest={quarters[0]} />}
+          {career && <MonthCard career={career} currency={business.currency} />}
           {career && <StatusCard career={career} linkToProfile />}
           {monthProfit && <MonthlyProfit data={summarizeProfit(monthProfit)} currency={business.currency} />}
           {openQuotes && openQuotes.length > 0 && (

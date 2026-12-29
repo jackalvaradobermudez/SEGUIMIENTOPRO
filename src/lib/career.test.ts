@@ -75,7 +75,8 @@ describe('programa y formulario', () => {
   })
 
   it('pide la fecha cuando hay rango y deja vacío lo que no se conoce', () => {
-    const base = { company: 'Mary Kay', country: 'CO', rank: '', since: '', joined_on: '', last_active_order_on: '', active_order_points: '' }
+    const month = { national_area: '', order_minimums: { 30: '' }, circle_months: '', circle_until: '' }
+    const base = { ...month, company: 'Mary Kay', country: 'CO', rank: '', since: '', joined_on: '', last_active_order_on: '', active_order_points: '' }
     expect(careerSchema.parse(base)).toMatchObject({ joined_on: null, last_active_order_on: null, active_order_points: null })
     expect(careerSchema.safeParse({ ...base, rank: 'Consultora' }).success).toBe(false)
     expect(careerSchema.safeParse({ ...base, active_order_points: '0' }).success).toBe(false)
