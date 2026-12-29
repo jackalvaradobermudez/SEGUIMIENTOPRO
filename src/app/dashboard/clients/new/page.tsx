@@ -1,3 +1,5 @@
+import { createClient } from '@/lib/supabase/server'
+import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ClientForm } from '@/components/forms/client-form'
 import type { Metadata } from 'next'
 
@@ -5,7 +7,17 @@ export const metadata: Metadata = {
   title: 'Nuevo cliente — SeguimientoPro',
 }
 
-export default function NewClientPage() {
+export default async function NewClientPage() {
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { data: groups } = await supabase
+    .from('client_groups')
+    .select('id, name')
+    .eq('business_id', business.id)
+    .is('deleted_at', null)
+    .order('name', { ascending: true })
+
   return (
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
@@ -16,7 +28,7 @@ export default function NewClientPage() {
       </div>
 
       <div className="max-w-xl">
-        <ClientForm />
+        <ClientForm groups={groups ?? []} />
       </div>
     </div>
   )

@@ -32,7 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { ClientForm } from '@/components/forms/client-form'
+import { ClientForm, type GroupOption } from '@/components/forms/client-form'
 import { StatementPDFButton } from '@/components/shared/pdf-download-button'
 import { deleteClientAction } from '@/app/dashboard/clients/actions'
 import {
@@ -112,6 +112,8 @@ type ClientDetailProps = {
   currency: string
   businessName: string
   whatsAppMessage: string
+  groups: GroupOption[]
+  groupName: string | null
 }
 
 export function ClientDetail({
@@ -128,6 +130,8 @@ export function ClientDetail({
   currency,
   businessName,
   whatsAppMessage,
+  groups,
+  groupName,
 }: ClientDetailProps) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
@@ -215,8 +219,14 @@ export function ClientDetail({
   }, [sales, payments, collectionActions, reminders])
 
   const contactSummary =
-    [client.company, client.phone, client.email].filter(Boolean).join(' · ') ||
-    'Sin datos de contacto'
+    [
+      client.company,
+      client.phone,
+      client.email,
+      groupName ? `Grupo: ${groupName}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'Sin datos de contacto'
 
   if (editing) {
     const defaultValues: Partial<ClientFormData> = {
@@ -228,6 +238,7 @@ export function ClientDetail({
       id_number: client.id_number ?? '',
       birthday: client.birthday ?? '',
       notes: client.notes ?? '',
+      group_id: client.group_id ?? '',
     }
 
     return (
@@ -246,7 +257,7 @@ export function ClientDetail({
           </Button>
         </div>
         <div className="max-w-xl">
-          <ClientForm clientId={client.id} defaultValues={defaultValues} />
+          <ClientForm clientId={client.id} defaultValues={defaultValues} groups={groups} />
         </div>
       </div>
     )

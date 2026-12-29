@@ -22,6 +22,7 @@ export const saleSchema = z
       .default(1),
     installment_frequency: z.enum(['weekly', 'biweekly', 'monthly']).default('monthly'),
     discount: z.coerce.number().min(0).default(0),
+    shipping_cost: z.coerce.number().min(0, 'El envío no puede ser negativo').default(0),
     payment_method: z.enum(['cash', 'transfer', 'card', 'other']),
     notes: z.string().optional().or(z.literal('')),
     items: z.array(saleItemSchema).min(1, 'Agrega al menos un producto'),

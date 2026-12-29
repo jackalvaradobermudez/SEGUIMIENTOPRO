@@ -37,7 +37,7 @@ export default async function ClientDetailPage({
   const { data: client } = await supabase
     .from('clients')
     .select(
-      'id, business_id, name, phone, email, address, company, id_number, birthday, notes, tags, created_at, updated_at, deleted_at'
+      'id, business_id, name, phone, email, address, company, id_number, birthday, notes, tags, group_id, created_at, updated_at, deleted_at'
     )
     .eq('id', id)
     .eq('business_id', business.id)
@@ -45,6 +45,17 @@ export default async function ClientDetailPage({
     .single()
 
   if (!client) notFound()
+
+  const { data: groups } = await supabase
+    .from('client_groups')
+    .select('id, name')
+    .eq('business_id', business.id)
+    .is('deleted_at', null)
+    .order('name', { ascending: true })
+
+  const groupName = client.group_id
+    ? ((groups ?? []).find((g) => g.id === client.group_id)?.name ?? null)
+    : null
 
   const sales = await supabase
     .from('sales')
@@ -160,6 +171,8 @@ export default async function ClientDetailPage({
       currency={business.currency}
       businessName={business.name}
       whatsAppMessage={whatsAppMessage}
+      groups={groups ?? []}
+      groupName={groupName}
     />
   )
 }

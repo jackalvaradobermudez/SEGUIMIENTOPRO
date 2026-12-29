@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { UserPlus } from 'lucide-react'
+import { UserPlus, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ClientsTable, type ClientRow } from '@/components/tables/clients-table'
@@ -16,10 +16,18 @@ export default async function ClientsPage() {
 
   const { data: clients } = await supabase
     .from('clients')
-    .select('id, name, phone, email, company')
+    .select('id, name, phone, email, company, group_id')
     .eq('business_id', business.id)
     .is('deleted_at', null)
     .order('name', { ascending: true })
+
+  const { data: groups } = await supabase
+    .from('client_groups')
+    .select('id, name')
+    .eq('business_id', business.id)
+    .is('deleted_at', null)
+
+  const groupNameById = new Map((groups ?? []).map((g) => [g.id, g.name]))
 
   const { data: sales } = await supabase
     .from('sales')
@@ -42,6 +50,7 @@ export default async function ClientsPage() {
       phone: client.phone,
       email: client.email,
       company: client.company,
+      groupName: client.group_id ? (groupNameById.get(client.group_id) ?? null) : null,
       pendingBalance,
       lastSaleDate,
     }
@@ -57,6 +66,10 @@ export default async function ClientsPage() {
 
         <div className="header-quick-links">
           <ImportCsvModal />
+          <Link href="/dashboard/clients/groups" id="client-groups-link" className="quick-link">
+            <Users size={16} />
+            Grupos
+          </Link>
           <Link href="/dashboard/clients/new" id="new-client-button" className="quick-link">
             <UserPlus size={16} />
             Nuevo cliente
