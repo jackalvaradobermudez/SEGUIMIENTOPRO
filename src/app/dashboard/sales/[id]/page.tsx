@@ -36,7 +36,7 @@ export default async function SaleDetailPage({
 
   if (!sale) notFound()
 
-  const [{ data: client }, { data: items }, { data: payments }, { data: collectionActions }, { data: plan }] = await Promise.all([
+  const [{ data: client }, { data: items }, { data: payments }, { data: collectionActions }, { data: plan }, { data: profit }] = await Promise.all([
     supabase.from('clients').select('name, phone').eq('id', sale.client_id).single(),
     supabase.from('sale_items').select('*').eq('sale_id', sale.id).order('created_at', { ascending: true }),
     supabase
@@ -55,6 +55,7 @@ export default async function SaleDetailPage({
       .select('number, due_date, amount')
       .eq('sale_id', sale.id)
       .order('number', { ascending: true }),
+    supabase.from('v_sale_profit').select('*').eq('sale_id', sale.id).maybeSingle(),
   ])
 
   const today = todayInTz(business.timezone)
@@ -82,6 +83,7 @@ export default async function SaleDetailPage({
       items={items ?? []}
       payments={payments ?? []}
       installments={installments}
+      profit={profit}
       collectionActions={collectionActions ?? []}
       currency={business.currency}
       businessName={business.name}

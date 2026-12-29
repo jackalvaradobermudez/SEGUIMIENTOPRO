@@ -47,7 +47,7 @@ export function ProductForm({ productId, defaultValues }: ProductFormProps) {
       category: '',
       sku: '',
       default_price: 0,
-      cost_price: 0,
+      cost_price: undefined,
       unit: 'unidad',
       track_stock: false,
       stock: 0,
@@ -170,7 +170,14 @@ export function ProductForm({ productId, defaultValues }: ProductFormProps) {
               <FormItem>
                 <FormLabel>Precio de costo</FormLabel>
                 <FormControl>
-                  <Input type="number" min={0} step="0.01" {...field} />
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="Para calcular tu ganancia"
+                    {...field}
+                    value={field.value ?? ''}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

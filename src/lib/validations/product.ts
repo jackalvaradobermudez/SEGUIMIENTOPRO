@@ -6,7 +6,10 @@ export const productSchema = z.object({
   category: z.string().max(50).optional().or(z.literal('')),
   sku: z.string().max(30).optional().or(z.literal('')),
   default_price: z.coerce.number().min(0, 'El precio no puede ser negativo'),
-  cost_price: z.coerce.number().min(0).optional(),
+  cost_price: z.preprocess(
+    (value) => (value === '' || value == null ? undefined : value),
+    z.coerce.number().min(0, 'El costo no puede ser negativo').optional(),
+  ),
   unit: z.string().min(1).default('unidad'),
   track_stock: z.boolean().default(false),
   stock: z.coerce.number().min(0).default(0),
