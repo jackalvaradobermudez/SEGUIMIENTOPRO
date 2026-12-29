@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { currentYearMonth, daysInMonth } from '@/lib/time'
 import { formatCurrency } from '@/lib/utils'
 import { ExportDataDropdown } from '@/components/reports/export-data-dropdown'
 import { AGING_BUCKETS, SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
@@ -21,35 +22,34 @@ const PERIODS = [
 
 type Period = typeof PERIODS[number]['value']
 
-function getPeriodRange(period: Period): { start: string; end: string } {
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = now.getMonth()
+const pad2 = (n: number): string => String(n).padStart(2, '0')
+
+function getPeriodRange(period: Period, timeZone: string): { start: string; end: string } {
+  const { year, month } = currentYearMonth(timeZone) // month 1-12
 
   if (period === 'this_month') {
     return {
-      start: new Date(y, m, 1).toISOString().split('T')[0],
-      end: new Date(y, m + 1, 0).toISOString().split('T')[0],
+      start: `${year}-${pad2(month)}-01`,
+      end: `${year}-${pad2(month)}-${pad2(daysInMonth(year, month))}`,
     }
   }
   if (period === 'last_month') {
+    const prev = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 }
     return {
-      start: new Date(y, m - 1, 1).toISOString().split('T')[0],
-      end: new Date(y, m, 0).toISOString().split('T')[0],
+      start: `${prev.year}-${pad2(prev.month)}-01`,
+      end: `${prev.year}-${pad2(prev.month)}-${pad2(daysInMonth(prev.year, prev.month))}`,
     }
   }
   if (period === 'this_quarter') {
-    const q = Math.floor(m / 3)
+    const qStart = Math.floor((month - 1) / 3) * 3 + 1 // 1, 4, 7, 10
+    const qEnd = qStart + 2
     return {
-      start: new Date(y, q * 3, 1).toISOString().split('T')[0],
-      end: new Date(y, q * 3 + 3, 0).toISOString().split('T')[0],
+      start: `${year}-${pad2(qStart)}-01`,
+      end: `${year}-${pad2(qEnd)}-${pad2(daysInMonth(year, qEnd))}`,
     }
   }
   // this_year
-  return {
-    start: new Date(y, 0, 1).toISOString().split('T')[0],
-    end: new Date(y, 11, 31).toISOString().split('T')[0],
-  }
+  return { start: `${year}-01-01`, end: `${year}-12-31` }
 }
 
 export default async function ReportsPage({
@@ -65,7 +65,7 @@ export default async function ReportsPage({
 
   const business = await getActiveBusiness()
   const supabase = await createClient()
-  const { start, end } = getPeriodRange(period)
+  const { start, end } = getPeriodRange(period, business.timezone)
 
   // ── Queries paralelas ─────────────────────────────────────────────────────
   const [

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { currentYearMonth } from '@/lib/time'
 import { BusinessSettingsForm } from '@/components/forms/business-settings-form'
 import { GoalForm } from '@/components/forms/goal-form'
 import { WhatsAppTemplatesSection } from '@/components/settings/whatsapp-templates-section'
@@ -20,13 +21,13 @@ export default async function SettingsPage() {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const now = new Date()
+  const { year, month } = currentYearMonth(business.timezone)
   const { data: goal } = await supabase
     .from('goals')
     .select('*')
     .eq('business_id', business.id)
-    .eq('period_year', now.getFullYear())
-    .eq('period_month', now.getMonth() + 1)
+    .eq('period_year', year)
+    .eq('period_month', month)
     .maybeSingle()
 
   return (

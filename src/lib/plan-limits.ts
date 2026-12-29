@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { startOfMonthISO } from '@/lib/time'
 
 export const FREE_PLAN_LIMITS = {
   clients: 20,
@@ -9,7 +10,7 @@ export const FREE_PLAN_LIMITS = {
 
 const UPGRADE_HINT = 'Actualiza a PRO en Configuración → Plan para continuar.'
 
-type Business = { id: string; plan: string }
+type Business = { id: string; plan: string; timezone?: string }
 
 /** Cuenta cuántos registros más puede crear un negocio del plan gratis antes de bloquear. */
 export async function checkClientLimit(
@@ -54,8 +55,7 @@ export async function checkMonthlySalesLimit(
 ): Promise<{ error: string } | null> {
   if (business.plan === 'pro') return null
 
-  const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
+  const monthStart = startOfMonthISO(business.timezone ?? 'America/Bogota')
 
   const { count } = await supabase
     .from('sales')

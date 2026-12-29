@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Users, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { todayISO as todayInTz, startOfMonthISO, startOfPrevMonthISO, currentYearMonth } from '@/lib/time'
 import { KpiCards, type KpiData } from '@/components/dashboard/kpi-cards'
 import { CriticalAlerts } from '@/components/dashboard/critical-alerts'
 import { CollectionFocus } from '@/components/dashboard/collection-focus'
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
 export default async function DashboardPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
+  const yearMonth = currentYearMonth(business.timezone)
 
   const [{ count: clientCount }, { count: productCount }, { count: saleCount }] =
     await Promise.all([
@@ -80,10 +82,10 @@ export default async function DashboardPage() {
   }
 
   const now = new Date()
-  const todayISO = now.toISOString().split('T')[0]
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
-  const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split('T')[0]
-  const prevMonthEnd = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
+  const todayISO = todayInTz(business.timezone)
+  const monthStart = startOfMonthISO(business.timezone)
+  const prevMonthStart = startOfPrevMonthISO(business.timezone)
+  const prevMonthEnd = monthStart
 
   const [
     { data: portfolio },
@@ -176,8 +178,8 @@ export default async function DashboardPage() {
       .from('goals')
       .select('*')
       .eq('business_id', business.id)
-      .eq('period_year', now.getFullYear())
-      .eq('period_month', now.getMonth() + 1)
+      .eq('period_year', yearMonth.year)
+      .eq('period_month', yearMonth.month)
       .single(),
     supabase
       .from('sales')
@@ -348,7 +350,7 @@ export default async function DashboardPage() {
         <div>
           <h1 className="page-title">Dashboard</h1>
           <p className="page-subtitle">
-            {now.toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            {new Intl.DateTimeFormat('es-CO', { timeZone: business.timezone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now)}
           </p>
         </div>
         <div className="header-quick-links">

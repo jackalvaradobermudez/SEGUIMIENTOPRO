@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { currentYearMonth } from '@/lib/time'
 import { aggregateEvents } from '@/lib/calendar/aggregate-events'
 import CalendarPageClient from './calendar-client'
 import type { Metadata } from 'next'
@@ -14,12 +15,12 @@ export default async function CalendarPage({
   searchParams: Promise<{ month?: string }>
 }) {
   const { month: monthParam } = await searchParams
-  const today = new Date()
-  const year = monthParam ? parseInt(monthParam.split('-')[0]) : today.getFullYear()
-  const month = monthParam ? parseInt(monthParam.split('-')[1]) - 1 : today.getMonth()
-
   const business = await getActiveBusiness()
   const supabase = await createClient()
+
+  const { year: currentYear, month: currentMonth } = currentYearMonth(business.timezone) // month 1-12
+  const year = monthParam ? parseInt(monthParam.split('-')[0]) : currentYear
+  const month = monthParam ? parseInt(monthParam.split('-')[1]) - 1 : currentMonth - 1
 
   const monthStart = `${year}-${String(month + 1).padStart(2, '0')}-01`
   const nextMonth = month === 11 ? 0 : month + 1

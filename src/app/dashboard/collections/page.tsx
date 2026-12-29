@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { todayISO as todayInTz } from '@/lib/time'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -80,7 +81,7 @@ async function fetchClientMap(
 export default async function CollectionsPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayInTz(business.timezone)
 
   const [
     { data: portfolio },

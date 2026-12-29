@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { businessSchema } from '@/lib/validations/business'
 import { goalSchema } from '@/lib/validations/goal'
+import { currentYearMonth } from '@/lib/time'
 
 export async function updateBusinessAction(formData: FormData) {
   const business = await getActiveBusiness()
@@ -56,9 +57,7 @@ export async function upsertGoalAction(formData: FormData) {
   }
 
   const { data } = parsed
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = now.getMonth() + 1
+  const { year, month } = currentYearMonth(business.timezone)
 
   const { data: existing } = await supabase
     .from('goals')

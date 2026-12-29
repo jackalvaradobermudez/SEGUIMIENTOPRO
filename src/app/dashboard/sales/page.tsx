@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { formatCurrency } from '@/lib/utils'
+import { startOfMonthISO, startOfPrevMonthISO } from '@/lib/time'
 import SalesPageClient from './sales-page-client'
 import type { SaleRow } from '@/components/dashboard/sales-table-row'
 
@@ -35,9 +36,8 @@ export default async function SalesPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  const now = new Date()
-  const monthStartISO = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
-  const prevMonthStartISO = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split('T')[0]
+  const monthStartISO = startOfMonthISO(business.timezone)
+  const prevMonthStartISO = startOfPrevMonthISO(business.timezone)
 
   const [
     { data: sales },

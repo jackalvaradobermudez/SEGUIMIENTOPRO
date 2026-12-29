@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { todayISO as todayInTz } from '@/lib/time'
 import { getWhatsAppMessage } from '@/lib/whatsapp/get-message'
 import { SaleDetail } from './sale-detail'
 import type { Metadata } from 'next'
@@ -49,7 +50,7 @@ export default async function SaleDetailPage({
       .order('action_date', { ascending: false }),
   ])
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = todayInTz(business.timezone)
   let templateType = 'reminder_soft'
   if (sale.due_date) {
     if (sale.due_date < today || sale.status === 'overdue') templateType = 'reminder_overdue'
