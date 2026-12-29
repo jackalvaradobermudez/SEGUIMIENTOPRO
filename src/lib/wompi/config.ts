@@ -42,5 +42,8 @@ export function verifyEventChecksum(payload: {
   const raw = `${values.join('')}${payload.signature.timestamp}${secret}`
   const computed = crypto.createHash('sha256').update(raw).digest('hex')
 
-  return computed.toLowerCase() === payload.signature.checksum.toLowerCase()
+  // Comparación en tiempo constante para evitar timing attacks.
+  const a = Buffer.from(computed, 'utf8')
+  const b = Buffer.from(payload.signature.checksum.toLowerCase(), 'utf8')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
 }

@@ -73,17 +73,9 @@ export default function RegisterPage() {
       return
     }
 
-    if (data.user) {
-      await supabase.from('businesses').insert({
-        user_id: data.user.id,
-        name: formData.businessName || 'Mi Negocio',
-        description: null,
-        currency: 'COP',
-        timezone: 'America/Bogota',
-        logo_url: null,
-        deleted_at: null,
-      })
-    }
+    // El negocio se crea automáticamente por el trigger `on_auth_user_created`
+    // (migración 010), usando `business_name` del metadata. Ya no se inserta
+    // aquí para evitar negocios duplicados.
 
     trackEvent('sign_up', { method: 'email' })
 

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@/lib/wompi/config', () => ({
   verifyEventChecksum: vi.fn(() => true),
+  PRO_PLAN_PRICE_COP: 29900,
 }))
 
 const businessesUpdateSpy = vi.fn(() => ({ eq: vi.fn(() => Promise.resolve({ data: null, error: null })) }))
@@ -39,9 +40,9 @@ function buildRequest(status: 'APPROVED' | 'DECLINED') {
   const payload = {
     event: 'transaction.updated',
     data: {
-      transaction: { id: 'tx-1', reference: 'pro-biz-1-123', status, amount_in_cents: 2990000 },
+      transaction: { id: 'tx-1', reference: 'pro-biz-1-123', status, amount_in_cents: 2990000, currency: 'COP' },
     },
-    signature: { properties: ['transaction.id'], checksum: 'x', timestamp: 1 },
+    signature: { properties: ['transaction.id'], checksum: 'x', timestamp: Math.floor(Date.now() / 1000) },
   }
   return new Request('http://localhost/api/webhooks/wompi', {
     method: 'POST',

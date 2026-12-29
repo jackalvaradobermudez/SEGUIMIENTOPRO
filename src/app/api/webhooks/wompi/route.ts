@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { verifyEventChecksum } from '@/lib/wompi/config'
+import { verifyEventChecksum, PRO_PLAN_PRICE_COP } from '@/lib/wompi/config'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 interface WompiEventPayload {
@@ -10,6 +10,7 @@ interface WompiEventPayload {
       reference: string
       status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'VOIDED' | 'ERROR'
       amount_in_cents: number
+      currency: string
     }
   }
   signature: { properties: string[]; checksum: string; timestamp: number }
@@ -22,6 +23,9 @@ const STATUS_MAP: Record<WompiEventPayload['data']['transaction']['status'], str
   VOIDED: 'voided',
   ERROR: 'error',
 }
+
+// Rechazamos eventos cuya firma sea más vieja que esta ventana (anti-replay).
+const FRESHNESS_WINDOW_MS = 5 * 60 * 1000
 
 export async function POST(request: Request) {
   const payload = (await request.json()) as WompiEventPayload
@@ -41,7 +45,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Firma inválida' }, { status: 401 })
   }
 
+  // Anti-replay: el timestamp de la firma debe ser reciente.
+  const eventAgeMs = Math.abs(Date.now() - payload.signature.timestamp * 1000)
+  if (eventAgeMs > FRESHNESS_WINDOW_MS) {
+    return NextResponse.json({ error: 'Evento expirado' }, { status: 401 })
+  }
+
   const { transaction } = payload.data
+
+  // Defensa en profundidad: solo aceptamos el pago exacto del plan PRO en COP.
+  // Nunca confiamos en `status === 'APPROVED'` sin validar monto y moneda.
+  const expectedAmount = PRO_PLAN_PRICE_COP * 100
+  if (transaction.currency !== 'COP' || transaction.amount_in_cents !== expectedAmount) {
+    return NextResponse.json({ received: true })
+  }
+
   const status = STATUS_MAP[transaction.status] ?? 'pending'
   const supabase = createAdminClient()
 
@@ -49,7 +67,7 @@ export async function POST(request: Request) {
   // si ya estaba 'approved', no volvemos a extender el plan otros 30 días.
   const { data: existing } = await supabase
     .from('payment_transactions')
-    .select('status, business_id, plan')
+    .select('status, business_id')
     .eq('reference', transaction.reference)
     .single()
 
@@ -59,18 +77,24 @@ export async function POST(request: Request) {
 
   const alreadyApproved = existing.status === 'approved'
 
+  // No degradar una transacción ya aprobada (protege ante replays o
+  // eventos fuera de orden que llegan después del APPROVED).
+  if (alreadyApproved && status !== 'approved') {
+    return NextResponse.json({ received: true })
+  }
+
   await supabase
     .from('payment_transactions')
     .update({ status, wompi_transaction_id: transaction.id, updated_at: new Date().toISOString() })
     .eq('reference', transaction.reference)
 
-  if (!alreadyApproved && transaction.status === 'APPROVED') {
+  if (!alreadyApproved && status === 'approved') {
     const expiresAt = new Date()
     expiresAt.setDate(expiresAt.getDate() + 30)
 
     await supabase
       .from('businesses')
-      .update({ plan: existing.plan, plan_expires_at: expiresAt.toISOString() })
+      .update({ plan: 'pro', plan_expires_at: expiresAt.toISOString() })
       .eq('id', existing.business_id)
   }
 
