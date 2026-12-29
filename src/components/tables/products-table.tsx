@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/table'
 import { deleteProductAction, toggleProductActiveAction } from '@/app/dashboard/products/actions'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { marginPercent } from '@/lib/profit'
 
 export type ProductRow = {
   id: string
@@ -123,10 +124,7 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
             </TableHeader>
             <TableBody>
               {filtered.map((product) => {
-                const margin =
-                  product.cost_price != null && product.default_price > 0
-                    ? Math.round(((product.default_price - product.cost_price) / product.default_price) * 100)
-                    : null
+                const margin = marginPercent(product.default_price, product.cost_price)
                 const today = new Date().toISOString().split('T')[0]
                 const expired = product.expiry_date != null && product.expiry_date < today
 
@@ -152,7 +150,7 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
                     <TableCell className="text-[var(--text-secondary)]">{product.category ?? '—'}</TableCell>
                     <TableCell className="text-right font-medium text-[var(--text-primary)] tabular-nums">{formatCurrency(product.default_price, currency)}</TableCell>
                     <TableCell className="text-right text-[var(--text-secondary)] tabular-nums">
-                      {product.cost_price != null ? formatCurrency(product.cost_price, currency) : '—'}
+                      {product.cost_price ? formatCurrency(product.cost_price, currency) : 'Sin costo'}
                     </TableCell>
                     <TableCell className="text-right text-[var(--text-secondary)] tabular-nums">
                       {margin != null ? `${margin}%` : '—'}

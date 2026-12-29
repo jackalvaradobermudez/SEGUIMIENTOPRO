@@ -30,6 +30,8 @@ import { CollectionActionsTable } from '@/components/tables/collection-actions-t
 import { cancelSaleAction } from '@/app/dashboard/sales/actions'
 import { formatCurrency, formatDate, getStatusLabel, buildWhatsAppUrl } from '@/lib/utils'
 import { SALE_STATUS_BADGE_CLASS } from '@/lib/constants'
+import { SaleProfitCard } from '@/components/sales/sale-profit-card'
+import type { SaleProfit } from '@/lib/profit'
 import type { Database } from '@/types/database'
 
 type Sale = Database['public']['Tables']['sales']['Row']
@@ -42,6 +44,7 @@ export function SaleDetail({
   clientPhone,
   items,
   payments,
+  profit,
   collectionActions,
   currency,
   businessName,
@@ -52,6 +55,7 @@ export function SaleDetail({
   clientPhone: string | null
   items: SaleItem[]
   payments: PaymentRow[]
+  profit: SaleProfit | null
   collectionActions: CollectionActionRow[]
   currency: string
   businessName: string
@@ -197,24 +201,35 @@ export function SaleDetail({
           </div>
         </div>
 
-        <div className="flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Total</span>
-            <span className="font-semibold">{formatCurrency(sale.total_amount, currency)}</span>
+        <div className="flex flex-col gap-6">
+          <div className="flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Total</span>
+              <span className="font-semibold">{formatCurrency(sale.total_amount, currency)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Pagado</span>
+              <span className="font-semibold">{formatCurrency(sale.paid_amount, currency)}</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-sm">
+              <span className="text-muted-foreground">Pendiente</span>
+              <span
+                className="font-display text-lg font-bold"
+                style={{ color: pendingBalance > 0 ? 'var(--warning)' : 'var(--success)' }}
+              >
+                {formatCurrency(pendingBalance, currency)}
+              </span>
+            </div>
           </div>
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Pagado</span>
-            <span className="font-semibold">{formatCurrency(sale.paid_amount, currency)}</span>
-          </div>
-          <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-sm">
-            <span className="text-muted-foreground">Pendiente</span>
-            <span
-              className="font-display text-lg font-bold"
-              style={{ color: pendingBalance > 0 ? 'var(--warning)' : 'var(--success)' }}
-            >
-              {formatCurrency(pendingBalance, currency)}
-            </span>
-          </div>
+
+          {profit && (
+            <SaleProfitCard
+              saleId={sale.id}
+              profit={profit}
+              missingItems={items.filter((item) => item.unit_cost == null)}
+              currency={currency}
+            />
+          )}
         </div>
       </div>
 

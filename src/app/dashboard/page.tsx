@@ -8,6 +8,8 @@ import { CriticalAlerts } from '@/components/dashboard/critical-alerts'
 import { CollectionFocus } from '@/components/dashboard/collection-focus'
 import { PortfolioHealth } from '@/components/dashboard/portfolio-health'
 import { MonthlyProgress } from '@/components/dashboard/monthly-progress'
+import { MonthlyProfit } from '@/components/dashboard/monthly-profit'
+import { summarizeProfit } from '@/lib/profit'
 import { UpcomingCollections } from '@/components/dashboard/upcoming-collections'
 import { RecentSales, type RecentSale } from '@/components/dashboard/recent-sales'
 import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard'
@@ -193,6 +195,12 @@ export default async function DashboardPage() {
       .eq('business_id', business.id)
       .is('deleted_at', null),
   ])
+
+  const { data: monthProfit } = await supabase
+    .from('v_sale_profit')
+    .select('*')
+    .eq('business_id', business.id)
+    .gte('sale_date', monthStart)
 
   // RPC not yet in generated types; query directly for clients with recent actions
   const { data: recentActions } = await supabase
@@ -385,6 +393,7 @@ export default async function DashboardPage() {
         />
 
         <div className="flex flex-col gap-8">
+          {monthProfit && <MonthlyProfit data={summarizeProfit(monthProfit)} currency={business.currency} />}
           <PortfolioHealth data={healthData} />
           <MonthlyProgress data={goalData} currency={business.currency} />
         </div>

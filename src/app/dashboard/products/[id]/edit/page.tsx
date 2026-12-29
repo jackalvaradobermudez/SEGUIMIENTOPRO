@@ -43,7 +43,7 @@ export default async function EditProductPage({
             category: product.category ?? '',
             sku: product.sku ?? '',
             default_price: product.default_price,
-            cost_price: product.cost_price ?? 0,
+            cost_price: product.cost_price || undefined,
             unit: product.unit,
             track_stock: product.track_stock,
             stock: product.stock ?? 0,

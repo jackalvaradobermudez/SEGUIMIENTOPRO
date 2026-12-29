@@ -623,6 +623,7 @@ export type Database = {
       }
       sale_items: {
         Row: {
+          cost_is_estimated: boolean
           created_at: string
           description: string
           id: string
@@ -630,10 +631,12 @@ export type Database = {
           quantity: number
           sale_id: string
           subtotal: number | null
+          unit_cost: number | null
           unit_price: number
         }
         ComputedFields: never
         Insert: {
+          cost_is_estimated?: boolean
           created_at?: string
           description: string
           id?: string
@@ -641,9 +644,11 @@ export type Database = {
           quantity?: number
           sale_id: string
           subtotal?: never
+          unit_cost?: number | null
           unit_price: number
         }
         Update: {
+          cost_is_estimated?: boolean
           created_at?: string
           description?: string
           id?: string
@@ -651,6 +656,7 @@ export type Database = {
           quantity?: number
           sale_id?: string
           subtotal?: never
+          unit_cost?: number | null
           unit_price?: number
         }
         Relationships: [
@@ -936,6 +942,23 @@ export type Database = {
           },
         ]
       }
+      v_sale_profit: {
+        Row: {
+          business_id: string | null
+          collected_profit: number | null
+          cost: number | null
+          fillable_cost_items: number | null
+          is_estimated: boolean | null
+          missing_cost_items: number | null
+          paid_amount: number | null
+          profit: number | null
+          sale_date: string | null
+          sale_id: string | null
+          total_amount: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_upcoming_birthdays: {
         Row: {
           birth_day: number | null
@@ -1016,6 +1039,10 @@ export type Database = {
     Functions: {
       count_clients_with_recent_action: {
         Args: { p_business_id: string; p_days?: number }
+        Returns: number
+      }
+      fill_missing_sale_costs: {
+        Args: { p_business_id: string }
         Returns: number
       }
     }
