@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { FREE_PLAN_LIMITS } from '@/lib/plan-limits'
 
 const importProductSchema = z.object({
   name: z.string().min(1, 'Nombre requerido'),
@@ -29,6 +30,22 @@ export async function importProductsAction(products: unknown) {
   const items = parsed.data
   if (items.length === 0) {
     return { error: 'No hay productos para importar.' }
+  }
+
+  // Respetar el límite del plan Gratis.
+  if (business.plan !== 'pro') {
+    const { count } = await supabase
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('business_id', business.id)
+      .is('deleted_at', null)
+
+    const total = (count ?? 0) + items.length
+    if (total > FREE_PLAN_LIMITS.products) {
+      return {
+        error: `El plan Gratis permite hasta ${FREE_PLAN_LIMITS.products} productos. Importarías ${items.length} (quedarías con ${total}). Actualiza a PRO en Configuración → Plan.`,
+      }
+    }
   }
 
   // Insertar en lotes de 500 (límite de Supabase por operación).

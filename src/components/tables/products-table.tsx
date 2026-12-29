@@ -36,6 +36,7 @@ export type ProductRow = {
   is_active: boolean
   lot: string | null
   expiry_date: string | null
+  image_url: string | null
 }
 
 export function ProductsTable({ products, currency }: { products: ProductRow[]; currency: string }) {
@@ -131,7 +132,23 @@ export function ProductsTable({ products, currency }: { products: ProductRow[]; 
 
                 return (
                   <TableRow key={product.id}>
-                    <TableCell className="font-semibold text-[var(--text-primary)]">{product.name}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        {product.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={product.image_url}
+                            alt={product.name}
+                            className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-300">
+                            <Package size={16} />
+                          </div>
+                        )}
+                        <span className="font-semibold text-[var(--text-primary)]">{product.name}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="text-[var(--text-secondary)]">{product.category ?? '—'}</TableCell>
                     <TableCell className="text-right font-medium text-[var(--text-primary)] tabular-nums">{formatCurrency(product.default_price, currency)}</TableCell>
                     <TableCell className="text-right text-[var(--text-secondary)] tabular-nums">
