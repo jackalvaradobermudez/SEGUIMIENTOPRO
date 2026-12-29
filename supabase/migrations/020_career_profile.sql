@@ -11,9 +11,9 @@ ALTER TABLE businesses
   ADD COLUMN IF NOT EXISTS company TEXT CHECK (length(trim(company)) BETWEEN 1 AND 60),
   ADD COLUMN IF NOT EXISTS company_country TEXT CHECK (company_country ~ '^[A-Z]{2}$'),
   ADD COLUMN IF NOT EXISTS company_joined_on DATE,
-  -- Último pedido que contó para el estatus antes de registrar pedidos aquí.
+  -- Un día del último mes que contó para el estatus con pedidos que no están registrados aquí.
   ADD COLUMN IF NOT EXISTS last_active_order_on DATE,
-  -- Puntos mínimos de un pedido para contar; vacío usa los del programa.
+  -- Puntos mínimos en pedidos para que un mes cuente; vacío usa los del programa.
   ADD COLUMN IF NOT EXISTS active_order_points NUMERIC(10,2) CHECK (active_order_points > 0);
 
 CREATE TABLE IF NOT EXISTS rank_history (

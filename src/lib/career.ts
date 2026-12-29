@@ -1,15 +1,19 @@
+import { calendarQuarterStart, quarterEnd, REFERENCE_LEVELS, type Level } from '@/lib/points'
+
 export type Rank = { name: string; requirement?: string }
-export type Program = { company: string; country: string; activeOrderPoints: number; ranks: Rank[] }
+export type Program = { company: string; country: string; activeOrderPoints: number; levels: Level[]; ranks: Rank[] }
 
 /**
  * Reglas por compañía y país. Solo entra lo que la compañía publica.
- * Mary Kay Colombia: página "Tu Carrera Mary Kay" de EnContacto, consultada en diciembre de 2026.
+ * Mary Kay Colombia: páginas "Tu Carrera Mary Kay" y "Programas Mary Kay" de EnContacto, de diciembre de 2026.
+ * Sus trimestres son los del calendario.
  */
 export const PROGRAMS: Program[] = [
   {
     company: 'Mary Kay',
     country: 'CO',
     activeOrderPoints: 300,
+    levels: REFERENCE_LEVELS,
     ranks: [
       { name: 'Consultora de Ventas Independiente' },
       { name: 'Futura Directora de Ventas Independiente' },
@@ -50,6 +54,28 @@ export const COUNTRIES = [
 export const findProgram = (company: string | null, country: string | null) =>
   PROGRAMS.find((p) => p.company === company && p.country === country) ?? null
 
+type Period = { starts_on: string; ends_on: string; levels: Level[] }
+
+/** Trimestre oficial en el que cae `date`. */
+export function officialPeriod(program: Program, date: string): Period {
+  const start = calendarQuarterStart(date)
+  return { starts_on: start, ends_on: quarterEnd(start), levels: program.levels }
+}
+
+/** Si unas fechas y unos niveles, en cualquier orden, son los oficiales. */
+export function isOfficialPeriod(official: Period, period: Period): boolean {
+  const key = (levels: Level[]) =>
+    levels
+      .map(({ name, points }) => `${Number(points)}:${name.trim()}`)
+      .sort()
+      .join('|')
+  return (
+    period.starts_on === official.starts_on &&
+    period.ends_on === official.ends_on &&
+    key(period.levels) === key(official.levels)
+  )
+}
+
 export type RankEntry = { id: string; rank: string; since: string }
 
 /** Qué hacer con el historial (del más reciente al más antiguo) al guardar un rango. */
@@ -74,6 +100,29 @@ const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date
 function monthEnd(date: string, months: number): string {
   const index = monthIndex(date) + months
   return new Date(Date.UTC(Math.floor(index / 12), (index % 12) + 1, 0)).toISOString().slice(0, 10)
+}
+
+type MonthOrder = { order_date: string | null; points: number | null; missing_points_items: number | null }
+
+/** Suma los pedidos de cada mes: el mes cuenta como activo si entre todos llegan al mínimo. */
+export function summarizeOrderMonths(orders: MonthOrder[], minPoints: number, today: string) {
+  const months = new Map<string, { points: number; missing: boolean; lastDate: string }>()
+  for (const { order_date, points, missing_points_items } of orders) {
+    if (!order_date) continue
+    const month = months.get(order_date.slice(0, 7)) ?? { points: 0, missing: false, lastDate: order_date }
+    month.points += Number(points)
+    month.missing ||= Number(missing_points_items) > 0
+    if (order_date > month.lastDate) month.lastDate = order_date
+    months.set(order_date.slice(0, 7), month)
+  }
+  const all = [...months.values()]
+  return {
+    /** Último pedido del mes activo más reciente. */
+    lastActiveOn: all.filter((m) => m.points >= minPoints).map((m) => m.lastDate).sort().at(-1) ?? null,
+    /** Meses que no llegan, pero tienen productos sin puntos: podrían contar. */
+    unclearDates: all.filter((m) => m.points < minPoints && m.missing).map((m) => m.lastDate),
+    pointsThisMonth: months.get(today.slice(0, 7))?.points ?? 0,
+  }
 }
 
 const ORDER_CODES = ['A1', 'A2', 'A3', 'P1', 'P2', 'P3', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']

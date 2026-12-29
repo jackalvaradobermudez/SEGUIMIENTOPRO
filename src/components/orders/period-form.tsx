@@ -1,7 +1,7 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useFieldArray, useForm, type Resolver } from 'react-hook-form'
+import { useFieldArray, useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -10,17 +10,39 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { quarterEnd } from '@/lib/points'
+import { isOfficialPeriod } from '@/lib/career'
+import { quarterEnd, type Level } from '@/lib/points'
+import { formatDate } from '@/lib/utils'
 import { periodSchema, type PeriodFormData } from '@/lib/validations/order'
 
-export function PeriodForm({ periodId, defaultValues }: { periodId: string | null; defaultValues: PeriodFormData }) {
+type PeriodFormProps = {
+  periodId: string | null
+  /** Trimestre oficial de la compañía del perfil, si se conoce. */
+  official: { starts_on: string; ends_on: string; levels: Level[] } | null
+  defaultValues: PeriodFormData
+}
+
+export function PeriodForm({ periodId, official, defaultValues }: PeriodFormProps) {
   const [saving, startSaving] = useTransition()
   const form = useForm<PeriodFormData>({
     // z.coerce separa el tipo de entrada del de salida; en ejecución es el mismo formulario.
     resolver: zodResolver(periodSchema) as Resolver<PeriodFormData>,
     defaultValues,
   })
-  const { fields, append, remove } = useFieldArray({ control: form.control, name: 'levels' })
+  const { fields, append, remove, replace } = useFieldArray({ control: form.control, name: 'levels' })
+  const [starts_on, ends_on, levels] = useWatch({ control: form.control, name: ['starts_on', 'ends_on', 'levels'] })
+  const isOfficial = !!official && isOfficialPeriod(official, { starts_on, ends_on, levels })
+
+  function applyOfficial() {
+    if (!official) return
+    // Conserva la meta si ese nivel también existe en los oficiales.
+    const goalPoints = Number(form.getValues('levels')[Number(form.getValues('goal'))]?.points)
+    form.setValue('starts_on', official.starts_on)
+    form.setValue('ends_on', official.ends_on)
+    replace(official.levels)
+    form.setValue('goal', Math.max(official.levels.findIndex((l) => l.points === goalPoints), 0))
+    form.clearErrors()
+  }
 
   function handleRemove(index: number) {
     const goal = Number(form.getValues('goal'))
@@ -32,7 +54,7 @@ export function PeriodForm({ periodId, defaultValues }: { periodId: string | nul
 
   function onSubmit(values: PeriodFormData) {
     startSaving(async () => {
-      const result = await savePeriodAction(periodId, values)
+      const result = await savePeriodAction(periodId, { ...values, is_confirmed: isOfficial || values.is_confirmed })
       if (result?.error) toast.error(result.error)
     })
   }
@@ -40,10 +62,31 @@ export function PeriodForm({ periodId, defaultValues }: { periodId: string | nul
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex max-w-xl flex-col gap-6" id="period-form">
-        <p className="rounded-xl bg-[var(--warning-soft)] p-4 text-sm">
-          Los niveles son valores de referencia, no oficiales. Compara fechas, nombres y puntos con el folleto vigente de tu
-          compañía y corrígelos aquí.
-        </p>
+        {isOfficial ? (
+          <p className="text-sm text-[var(--text-secondary)]" id="official-note">
+            Fechas y niveles de Consultora Estrella en Mary Kay Colombia, según EnContacto en diciembre de 2026. Si cambian,
+            corrígelos aquí.
+          </p>
+        ) : (
+          <div className="flex flex-col items-start gap-3 rounded-xl bg-[var(--warning-soft)] p-4 text-sm">
+            {official ? (
+              <>
+                <p>
+                  Estas fechas o niveles son distintos de los de Mary Kay Colombia, que van del {formatDate(official.starts_on)}{' '}
+                  al {formatDate(official.ends_on)}.
+                </p>
+                <Button type="button" variant="outline" size="sm" id="use-official" onClick={applyOfficial}>
+                  Usar los de la compañía
+                </Button>
+              </>
+            ) : (
+              <p>
+                Compara fechas, nombres y puntos con el folleto vigente de tu compañía. Los niveles que proponemos son los de
+                Mary Kay Colombia.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 items-start gap-4">
           <FormField
@@ -152,18 +195,20 @@ export function PeriodForm({ periodId, defaultValues }: { periodId: string | nul
           </Button>
         </fieldset>
 
-        <FormField
-          control={form.control}
-          name="is_confirmed"
-          render={({ field }) => (
-            <FormItem className="flex-row items-center gap-2">
-              <FormControl>
-                <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-              <FormLabel className="cursor-pointer">Ya los comparé con el folleto vigente</FormLabel>
-            </FormItem>
-          )}
-        />
+        {!isOfficial && (
+          <FormField
+            control={form.control}
+            name="is_confirmed"
+            render={({ field }) => (
+              <FormItem className="flex-row items-center gap-2">
+                <FormControl>
+                  <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormLabel className="cursor-pointer">Ya los comparé con el folleto vigente</FormLabel>
+              </FormItem>
+            )}
+          />
+        )}
 
         <Button type="submit" disabled={saving} className="h-11 self-start" id="save-period">
           {saving ? 'Guardando...' : 'Guardar meta'}

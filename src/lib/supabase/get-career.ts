@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import { findProgram, getActivityStatus } from '@/lib/career'
+import { findProgram, getActivityStatus, summarizeOrderMonths } from '@/lib/career'
 
 /** Perfil de consultora con su rango y su estatus. Es null en un negocio general. */
 export async function getCareer(supabase: SupabaseClient<Database>, businessId: string, today: string) {
@@ -19,27 +19,15 @@ export async function getCareer(supabase: SupabaseClient<Database>, businessId: 
     program
       ? supabase
           .from('v_supplier_orders')
-          .select('order_date')
+          .select('order_date, points, missing_points_items')
           .eq('business_id', businessId)
-          .gte('points', minPoints)
           .order('order_date', { ascending: false })
-          .limit(1)
       : { data: null, error: null },
   ])
 
+  const { lastActiveOn, unclearDates, pointsThisMonth } = summarizeOrderMonths(orders ?? [], minPoints, today)
   // El más reciente entre los pedidos registrados y el que se escribió a mano.
-  const lastOrderOn = [orders?.[0]?.order_date, profile.last_active_order_on].filter((d) => d != null).sort().at(-1) ?? null
-
-  // Pedidos posteriores que podrían contar, pero tienen productos sin puntos.
-  const { count: unclearOrders } = program
-    ? await supabase
-        .from('v_supplier_orders')
-        .select('id', { count: 'exact', head: true })
-        .eq('business_id', businessId)
-        .lt('points', minPoints)
-        .gt('missing_points_items', 0)
-        .gt('order_date', lastOrderOn ?? '1900-01-01')
-    : { count: 0 }
+  const lastOrderOn = [lastActiveOn, profile.last_active_order_on].filter((d) => d != null).sort().at(-1) ?? null
 
   const rankIndex = program?.ranks.findIndex((r) => r.name === history?.[0]?.rank) ?? -1
 
@@ -53,7 +41,9 @@ export async function getCareer(supabase: SupabaseClient<Database>, businessId: 
     // Solo se calcula donde se conocen las reglas y se pudieron leer los pedidos.
     status: program && !ordersError ? getActivityStatus(lastOrderOn, profile.company_joined_on, today) : null,
     lastOrderOn,
-    unclearOrders: unclearOrders ?? 0,
+    pointsThisMonth,
+    // Solo importan los meses posteriores al último que cuenta.
+    unclearMonths: unclearDates.filter((d) => !lastOrderOn || d.slice(0, 7) > lastOrderOn.slice(0, 7)).length,
     failed: !!historyError || !!ordersError,
   }
 }

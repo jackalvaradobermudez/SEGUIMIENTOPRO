@@ -21,23 +21,23 @@ function statusLabel(status: ActivityStatus) {
 
 function statusMessage(status: ActivityStatus, points: string) {
   if (status.kind === 'unknown') {
-    return `Registra tu último pedido de ${points} puntos o más, o escribe su fecha en tu perfil.`
+    return `Registra tus pedidos del último mes en que llegaste a ${points} puntos, o escribe la fecha en tu perfil.`
   }
   if (!('code' in status)) {
     return 'Pasó más de un año desde tu último pedido que cuenta. Confirma con tu compañía si debes iniciarte otra vez.'
   }
   const date = formatDate(status.changesAfter)
-  if (status.kind === 'new') return `Haz tu primer pedido de ${points} puntos o más para quedar en A1.`
+  if (status.kind === 'new') return `Llega a ${points} puntos en pedidos este mes para quedar en A1.`
   if (status.kind === 'active') return `Sigues activa hasta el ${date}, aunque no pidas antes.`
   if (status.kind === 'trial') {
-    return `Con un pedido de ${points} puntos vuelves a A1. Si no lo haces a más tardar el ${date}, pasas a T2 y pierdes tus inicios personales.`
+    return `Con ${points} puntos en pedidos en un mes vuelves a A1. Si no lo haces a más tardar el ${date}, pasas a T2 y pierdes tus inicios personales.`
   }
-  return `Con un pedido de ${points} puntos vuelves a A1. Si no lo haces a más tardar el ${date}, se desactiva tu número.`
+  return `Con ${points} puntos en pedidos en un mes vuelves a A1. Si no lo haces a más tardar el ${date}, se desactiva tu número.`
 }
 
 /** Estatus de actividad del mes, calculado con los pedidos a la compañía. */
 export function StatusCard({ career, linkToProfile = false }: { career: Career; linkToProfile?: boolean }) {
-  const { status, lastOrderOn, unclearOrders } = career
+  const { status, lastOrderOn, unclearMonths, pointsThisMonth } = career
   if (!status) return null
   const points = formatPoints(career.minPoints)
 
@@ -49,20 +49,22 @@ export function StatusCard({ career, linkToProfile = false }: { career: Career; 
       </p>
       <p>{statusMessage(status, points)}</p>
       {lastOrderOn && <SummaryRow label="Último pedido que cuenta" value={formatDate(lastOrderOn)} />}
-      {/* En A1 ya no hay nada que mejorar este mes. */}
-      {unclearOrders > 0 && !('code' in status && status.code === 'A1') && (
+      {pointsThisMonth > 0 && pointsThisMonth < career.minPoints && (
+        <SummaryRow label="Este mes llevas" value={`${formatPoints(pointsThisMonth)} de ${points} puntos`} />
+      )}
+      {unclearMonths > 0 && (
         <p className="rounded-xl bg-[var(--warning-soft)] p-3">
-          {unclearOrders === 1
-            ? 'Un pedido más reciente tiene productos sin puntos y podría contar.'
-            : `${unclearOrders} pedidos más recientes tienen productos sin puntos y podrían contar.`}{' '}
+          {unclearMonths === 1
+            ? 'Un mes más reciente tiene productos sin puntos y podría contar.'
+            : `${unclearMonths} meses más recientes tienen productos sin puntos y podrían contar.`}{' '}
           <Link href="/dashboard/orders" className="text-primary">
             Revisar pedidos
           </Link>
         </p>
       )}
       <p className="text-xs text-[var(--text-secondary)]">
-        Cuenta cada pedido de {points} puntos o más, en el mes en que lo hiciste. El estatus oficial es el que muestra tu
-        compañía.
+        Se suman los pedidos que hiciste en el mes; el mes cuenta desde {points} puntos. El estatus oficial es el que muestra
+        tu compañía.
       </p>
       {linkToProfile && (
         <Link href="/dashboard/career" className="text-primary" id="career-link">

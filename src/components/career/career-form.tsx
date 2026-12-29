@@ -191,7 +191,7 @@ export function CareerForm({ defaultValues, today }: { defaultValues: CareerForm
                   name="active_order_points"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Puntos mínimos de un pedido para estar activa</FormLabel>
+                      <FormLabel>Puntos mínimos en pedidos al mes para estar activa</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -212,11 +212,11 @@ export function CareerForm({ defaultValues, today }: { defaultValues: CareerForm
                   name="last_active_order_on"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Último pedido con ese mínimo que no está registrado aquí</FormLabel>
+                      <FormLabel>Último mes en que llegaste a ese mínimo con pedidos que no están aquí</FormLabel>
                       <FormControl>
                         <Input type="date" max={today} className="sm:max-w-60" {...field} />
                       </FormControl>
-                      <FormDescription>Sirve para calcular tu estatus sin pasar tus pedidos anteriores.</FormDescription>
+                      <FormDescription>Escribe cualquier día de ese mes. Sirve para calcular tu estatus sin pasar tus pedidos anteriores.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

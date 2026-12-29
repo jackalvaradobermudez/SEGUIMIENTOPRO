@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findProgram, getActivityStatus, planRankChange } from './career'
+import { findProgram, getActivityStatus, isOfficialPeriod, officialPeriod, planRankChange, summarizeOrderMonths } from './career'
 import { calendarQuarterStart, quarterEnd } from './points'
 import { careerSchema } from './validations/career'
 
@@ -33,6 +33,24 @@ describe('getActivityStatus', () => {
   })
 })
 
+describe('summarizeOrderMonths', () => {
+  const order = (order_date: string, points: number, missing_points_items = 0) => ({ order_date, points, missing_points_items })
+
+  it('suma los pedidos del mismo mes, pero no los de meses distintos', () => {
+    const orders = [order('2026-12-20', 100), order('2026-11-30', 150), order('2026-11-02', 150), order('2026-10-05', 299)]
+    expect(summarizeOrderMonths(orders, 300, '2026-12-29')).toEqual({
+      lastActiveOn: '2026-11-30',
+      unclearDates: [],
+      pointsThisMonth: 100,
+    })
+  })
+
+  it('avisa del mes que no llega y tiene productos sin puntos', () => {
+    const orders = [order('2026-12-20', 0, 2), order('2026-11-02', 300, 1)]
+    expect(summarizeOrderMonths(orders, 300, '2026-12-29')).toMatchObject({ lastActiveOn: '2026-11-02', unclearDates: ['2026-12-20'] })
+  })
+})
+
 describe('planRankChange', () => {
   const history = [
     { id: 'b', rank: 'Directora', since: '2026-03-01' },
@@ -61,6 +79,15 @@ describe('programa y formulario', () => {
     expect(careerSchema.parse(base)).toMatchObject({ joined_on: null, last_active_order_on: null, active_order_points: null })
     expect(careerSchema.safeParse({ ...base, rank: 'Consultora' }).success).toBe(false)
     expect(careerSchema.safeParse({ ...base, active_order_points: '0' }).success).toBe(false)
+  })
+
+  it('reconoce el trimestre oficial y cualquier cambio en él', () => {
+    const official = officialPeriod(findProgram('Mary Kay', 'CO')!, '2026-12-29')
+    expect(official).toMatchObject({ starts_on: '2026-10-01', ends_on: '2026-12-31' })
+    expect(official.levels.map((l) => l.points)).toEqual([3600, 4800, 6000, 7200])
+    expect(isOfficialPeriod(official, { ...official, levels: official.levels.toReversed() })).toBe(true)
+    expect(isOfficialPeriod(official, { ...official, starts_on: '2026-12-16' })).toBe(false)
+    expect(isOfficialPeriod(official, { ...official, levels: official.levels.slice(1) })).toBe(false)
   })
 
   it('el trimestre calendario va de octubre a diciembre', () => {

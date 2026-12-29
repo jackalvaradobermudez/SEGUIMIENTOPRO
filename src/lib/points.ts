@@ -3,8 +3,9 @@ import { addDaysISO } from '@/lib/time'
 export type Level = { name: string; points: number }
 
 /**
- * Valores de partida para el formulario, sin confirmar con la compañía.
- * No se aplican solos: cada negocio los revisa, los cambia y los guarda.
+ * Consultora Estrella de Mary Kay Colombia: puntos de Producción Personal en el trimestre.
+ * Página "Programas Mary Kay" de EnContacto, guardada el 29 de diciembre de 2026.
+ * Son el punto de partida del formulario: cada negocio los puede cambiar.
  */
 export const REFERENCE_LEVELS: Level[] = [
   { name: 'Estrella Zafiro', points: 3600 },
