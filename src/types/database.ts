@@ -85,6 +85,37 @@ export type Database = {
         }
         Relationships: []
       }
+      catalog_products: {
+        Row: {
+          category: string | null
+          created_at: string
+          default_price: number
+          id: string
+          image_url: string | null
+          name: string
+          sku: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string
+          default_price?: number
+          id?: string
+          image_url?: string | null
+          name: string
+          sku?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          default_price?: number
+          id?: string
+          image_url?: string | null
+          name?: string
+          sku?: string | null
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
           address: string | null
@@ -440,6 +471,7 @@ export type Database = {
           description: string | null
           expiry_date: string | null
           id: string
+          image_url: string | null
           is_active: boolean
           lot: string | null
           name: string
@@ -461,6 +493,7 @@ export type Database = {
           description?: string | null
           expiry_date?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean
           lot?: string | null
           name: string
@@ -481,6 +514,7 @@ export type Database = {
           description?: string | null
           expiry_date?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean
           lot?: string | null
           name?: string

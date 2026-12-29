@@ -49,13 +49,25 @@ function normalizeDate(v: unknown): string | null {
 }
 
 function findKey(keys: string[], candidates: string[]): string | undefined {
-  return keys.find((k) => candidates.some((c) => String(k).toLowerCase().includes(c)))
+  const normalized = keys.map((k) => ({ raw: k, n: String(k).trim().toLowerCase() }))
+  // 1) coincidencia exacta (prioridad sobre "contiene", para evitar confundir
+  //    "ID Producto" con "Producto"/"Nombre").
+  for (const c of candidates) {
+    const hit = normalized.find((k) => k.n === c)
+    if (hit) return hit.raw
+  }
+  // 2) contiene
+  for (const c of candidates) {
+    const hit = normalized.find((k) => k.n.includes(c))
+    if (hit) return hit.raw
+  }
+  return undefined
 }
 
 function mapRows(rows: Record<string, unknown>[]): ParsedProduct[] {
   if (rows.length === 0) return []
   const keys = Object.keys(rows[0])
-  const nameKey = findKey(keys, ['nombre', 'producto', 'name', 'descripcion', 'descripción'])
+  const nameKey = findKey(keys, ['nombre', 'name', 'descripcion', 'descripción', 'articulo', 'artículo'])
   const skuKey = findKey(keys, ['sku', 'código', 'codigo', 'referencia'])
   const catKey = findKey(keys, ['categoria', 'categoría', 'categor', 'linea', 'línea'])
   const priceKey = findKey(keys, ['precio', 'price', 'valor', 'pvp'])
