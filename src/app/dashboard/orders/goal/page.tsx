@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { PeriodForm } from '@/components/orders/period-form'
 import { QuoteShell } from '@/components/quotes/quote-shell'
-import { quarterEnd, REFERENCE_LEVELS } from '@/lib/points'
+import { calendarQuarterStart, quarterEnd, REFERENCE_LEVELS } from '@/lib/points'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { getCareer } from '@/lib/supabase/get-career'
 import { getQuarters } from '@/lib/supabase/get-quarter'
 import { createClient } from '@/lib/supabase/server'
 import { addDaysISO, todayISO } from '@/lib/time'
@@ -13,13 +14,17 @@ export default async function GoalPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
   const today = todayISO(business.timezone)
-  const { quarters, current } = await getQuarters(supabase, business.id, today)
+  const [{ quarters, current }, career] = await Promise.all([
+    getQuarters(supabase, business.id, today),
+    getCareer(supabase, business.id, today),
+  ])
 
   const latest = quarters[0]
   // Se edita el trimestre en curso o el que está por empezar. Si el último ya terminó, se crea el siguiente.
   const editing = current ?? (latest && latest.startsOn > today ? latest : null)
   const source = editing ?? latest
-  const nextStart = latest ? addDaysISO(latest.endsOn, 1) : ''
+  // Con un programa conocido se propone el trimestre calendario; sin él, las fechas quedan vacías.
+  const nextStart = latest ? addDaysISO(latest.endsOn, 1) : career?.program ? calendarQuarterStart(today) : ''
   const levels = source?.levels.length ? source.levels : REFERENCE_LEVELS
 
   return (

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { currentYearMonth } from '@/lib/time'
@@ -54,6 +55,20 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <BusinessSettingsForm business={business} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Perfil de consultora</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-start gap-2 text-sm">
+            <p className="text-[var(--text-secondary)]">
+              Si vendes para una compañía como Mary Kay, guarda tu rango y mira hasta cuándo sigues activa.
+            </p>
+            <Link href="/dashboard/career" className="font-medium text-primary" id="settings-career-link">
+              Abrir mi perfil
+            </Link>
           </CardContent>
         </Card>
 

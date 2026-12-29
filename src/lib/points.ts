@@ -39,6 +39,12 @@ export function quarterEnd(start: string): string {
   return addDaysISO(new Date(Date.UTC(year, month + 2, day)).toISOString().slice(0, 10), -1)
 }
 
+/** Primer día del trimestre calendario de `today`: enero, abril, julio u octubre. */
+export function calendarQuarterStart(today: string): string {
+  const month = Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1
+  return `${today.slice(0, 4)}-${String(month).padStart(2, '0')}-01`
+}
+
 const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000)
 
 export type ProgressRow = {

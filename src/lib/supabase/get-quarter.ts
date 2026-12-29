@@ -15,11 +15,11 @@ export async function getQuarters(supabase: SupabaseClient<Database>, businessId
   return { quarters, current: quarters.find((q) => q.isActive) ?? null, failed: !!error }
 }
 
-/** Los campos de puntos solo aparecen en negocios que ya definieron un trimestre. */
+/** Los campos de puntos aparecen al elegir una compañía o al definir un trimestre. */
 export async function usesPoints(supabase: SupabaseClient<Database>, businessId: string) {
-  const { count } = await supabase
-    .from('program_periods')
-    .select('id', { count: 'exact', head: true })
-    .eq('business_id', businessId)
-  return (count ?? 0) > 0
+  const [{ count }, { data: business }] = await Promise.all([
+    supabase.from('program_periods').select('id', { count: 'exact', head: true }).eq('business_id', businessId),
+    supabase.from('businesses').select('company').eq('id', businessId).maybeSingle(),
+  ])
+  return (count ?? 0) > 0 || !!business?.company
 }
