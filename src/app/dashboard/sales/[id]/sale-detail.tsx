@@ -94,7 +94,7 @@ export function SaleDetail({
           <h1 className="page-title">Venta #{sale.sale_number}</h1>
           <p className="page-subtitle">
             {formatDate(sale.sale_date)} ·{' '}
-            <Link href={`/dashboard/clients/${sale.client_id}`} className="text-accent">
+            <Link href={`/dashboard/clients/${sale.client_id}`} className="text-primary">
               {clientName}
             </Link>{' '}
             ·{' '}

@@ -45,7 +45,7 @@ export function RecentSales({ sales, currency }: { sales: RecentSale[]; currency
         {sales.map((sale) => (
           <TableRow key={sale.id}>
             <TableCell>
-              <Link href={`/dashboard/sales/${sale.id}`} className="text-foreground hover:text-accent">
+              <Link href={`/dashboard/sales/${sale.id}`} className="text-foreground hover:text-primary">
                 #{sale.sale_number}
               </Link>
             </TableCell>
