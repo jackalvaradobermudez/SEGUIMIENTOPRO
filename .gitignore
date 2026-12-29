@@ -44,3 +44,9 @@ supabase/.temp
 *.tsbuildinfo
 next-env.d.ts
 .env.local
+
+# Archivos temporales de extracción (no versionar)
+.python-deps/
+.thelook-images/
+thelook_report.csv
+TheLook Octubre 2026_SS.pdf
