@@ -30,6 +30,11 @@ export default function PrivacidadPage() {
           operar el servicio: Supabase (base de datos y autenticación), Wompi (procesamiento de
           pagos) y Google Analytics (analítica de producto).
         </p>
+        <p>
+          Si aceptas la invitación de tu directora de unidad, ella ve tus puntos de cada mes, tu estatus
+          y las fechas de tu compañía con las que se calcula. No ve tus clientes, ventas ni cobros.
+          Puedes dejar de compartir cuando quieras desde tu Perfil de consultora.
+        </p>
       </LegalSection>
 
       <LegalSection title="4. Tus derechos (Ley 1581 de 2012 — Habeas Data)">
@@ -53,7 +58,7 @@ export default function PrivacidadPage() {
       <LegalSection title="6. Seguridad">
         <p>
           Tu información está protegida con controles de acceso a nivel de fila (Row Level Security)
-          en la base de datos, de forma que solo tú puedes ver los datos de tu negocio.
+          en la base de datos, de forma que solo tú puedes ver los datos de tu negocio, salvo lo que decidas compartir.
         </p>
       </LegalSection>
 

@@ -15,6 +15,8 @@ export type Program = {
   circle: { name: string; memberFrom: number; prizeMonths: number[] }
   /** Premio por cada tantos puntos en el mes. */
   monthlyPrize: { name: string; points: number }
+  /** Lo que una unidad debe sumar al mes para que su directora mantenga el rango. */
+  unit: { points: number; activeMembers: number }
 }
 
 /**
@@ -35,6 +37,7 @@ export const PROGRAMS: Program[] = [
     ],
     circle: { name: 'Círculo Rosa', memberFrom: 3, prizeMonths: [3, 6, 9, 18, 24, 36] },
     monthlyPrize: { name: 'Disfruta el Éxito', points: 1200 },
+    unit: { points: 10000, activeMembers: 20 },
     ranks: [
       { name: 'Consultora de Ventas Independiente' },
       { name: 'Futura Directora de Ventas Independiente' },
@@ -74,6 +77,9 @@ export const COUNTRIES = [
 
 export const findProgram = (company: string | null, country: string | null) =>
   PROGRAMS.find((p) => p.company === company && p.country === country) ?? null
+
+/** Rangos con unidad propia o en camino a tenerla. Sirve también donde el rango se escribe a mano. */
+export const leadsUnit = (rank: string | null | undefined) => /directora?\b/i.test(rank ?? '')
 
 type Period = { starts_on: string; ends_on: string; levels: Level[] }
 
@@ -118,7 +124,7 @@ export function planRankChange(history: RankEntry[], rank: string, since: string
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1
 
 /** Último día del mes que está `months` meses después del de `date`. */
-function monthEnd(date: string, months: number): string {
+export function monthEnd(date: string, months: number): string {
   const index = monthIndex(date) + months
   return new Date(Date.UTC(Math.floor(index / 12), (index % 12) + 1, 0)).toISOString().slice(0, 10)
 }

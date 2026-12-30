@@ -20,7 +20,8 @@ import {
   Store,
   Truck,
   Boxes,
-  Columns3
+  Columns3,
+  UsersRound
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSidebar } from '@/components/layout/sidebar-provider'
@@ -33,6 +34,7 @@ const NAV = [
   { href: '/dashboard/inventory', label: 'Inventario', icon: Boxes },
   { href: '/dashboard/catalog', label: 'Catálogo', icon: Store },
   { href: '/dashboard/orders', label: 'Pedidos', icon: Truck },
+  { href: '/dashboard/unit', label: 'Mi unidad', icon: UsersRound, leadersOnly: true },
   { href: '/dashboard/quotes', label: 'Cotizaciones', icon: ClipboardList },
   { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
   { href: '/dashboard/pipeline', label: 'Pipeline', icon: Columns3 },
@@ -46,9 +48,11 @@ const NAV = [
 export default function Sidebar({
   plan,
   planExpiresAt,
+  showUnit,
 }: {
   plan: string
   planExpiresAt: string | null
+  showUnit: boolean
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -111,7 +115,7 @@ export default function Sidebar({
 
           {/* Nav */}
           <nav className="flex flex-col gap-1 w-full">
-            {NAV.map((item) => {
+            {NAV.filter((item) => showUnit || !item.leadersOnly).map((item) => {
               const active = isActive(item.href)
               const Icon = item.icon
               return (
