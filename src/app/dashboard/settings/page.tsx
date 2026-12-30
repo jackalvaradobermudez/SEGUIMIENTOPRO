@@ -7,6 +7,7 @@ import { GoalForm } from '@/components/forms/goal-form'
 import { ChangePasswordForm } from '@/components/forms/change-password-form'
 import { WhatsAppTemplatesSection } from '@/components/settings/whatsapp-templates-section'
 import { NotificationsSettingsCard } from '@/components/settings/notifications-settings-card'
+import { AuditLogSection } from '@/components/settings/audit-log-section'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlanUpgradeSection } from '@/components/billing/plan-upgrade-section'
 import { formatDate } from '@/lib/utils'
@@ -138,6 +139,8 @@ export default async function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <AuditLogSection />
       </div>
     </div>
   )
