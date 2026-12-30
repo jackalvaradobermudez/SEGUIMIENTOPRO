@@ -10,7 +10,7 @@ import { fetchAll } from '@/lib/supabase/fetch-all'
 import { OPEN_SALE_STATUSES } from '@/lib/sale-status'
 import { formatCurrency } from '@/lib/utils'
 import { clientSchema } from '@/lib/validations/client'
-import { checkClientLimit, FREE_PLAN_LIMITS } from '@/lib/plan-limits'
+import { checkClientLimit, FREE_PLAN_LIMITS, planLimitMessage } from '@/lib/plan-limits'
 
 function toNullable(value: string) {
   return value.trim() === '' ? null : value.trim()
@@ -61,7 +61,7 @@ export async function createClientAction(formData: FormData, options?: { skipRed
     .single()
 
   if (error || !client) {
-    return { error: 'No se pudo crear el cliente. Intenta de nuevo.' }
+    return { error: planLimitMessage(error) ?? 'No se pudo crear el cliente. Intenta de nuevo.' }
   }
 
   revalidatePath('/dashboard/clients')
@@ -217,7 +217,7 @@ export async function bulkCreateClientsAction(input: Array<{
 
   if (error) {
     console.error('Error inserting clients:', error)
-    return { error: 'Ocurrió un error al guardar los clientes en la base de datos.' }
+    return { error: planLimitMessage(error) ?? 'Ocurrió un error al guardar los clientes en la base de datos.' }
   }
 
   revalidatePath('/dashboard/clients')

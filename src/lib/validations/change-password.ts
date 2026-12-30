@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export const changePasswordSchema = z
   .object({
+    currentPassword: z.string().min(1, 'Escribe tu contraseña actual'),
     newPassword: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
     confirmPassword: z.string(),
   })
