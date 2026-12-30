@@ -120,11 +120,11 @@ export function CalculadoraMoraClient() {
           <CardContent className="p-6 text-center">
             <h3 className="font-bold text-slate-900 mb-2">¿Estás haciendo esto a mano?</h3>
             <p className="text-sm text-slate-600 mb-4">
-              SeguimientoPro calcula los intereses automáticamente y envía el total exacto por WhatsApp a tu cliente todos los días.
+              SeguimientoPro lleva el saldo de cada cliente, te muestra a quién cobrarle hoy y te deja escrito el mensaje de WhatsApp.
             </p>
             <Link href="/register" passHref legacyBehavior>
               <Button className="w-full bg-slate-900 hover:bg-slate-800 h-12 font-medium">
-                Automatizar mis cobros
+                Organizar mis cobros
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>

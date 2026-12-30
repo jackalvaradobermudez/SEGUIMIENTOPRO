@@ -10,6 +10,15 @@ export const FREE_PLAN_LIMITS = {
 
 const UPGRADE_HINT = 'Actualiza a PRO en Configuración → Plan para continuar.'
 
+/** Mensaje de los topes que aplica la base de datos (migración 037), o null si el error es otro. */
+export function planLimitMessage(error: { message: string } | null): string | null {
+  const table = /plan_limit_(clients|products|sales)/.exec(error?.message ?? '')?.[1]
+  if (!table) return null
+  if (table === 'clients') return `El plan Gratis permite hasta ${FREE_PLAN_LIMITS.clients} clientes. ${UPGRADE_HINT}`
+  if (table === 'products') return `El plan Gratis permite hasta ${FREE_PLAN_LIMITS.products} productos. ${UPGRADE_HINT}`
+  return `El plan Gratis permite hasta ${FREE_PLAN_LIMITS.salesPerMonth} ventas al mes. ${UPGRADE_HINT}`
+}
+
 type Business = { id: string; plan: string; timezone?: string }
 
 /** Cuenta cuántos registros más puede crear un negocio del plan gratis antes de bloquear. */

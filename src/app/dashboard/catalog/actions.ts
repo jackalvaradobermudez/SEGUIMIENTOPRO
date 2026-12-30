@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { MAX_LINES } from '@/lib/catalog-cart'
-import { FREE_PLAN_LIMITS } from '@/lib/plan-limits'
+import { FREE_PLAN_LIMITS, planLimitMessage } from '@/lib/plan-limits'
 
 const idsSchema = z.array(z.string().uuid()).min(1).max(MAX_LINES)
 const ADD_ERROR = 'No se pudieron agregar los productos. Intenta de nuevo.'
@@ -62,7 +62,7 @@ export async function addCatalogProductsAction(input: string[]) {
       })),
     )
     .select('id, catalog_product_id')
-  if (error) return { error: ADD_ERROR }
+  if (error) return { error: planLimitMessage(error) ?? ADD_ERROR }
 
   revalidatePath('/dashboard/catalog', 'layout')
   revalidatePath('/dashboard/products')
