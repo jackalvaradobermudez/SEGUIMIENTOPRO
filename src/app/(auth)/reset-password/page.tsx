@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { authErrorMessage } from '@/lib/auth-errors'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -33,7 +34,7 @@ export default function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password })
 
     if (error) {
-      setError(error.message)
+      setError(authErrorMessage(error, 'No se pudo cambiar la contraseña. Pide un enlace nuevo e intenta otra vez.'))
       setLoading(false)
       return
     }

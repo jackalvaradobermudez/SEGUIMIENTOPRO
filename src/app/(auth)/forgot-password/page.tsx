@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { authErrorMessage } from '@/lib/auth-errors'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,7 +25,7 @@ export default function ForgotPasswordPage() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(authErrorMessage(error, 'No se pudo enviar el enlace. Intenta de nuevo.'))
       setLoading(false)
       return
     }

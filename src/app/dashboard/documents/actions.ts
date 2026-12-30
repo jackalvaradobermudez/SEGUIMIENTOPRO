@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { splitProducts } from '@/lib/import-duplicates'
-import { FREE_PLAN_LIMITS } from '@/lib/plan-limits'
+import { FREE_PLAN_LIMITS, planLimitMessage } from '@/lib/plan-limits'
 import { fetchAll } from '@/lib/supabase/fetch-all'
 
 const importProductSchema = z.object({
@@ -77,7 +77,7 @@ export async function importProductsAction(products: unknown) {
     const chunk = rows.slice(i, i + 500)
     const { error } = await supabase.from('products').insert(chunk)
     if (error) {
-      return { error: `No se pudieron importar los productos: ${error.message}` }
+      return { error: planLimitMessage(error) ?? 'No se pudieron importar los productos. Intenta de nuevo: los que ya entraron no se repiten.' }
     }
     inserted += chunk.length
   }
