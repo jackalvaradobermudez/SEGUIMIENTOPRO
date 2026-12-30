@@ -44,6 +44,16 @@ def is_blank(image):
     return all(high - low < 8 for low, high in image.getextrema())
 
 
+def without_discount_badge(image):
+    """Tapa con el color del fondo el sello «20 % de dcto.» de la esquina: la foto dura más que la promoción."""
+    width, height = image.size
+    background = image.getpixel((5, 8))
+    badge = max(image.getpixel((width - 4, 4))) < 60 and min(background) > 220
+    if badge:
+        image.paste(background, (int(width * 0.655), 0, width, int(height * 0.24)))
+    return image
+
+
 def main(source, target):
     found, blank, versions = {}, set(), defaultdict(set)
     for path in sorted(Path(source).glob("*.pdf")):
@@ -57,7 +67,7 @@ def main(source, target):
 
     Path(target).mkdir(parents=True, exist_ok=True)
     for sku, image in found.items():
-        image.save(Path(target) / f"{sku}.webp", quality=88, method=6)
+        without_discount_badge(image).save(Path(target) / f"{sku}.webp", quality=88, method=6)
 
     print(f"{len(found)} fotos guardadas en {target}")
     print("Sin foto en los PDF:", ", ".join(sorted(blank - found.keys())) or "ninguno")

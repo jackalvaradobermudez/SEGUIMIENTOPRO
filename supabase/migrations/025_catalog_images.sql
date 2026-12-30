@@ -1,9 +1,9 @@
 -- ============================================================
--- SeguimientoPro — Migración 025: fotos correctas del catálogo
+-- SeguimientoPro — Migración 025: fotos, nombres y precios del catálogo
 -- Las fotos viven en public/catalog (una por SKU), sacadas de los PDF oficiales con
 -- scripts/extraer-imagenes-catalogo.py.
 -- Aplicar DESPUÉS de publicar el código: antes, los archivos no existen en el sitio.
--- Solo toca image_url: no cambia nombres, precios, puntos ni existencias.
+-- No cambia puntos, existencias ni los productos ya copiados a cada negocio.
 -- ============================================================
 
 -- 1. Fichas con SKU
@@ -31,7 +31,7 @@ WHERE sku IN (
   '10210845', '10210846', '10210850', '10210851', '10210852', '10210853', '10210854', '10210855',
   '10210856', '10210861', '10211391', '10212581', '10213870', '10214616', '10217391', '10217393',
   '10217404', '10217408', '10217768', '10218065', '10219470', '10219506', '10219573', '10219859',
-  '10219871', '10222709', '10222710', '10222711', '10222712', '10222717', '10222722', '10222723',
+  '10219871', '10220740', '10222709', '10222710', '10222711', '10222712', '10222717', '10222722', '10222723',
   '10222724', '10224657', '10227734', '10233086', '10234061', '10234335', '10235051', '10235233',
   '10237193', '10237195', '10237288', '10237854', '10237855', '10238964', '10239154', '10239155',
   '10239164', '10239165', '10239170', '10239171', '10239393', '10241275', '10241276', '10241278',
@@ -49,9 +49,9 @@ WHERE sku IN (
 -- 2. Fichas sin SKU que son el mismo producto y tono que una foto disponible
 UPDATE catalog_products c SET image_url = '/catalog/' || v.file || '.webp'
 FROM (VALUES
-  ('ACIDO FERULICO + NIACINAMIDA para Iluminar y restaurar Mary Kay Clinical Solutions', 'ferulico-niacinamida'),
-  ('Suero Facial Retinol 0.3 Mary Kay Clinical Solutions', 'retinol-0-3'),
-  ('Magnetic Passion Edge Eau de Parfum', 'magnetic-passion-edge'),
+  ('ACIDO FERULICO + NIACINAMIDA para Iluminar y restaurar Mary Kay Clinical Solutions', '10255562'),
+  ('Suero Facial Retinol 0.3 Mary Kay Clinical Solutions', '10255563'),
+  ('Magnetic Passion Edge Eau de Parfum', '10269421'),
   ('Pestanina Lash Love Fanorama Mary Kay Black', 'lash-love-fanorama'),
   ('ULTIMO ANTOJO PHA + AHA para Exfoliar Mary Kay Clinical Solutions® 30% OFF', '10177904'),
   ('ULTIMO ANTOJO Duo de Cejas Mary Kay At Play Cool Blonde 25%OFF', '10185841'),
@@ -67,3 +67,86 @@ FROM (VALUES
   ('Base de Maquillaje TimeWise 3D Medium 12', '10210752')
 ) AS v(name, file)
 WHERE c.sku IS NULL AND c.name = v.name;
+
+-- 3. Nombres que quedaron con restos de los filtros de la página o incompletos
+UPDATE catalog_products c SET name = v.name
+FROM (VALUES
+  ('08167324', 'Dije Directora de Ventas'),
+  ('08167326', 'Dije Directora Ejecutiva de Ventas'),
+  ('08216981', 'Bolso Believe By Mary Kay'),
+  ('08257590', 'SCARF ISD-CO 2025 2027'),
+  ('10142166', 'Muestra Base TimeWise 3D Mate Beige W180'),
+  ('10189854', 'Duo de Rubor en Polvo Mary Kay At Play Pink Shine'),
+  ('10189857', 'Duo de Rubor en Polvo Mary Kay At Play Coral Sky'),
+  ('10189887', 'Duos de Sombras Mary Kay At Play Edicion Especial Dreamy Mauve'),
+  ('10201243', 'Delineador Liquido para Ojos Mary Kay At Play Black'),
+  ('10239393', 'Perfil del Cliente 2024'),
+  ('10249011', 'Brillo Labial Mary Kay - Fancy Coral'),
+  ('10255515', 'Combinación Ideal Avanzada Timewise® Normal a Seca'),
+  ('10255562', 'Comparte Una Piel Radiante'),
+  ('10255563', 'Comparte Una Piel Renovada'),
+  ('10255564', 'Set Comparte Tu Esencia'),
+  ('10255565', 'Set Encanto Brillante'),
+  ('10269421', 'Atracción Magnética')
+) AS v(sku, name)
+WHERE c.sku = v.sku;
+
+-- 4. Fichas en $0: precio regular (sin descuento) de los PDF
+UPDATE catalog_products c SET default_price = v.price
+FROM (VALUES
+  ('08167323', 5500),
+  ('08167324', 5500),
+  ('08167325', 5500),
+  ('08167326', 5500),
+  ('08183668', 5500),
+  ('08216981', 55000),
+  ('08257590', 100000),
+  ('08257591', 70000),
+  ('10003370', 5500),
+  ('10017364', 12500),
+  ('10085163', 14000),
+  ('10142166', 8000),
+  ('10145845', 11900),
+  ('10189685', 12500),
+  ('10189854', 44900),
+  ('10189857', 44900),
+  ('10189887', 34900),
+  ('10198866', 186000),
+  ('10201243', 35500),
+  ('10201935', 4500),
+  ('10201936', 3900),
+  ('10210841', 8500),
+  ('10210845', 8500),
+  ('10210846', 8500),
+  ('10210850', 8500),
+  ('10210851', 8500),
+  ('10210852', 8500),
+  ('10210853', 8500),
+  ('10210854', 8500),
+  ('10210855', 8500),
+  ('10210856', 8500),
+  ('10210861', 8500),
+  ('10217404', 69900),
+  ('10217768', 71100),
+  ('10239393', 8500),
+  ('10246865', 244000),
+  ('10249011', 51900),
+  ('10255514', 368400),
+  ('10255515', 368400),
+  ('10255562', 91900),
+  ('10255563', 160900),
+  ('10255564', 265800),
+  ('10255565', 247000),
+  ('10255567', 129700),
+  ('10256512', 332500),
+  ('10256513', 332500),
+  ('10256517', 162800),
+  ('10256518', 162800),
+  ('10256519', 194800),
+  ('10258249', 618900),
+  ('10262429', 20900),
+  ('10269421', 141500),
+  ('10269669', 114400),
+  ('10400700', 5500)
+) AS v(sku, price)
+WHERE c.sku = v.sku AND c.default_price = 0;
