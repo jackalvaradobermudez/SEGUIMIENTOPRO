@@ -164,6 +164,7 @@ export type Database = {
           default_price: number
           id: string
           image_url: string | null
+          is_current: boolean
           name: string
           points: number | null
           sku: string | null
@@ -175,6 +176,7 @@ export type Database = {
           default_price?: number
           id?: string
           image_url?: string | null
+          is_current?: boolean
           name: string
           points?: number | null
           sku?: string | null
@@ -185,6 +187,7 @@ export type Database = {
           default_price?: number
           id?: string
           image_url?: string | null
+          is_current?: boolean
           name?: string
           points?: number | null
           sku?: string | null
