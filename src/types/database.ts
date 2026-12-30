@@ -276,6 +276,8 @@ export type Database = {
           id_number: string | null
           name: string
           notes: string | null
+          opening_balance: number
+          opening_balance_note: string | null
           phone: string | null
           tags: string[] | null
           updated_at: string
@@ -295,6 +297,8 @@ export type Database = {
           id_number?: string | null
           name: string
           notes?: string | null
+          opening_balance?: number
+          opening_balance_note?: string | null
           phone?: string | null
           tags?: string[] | null
           updated_at?: string
@@ -313,6 +317,8 @@ export type Database = {
           id_number?: string | null
           name?: string
           notes?: string | null
+          opening_balance?: number
+          opening_balance_note?: string | null
           phone?: string | null
           tags?: string[] | null
           updated_at?: string
@@ -1515,9 +1521,11 @@ export type Database = {
           due_date: string | null
           id: string
           installments: number | null
+          new_sale_amount: number | null
           notes: string | null
           paid_amount: number
           payment_method: Database["public"]["Enums"]["payment_method_type"]
+          previous_balance: number
           sale_date: string
           sale_number: number
           sale_type: Database["public"]["Enums"]["sale_type"]
@@ -1538,9 +1546,11 @@ export type Database = {
           due_date?: string | null
           id?: string
           installments?: number | null
+          new_sale_amount?: never
           notes?: string | null
           paid_amount?: number
           payment_method?: Database["public"]["Enums"]["payment_method_type"]
+          previous_balance?: number
           sale_date?: string
           sale_number?: number
           sale_type?: Database["public"]["Enums"]["sale_type"]
@@ -1560,9 +1570,11 @@ export type Database = {
           due_date?: string | null
           id?: string
           installments?: number | null
+          new_sale_amount?: never
           notes?: string | null
           paid_amount?: number
           payment_method?: Database["public"]["Enums"]["payment_method_type"]
+          previous_balance?: number
           sale_date?: string
           sale_number?: number
           sale_type?: Database["public"]["Enums"]["sale_type"]
@@ -1854,6 +1866,26 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_upcoming_birthdays"
             referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      v_client_previous_balance: {
+        Row: {
+          business_id: string | null
+          client_id: string | null
+          client_name: string | null
+          note: string | null
+          pending: number | null
+          used: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "clients_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -2287,6 +2319,10 @@ export type Database = {
           p_received_date?: string | null
         }
         Returns: string
+      }
+      set_client_previous_balance: {
+        Args: { p_client_id: string; p_note?: string; p_pending: number }
+        Returns: undefined
       }
       undo_supplier_order_receipt: {
         Args: { p_order_id: string }

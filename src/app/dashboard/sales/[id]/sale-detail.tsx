@@ -130,6 +130,7 @@ export function SaleDetail({
               total_amount: sale.total_amount,
               paid_amount: sale.paid_amount,
               discount: sale.discount ?? 0,
+              previous_balance: sale.previous_balance,
               notes: sale.notes,
               payment_method: sale.payment_method,
             }}
@@ -169,7 +170,9 @@ export function SaleDetail({
         <div className="flex flex-col gap-8">
           <div>
             <h2 className="section-title mb-4">Productos</h2>
-            <Table className="data-table">
+            {items.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Sin productos: aquí solo se cobra el saldo anterior del cliente.</p>
+            ) : <Table className="data-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Producto</TableHead>
@@ -188,7 +191,7 @@ export function SaleDetail({
                   </TableRow>
                 ))}
               </TableBody>
-            </Table>
+            </Table>}
           </div>
 
           {installments.length > 0 && (
@@ -259,6 +262,20 @@ export function SaleDetail({
               <span className="text-muted-foreground">Total</span>
               <span className="font-semibold">{formatCurrency(sale.total_amount, currency)}</span>
             </div>
+            {sale.previous_balance > 0 && (
+              <>
+                <div className="flex items-center justify-between text-sm" id="sale-detail-previous-balance">
+                  <span className="text-muted-foreground">Saldo anterior</span>
+                  <span>{formatCurrency(sale.previous_balance, currency)}</span>
+                </div>
+                {items.length > 0 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Pedido nuevo</span>
+                    <span>{formatCurrency(sale.total_amount - sale.previous_balance, currency)}</span>
+                  </div>
+                )}
+              </>
+            )}
             {Number(sale.shipping_cost ?? 0) > 0 && (
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Envío</span>
@@ -325,7 +342,7 @@ export function SaleDetail({
           <DialogHeader>
             <DialogTitle>¿Cancelar esta venta?</DialogTitle>
             <DialogDescription>
-              La venta #{sale.sale_number} pasará a estado cancelada y los productos con control de inventario volverán al stock. Esta acción no se puede deshacer desde aquí.
+              La venta #{sale.sale_number} pasará a estado cancelada y los productos con control de inventario volverán al stock.{sale.previous_balance > sale.paid_amount && ` Los ${formatCurrency(sale.previous_balance - sale.paid_amount, currency)} de saldo anterior sin pagar volverán a la ficha del cliente.`} Esta acción no se puede deshacer desde aquí.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

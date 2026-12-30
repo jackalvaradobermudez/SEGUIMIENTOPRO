@@ -33,6 +33,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ConsentCard, type ConsentStatus } from '@/components/clients/consent-card'
+import { PreviousBalanceCard } from '@/components/clients/previous-balance-card'
 import { ClientForm, type GroupOption } from '@/components/forms/client-form'
 import { StatementPDFButton } from '@/components/shared/pdf-download-button'
 import { deleteClientAction } from '@/app/dashboard/clients/actions'
@@ -48,7 +49,7 @@ import type { ClientFormData } from '@/lib/validations/client'
 import type { Database } from '@/types/database'
 
 // Tipos derivados del schema real (nullable donde el schema lo dice)
-type Client = Database['public']['Tables']['clients']['Row']
+type Client = Omit<Database['public']['Tables']['clients']['Row'], 'opening_balance' | 'opening_balance_note'>
 type Sale = Pick<
   Database['public']['Tables']['sales']['Row'],
   | 'id'
@@ -56,6 +57,7 @@ type Sale = Pick<
   | 'sale_date'
   | 'due_date'
   | 'total_amount'
+  | 'previous_balance'
   | 'paid_amount'
   | 'balance'
   | 'status'
@@ -106,6 +108,9 @@ type ClientDetailProps = {
   collectionActions: CollectionAction[]
   reminders: Reminder[]
   totalDebt: number
+  /** Lo que debe de antes y no está en ninguna venta. */
+  previousBalance: number
+  previousBalanceNote: string | null
   totalPurchased: number
   onTimePaymentsRatio: number
   avgPaymentDays: number
@@ -125,6 +130,8 @@ export function ClientDetail({
   collectionActions,
   reminders,
   totalDebt,
+  previousBalance,
+  previousBalanceNote,
   totalPurchased,
   onTimePaymentsRatio,
   avgPaymentDays,
@@ -283,6 +290,7 @@ export function ClientDetail({
               sale_date: s.sale_date,
               due_date: s.due_date,
               total_amount: s.total_amount,
+              previous_balance: s.previous_balance,
               paid_amount: s.paid_amount,
               balance: s.balance,
               status: s.status,
@@ -294,6 +302,7 @@ export function ClientDetail({
               sale_sale_number: sales.find(s => s.id === p.sale_id)?.sale_number,
             }))}
             business={{ name: businessName, currency }}
+            previousBalance={previousBalance}
           />
           {client.phone && (
             <a
@@ -393,6 +402,8 @@ export function ClientDetail({
           {formatCurrency(totalDebt, currency)}
         </p>
       </div>
+
+      <PreviousBalanceCard client={client} pending={previousBalance} note={previousBalanceNote} currency={currency} />
 
       <ConsentCard client={client} businessName={businessName} consents={consents} />
 

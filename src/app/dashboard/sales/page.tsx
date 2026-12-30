@@ -51,7 +51,7 @@ export default async function SalesPage() {
   ] = await Promise.all([
     supabase
       .from('sales')
-      .select('id, sale_number, sale_date, due_date, total_amount, paid_amount, balance, status, client_id')
+      .select('id, sale_number, sale_date, due_date, total_amount, new_sale_amount, paid_amount, balance, status, client_id')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: false }),
@@ -68,7 +68,7 @@ export default async function SalesPage() {
       .is('deleted_at', null),
     supabase
       .from('sales')
-      .select('total_amount, status')
+      .select('new_sale_amount, status')
       .eq('business_id', business.id)
       .gte('sale_date', prevMonthStartISO)
       .lt('sale_date', monthStartISO)
@@ -114,7 +114,7 @@ export default async function SalesPage() {
 
   const monthTotal = activeSales
     .filter((s) => s.sale_date >= monthStartISO)
-    .reduce((sum, s) => sum + s.total_amount, 0)
+    .reduce((sum, s) => sum + (s.new_sale_amount ?? 0), 0)
 
   const monthCollected = (monthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
 
@@ -125,7 +125,7 @@ export default async function SalesPage() {
   const overdueCount = activeSales.filter((s) => s.status === 'overdue').length
   const overdueAmount = (overdueReceivables ?? []).reduce((sum, s) => sum + (s.balance ?? 0), 0)
 
-  const prevMonthTotal = (prevMonthSales ?? []).reduce((sum, s) => sum + s.total_amount, 0)
+  const prevMonthTotal = (prevMonthSales ?? []).reduce((sum, s) => sum + (s.new_sale_amount ?? 0), 0)
   const prevMonthCollected = (prevMonthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
 
   const delta = (current: number, previous: number) => {

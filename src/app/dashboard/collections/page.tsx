@@ -84,6 +84,7 @@ export default async function CollectionsPage() {
     reminders,
     { data: recentReminders },
     templates,
+    { data: previousBalances },
   ] = await Promise.all([
     supabase
       .from('v_upcoming_collections')
@@ -112,6 +113,12 @@ export default async function CollectionsPage() {
       .gte('created_at', addDaysISO(today, -1))
       .order('created_at', { ascending: false }),
     getBusinessTemplates(),
+    supabase
+      .from('v_client_previous_balance')
+      .select('client_id, client_name, pending')
+      .eq('business_id', business.id)
+      .gt('pending', 0)
+      .order('pending', { ascending: false }),
   ])
 
   const overdueSales = groupReceivablesBySale(overdueRaw ?? [])
@@ -204,6 +211,7 @@ export default async function CollectionsPage() {
   const hasData =
     reminderRows.length > 0 ||
     sentToday.length > 0 ||
+    (previousBalances ?? []).length > 0 ||
     brokenList.length > 0 ||
     upcomingCollections.length > 0 ||
     criticalList.length > 0
@@ -378,6 +386,39 @@ export default async function CollectionsPage() {
           )}
         </div>
       </div>
+
+      {(previousBalances ?? []).length > 0 && (
+        <>
+          <div className="section-header mt-10">
+            <h2 className="section-title">Saldos anteriores sin fecha de cobro</h2>
+          </div>
+          <div className="sp-card" id="unscheduled-previous-balances">
+            <div className="sp-card-content !pt-6">
+              <p className="mb-4 text-sm text-[var(--text-secondary)]">
+                No entran en los recordatorios hasta que los sumes a un pedido o los pongas en cuotas.
+              </p>
+              <div className="flex flex-col gap-3">
+                {(previousBalances ?? []).map((row) => (
+                  <div
+                    key={row.client_id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 px-5 text-sm"
+                  >
+                    <Link href={`/dashboard/clients/${row.client_id}`} className="font-semibold text-[var(--brand-500)] hover:underline">
+                      {row.client_name}
+                    </Link>
+                    <div className="flex items-center gap-4">
+                      <span className="font-bold tabular-nums">{formatCurrency(row.pending ?? 0, business.currency)}</span>
+                      <Link href={`/dashboard/sales/new?client_id=${row.client_id}&solo_saldo=1`} className="quick-link text-xs">
+                        Poner en cuotas →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {!hasData && (
         <div className="empty-placeholder mt-10">

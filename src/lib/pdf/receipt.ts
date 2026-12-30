@@ -29,6 +29,8 @@ export interface ReceiptSale {
   total_amount: number
   paid_amount: number
   discount?: number
+  /** Deuda de antes de usar el sistema, incluida en total_amount. */
+  previous_balance?: number
   notes?: string | null
   payment_method: string
 }
@@ -46,6 +48,7 @@ export interface StatementSale {
   due_date?: string | null
   total_amount: number
   paid_amount: number
+  previous_balance?: number
   balance?: number | null
   status: string
 }
@@ -164,34 +167,36 @@ export async function generateSaleReceipt(
   y += 24
 
   // ── Tabla de productos ───────────────────────
-  doc.setDrawColor(226, 232, 240)
-  doc.setFillColor(248, 250, 252) // slate-50
-  doc.rect(MARGIN, y, CONTENT_W, 22, 'F')
+  if (items.length > 0) {
+    doc.setDrawColor(226, 232, 240)
+    doc.setFillColor(248, 250, 252) // slate-50
+    doc.rect(MARGIN, y, CONTENT_W, 22, 'F')
 
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9)
-  doc.setTextColor(100, 116, 139)
-  doc.text('DESCRIPCIÓN', MARGIN + 8, y + 14)
-  doc.text('CANT.', MARGIN + CONTENT_W * 0.55, y + 14)
-  doc.text('PRECIO', MARGIN + CONTENT_W * 0.70, y + 14)
-  doc.text('SUBTOTAL', W - MARGIN - 8, y + 14, { align: 'right' })
-
-  y += 22
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(10)
-  doc.setTextColor(15, 23, 42)
-
-  for (const item of items) {
-    const subtotal = item.subtotal ?? item.quantity * item.unit_price
-    doc.text(item.description.slice(0, 45), MARGIN + 8, y + 14)
-    doc.text(String(item.quantity), MARGIN + CONTENT_W * 0.55, y + 14)
-    doc.text(formatAmt(item.unit_price, business.currency), MARGIN + CONTENT_W * 0.70, y + 14)
-    doc.text(formatAmt(subtotal, business.currency), W - MARGIN - 8, y + 14, { align: 'right' })
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9)
+    doc.setTextColor(100, 116, 139)
+    doc.text('DESCRIPCIÓN', MARGIN + 8, y + 14)
+    doc.text('CANT.', MARGIN + CONTENT_W * 0.55, y + 14)
+    doc.text('PRECIO', MARGIN + CONTENT_W * 0.70, y + 14)
+    doc.text('SUBTOTAL', W - MARGIN - 8, y + 14, { align: 'right' })
 
     y += 22
-    doc.setDrawColor(241, 245, 249)
-    doc.line(MARGIN, y, W - MARGIN, y)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.setTextColor(15, 23, 42)
+
+    for (const item of items) {
+      const subtotal = item.subtotal ?? item.quantity * item.unit_price
+      doc.text(item.description.slice(0, 45), MARGIN + 8, y + 14)
+      doc.text(String(item.quantity), MARGIN + CONTENT_W * 0.55, y + 14)
+      doc.text(formatAmt(item.unit_price, business.currency), MARGIN + CONTENT_W * 0.70, y + 14)
+      doc.text(formatAmt(subtotal, business.currency), W - MARGIN - 8, y + 14, { align: 'right' })
+
+      y += 22
+      doc.setDrawColor(241, 245, 249)
+      doc.line(MARGIN, y, W - MARGIN, y)
+    }
   }
 
   y += 16
@@ -210,9 +215,17 @@ export async function generateSaleReceipt(
     y += 18
   }
 
-  if (sale.discount && sale.discount > 0) {
-    summaryRow('Subtotal', formatAmt(sale.total_amount + sale.discount, business.currency))
-    summaryRow('Descuento', `-${formatAmt(sale.discount, business.currency)}`, false, [22, 163, 74])
+  const previousBalance = sale.previous_balance ?? 0
+  const discount = sale.discount ?? 0
+  if (discount > 0 || (previousBalance > 0 && items.length > 0)) {
+    const label = previousBalance > 0 ? 'Pedido nuevo' : 'Subtotal'
+    summaryRow(label, formatAmt(sale.total_amount + discount - previousBalance, business.currency))
+  }
+  if (discount > 0) {
+    summaryRow('Descuento', `-${formatAmt(discount, business.currency)}`, false, [22, 163, 74])
+  }
+  if (previousBalance > 0) {
+    summaryRow('Saldo anterior', formatAmt(previousBalance, business.currency))
   }
 
   summaryRow('Total', formatAmt(sale.total_amount, business.currency), true)
@@ -291,6 +304,8 @@ export async function generateAccountStatement(
   sales: StatementSale[],
   business: ReceiptBusiness,
   payments?: StatementPayment[],
+  /** Lo que debe de antes y todavía no está en ninguna venta. */
+  unassignedBalance = 0,
 ): Promise<void> {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'pt', format: 'a4' })
@@ -333,8 +348,12 @@ export async function generateAccountStatement(
 
   // ── Resumen ──────────────────────────────────
   const activeSales = sales.filter(s => s.status !== 'cancelled')
-  const totalDebt = activeSales.reduce((acc, s) => acc + (s.balance ?? (s.total_amount - s.paid_amount)), 0)
-  const totalBought = activeSales.reduce((acc, s) => acc + s.total_amount, 0)
+  const totalDebt = activeSales.reduce(
+    (acc, s) => acc + (s.balance ?? (s.total_amount - s.paid_amount)),
+    unassignedBalance,
+  )
+  const totalPrevious = activeSales.reduce((acc, s) => acc + (s.previous_balance ?? 0), unassignedBalance)
+  const totalBought = activeSales.reduce((acc, s) => acc + s.total_amount - (s.previous_balance ?? 0), 0)
   const totalPaid = activeSales.reduce((acc, s) => acc + s.paid_amount, 0)
 
   doc.setFont('helvetica', 'bold')
@@ -351,6 +370,14 @@ export async function generateAccountStatement(
   doc.text(formatAmt(totalPaid, business.currency), W / 3 + MARGIN / 2, y)
   doc.setTextColor(totalDebt > 0 ? 234 : 22, totalDebt > 0 ? 88 : 163, totalDebt > 0 ? 12 : 74)
   doc.text(formatAmt(totalDebt, business.currency), W * 0.66, y)
+
+  if (totalPrevious > 0) {
+    y += 16
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(100, 116, 139)
+    doc.text(`Además de lo comprado, tenía un saldo anterior de ${formatAmt(totalPrevious, business.currency)}.`, MARGIN, y)
+  }
 
   y += 28
   doc.setDrawColor(226, 232, 240)
@@ -425,6 +452,8 @@ export async function generateAccountStatement(
     else if (days <= 90) buckets[3].amount += bal
     else buckets[4].amount += bal
   }
+
+  if (unassignedBalance > 0) buckets.push({ label: 'Saldo anterior sin fecha', amount: unassignedBalance })
 
   const totalBuckets = buckets.reduce((s, b) => s + b.amount, 0)
 

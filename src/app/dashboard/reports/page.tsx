@@ -80,7 +80,7 @@ export default async function ReportsPage({
   ] = await Promise.all([
     supabase
       .from('sales')
-      .select('id, sale_number, sale_date, due_date, sale_type, total_amount, paid_amount, balance, status, client_id')
+      .select('id, sale_number, sale_date, due_date, sale_type, total_amount, new_sale_amount, paid_amount, balance, status, client_id')
       .eq('business_id', business.id)
       .gte('sale_date', start)
       .lte('sale_date', end)
@@ -110,7 +110,7 @@ export default async function ReportsPage({
   const activeSales = (periodSales ?? [])
     .filter((s) => s.status !== 'cancelled')
     .map((s) => ({ ...s, status: getEffectiveSaleStatus(s, today) }))
-  const totalSold = activeSales.reduce((acc, s) => acc + s.total_amount, 0)
+  const totalSold = activeSales.reduce((acc, s) => acc + (s.new_sale_amount ?? 0), 0)
   const totalCollected = activeSales.reduce((acc, s) => acc + s.paid_amount, 0)
   const totalPending = activeSales.reduce((acc, s) => acc + (s.balance ?? 0), 0)
   const periodSaleIds = new Set(activeSales.map((s) => s.id))
@@ -165,10 +165,10 @@ export default async function ReportsPage({
     const existing = clientTotals.get(sale.client_id)
     const name = clientMap.get(sale.client_id) ?? 'Desconocido'
     if (existing) {
-      existing.total += sale.total_amount
+      existing.total += sale.new_sale_amount ?? 0
       existing.count++
     } else {
-      clientTotals.set(sale.client_id, { name, total: sale.total_amount, count: 1 })
+      clientTotals.set(sale.client_id, { name, total: sale.new_sale_amount ?? 0, count: 1 })
     }
   }
   const topClients = [...clientTotals.entries()]
