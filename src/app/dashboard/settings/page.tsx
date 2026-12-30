@@ -5,6 +5,7 @@ import { currentYearMonth } from '@/lib/time'
 import { BusinessSettingsForm } from '@/components/forms/business-settings-form'
 import { GoalForm } from '@/components/forms/goal-form'
 import { ChangePasswordForm } from '@/components/forms/change-password-form'
+import { AccountDangerZone } from '@/components/settings/account-danger-zone'
 import { WhatsAppTemplatesSection } from '@/components/settings/whatsapp-templates-section'
 import { NotificationsSettingsCard } from '@/components/settings/notifications-settings-card'
 import { AuditLogSection } from '@/components/settings/audit-log-section'
@@ -135,6 +136,7 @@ export default async function SettingsPage() {
                 <p className="text-sm font-semibold text-[var(--text-primary)]">Cambiar contraseña</p>
                 <ChangePasswordForm />
               </div>
+              <AccountDangerZone />
               <LogoutButton />
             </div>
           </CardContent>
