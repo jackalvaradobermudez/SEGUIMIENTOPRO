@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { productSchema } from '@/lib/validations/product'
-import { checkProductLimit } from '@/lib/plan-limits'
+import { checkProductLimit, planLimitMessage } from '@/lib/plan-limits'
 import { ownPhotoPath, PHOTO_BUCKET } from '@/lib/product-photo'
 
 function toNullable(value: string) {
@@ -118,7 +118,7 @@ export async function createProductAction(formData: FormData, options?: { skipRe
     .single()
 
   if (error || !product) {
-    return { error: 'No se pudo crear el producto. Intenta de nuevo.' }
+    return { error: planLimitMessage(error) ?? 'No se pudo crear el producto. Intenta de nuevo.' }
   }
 
   revalidatePath('/dashboard/products')

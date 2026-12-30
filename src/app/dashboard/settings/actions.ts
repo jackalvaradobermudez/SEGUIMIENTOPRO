@@ -1,9 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { createClient as createStatelessClient } from '@supabase/supabase-js'
+import { authErrorMessage } from '@/lib/auth-errors'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { businessSchema } from '@/lib/validations/business'
+import { changePasswordSchema } from '@/lib/validations/change-password'
 import { goalSchema } from '@/lib/validations/goal'
 import { currentYearMonth } from '@/lib/time'
 import { z } from 'zod'
@@ -128,17 +131,37 @@ export async function saveEmailPreferencesAction(input: unknown) {
   return { success: true }
 }
 
-export async function changePasswordAction(newPassword: string) {
-  const supabase = await createClient()
-  const { error } = await supabase.auth.updateUser({ password: newPassword })
+/** Exige la contraseña actual: una sesión abierta en un equipo ajeno no basta para quedarse con la cuenta. */
+export async function changePasswordAction(input: unknown): Promise<{ error: string } | { success: true }> {
+  const parsed = changePasswordSchema.safeParse(input)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+  const { currentPassword, newPassword } = parsed.data
 
-  if (error) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user?.email) return { error: 'Tu sesión terminó. Ingresa de nuevo.' }
+
+  // Cliente aparte, para no tocar la sesión abierta.
+  const checker = createStatelessClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+  const { error: signInError } = await checker.auth.signInWithPassword({ email: user.email, password: currentPassword })
+  if (signInError) {
     return {
-      error: error.message.includes('different from the old')
-        ? 'La nueva contraseña debe ser diferente a la actual.'
-        : 'No se pudo cambiar la contraseña. Intenta de nuevo.',
+      error:
+        signInError.code === 'invalid_credentials'
+          ? 'La contraseña actual no es correcta.'
+          : authErrorMessage(signInError, 'No se pudo comprobar tu contraseña actual. Intenta de nuevo.'),
     }
   }
 
+  const { error } = await supabase.auth.updateUser({ password: newPassword, current_password: currentPassword })
+  if (error) {
+    await checker.auth.signOut({ scope: 'local' })
+    return { error: authErrorMessage(error, 'No se pudo cambiar la contraseña. Intenta de nuevo.') }
+  }
+
+  // Cierra también la sesión que abrió la comprobación.
+  await supabase.auth.signOut({ scope: 'others' })
   return { success: true }
 }

@@ -16,17 +16,19 @@ export async function deleteAccountAction() {
   }
 
   // 1. Eliminar el negocio (ON DELETE CASCADE elimina clientes, productos, ventas, etc.)
-  const { error: delBusiness } = await supabase
+  // Con el cliente admin: una sesión de usuario no puede borrar negocios (migración 037).
+  const admin = createAdminClient()
+  const { error: delBusiness } = await admin
     .from('businesses')
     .delete()
     .eq('id', business.id)
+    .eq('user_id', user.id)
 
   if (delBusiness) {
     return { error: 'No se pudo eliminar tu negocio. Intenta de nuevo.' }
   }
 
   // 2. Eliminar el usuario de Auth (service_role)
-  const admin = createAdminClient()
   const { error: delUser } = await admin.auth.admin.deleteUser(user.id)
 
   if (delUser) {
