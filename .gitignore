@@ -50,3 +50,9 @@ next-env.d.ts
 .thelook-images/
 thelook_report.csv
 TheLook Octubre 2026_SS.pdf
+
+# Datos de catálogo (temporales, no versionar)
+PRODUCTOS/
+.catalog-images/
+.catalog-mapping.csv
+.new-products.json
