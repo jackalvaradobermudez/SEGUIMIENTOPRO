@@ -73,11 +73,14 @@ export function daysFromToday(date: string | Date): number {
 }
 
 /** wa.me exige el indicativo del país; un celular colombiano suele guardarse sin él. */
-export function buildWhatsAppUrl(phone: string, message: string): string {
+export function whatsAppDigits(phone: string): string {
   const digits = phone.replace(/\D/g, '')
-  const cleanPhone = /^3\d{9}$/.test(digits) ? `57${digits}` : digits
-  const encodedMessage = encodeURIComponent(message)
-  return `https://wa.me/${cleanPhone}?text=${encodedMessage}`
+  return /^3\d{9}$/.test(digits) ? `57${digits}` : digits
+}
+
+/** Sin teléfono, WhatsApp pide elegir a quién enviarle el mensaje. */
+export function buildWhatsAppUrl(phone: string, message: string): string {
+  return `https://wa.me/${whatsAppDigits(phone)}?text=${encodeURIComponent(message)}`
 }
 
 export function calculateHealthScore(input: {

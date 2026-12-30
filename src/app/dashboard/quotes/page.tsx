@@ -14,7 +14,7 @@ export default async function QuotesPage() {
 
   const { data, error } = await supabase
     .from('v_quotes')
-    .select('id, quote_number, client_name, valid_until, status, total_amount')
+    .select('id, quote_number, client_name, valid_until, status, total_amount, request_id')
     .eq('business_id', business.id)
     .order('quote_number', { ascending: false })
 
@@ -25,6 +25,7 @@ export default async function QuotesPage() {
     validUntil: q.valid_until!,
     status: getQuoteStatus(q.status, q.valid_until, today),
     total: Number(q.total_amount),
+    isRequest: q.request_id != null,
   }))
 
   return <QuotesList quotes={quotes} failed={!!error} currency={business.currency} />

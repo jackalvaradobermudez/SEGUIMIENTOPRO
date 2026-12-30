@@ -30,6 +30,7 @@ export async function getQuote(id: string) {
     shipping: Number(row.shipping_cost),
     notes: row.notes,
     saleId: row.sale_id,
+    request: row.request_id ? { name: row.request_name ?? '', note: row.request_note } : null,
     total: Number(row.total_amount),
     cost: row.cost,
     items: items ?? [],
