@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { productSchema } from '@/lib/validations/product'
@@ -142,9 +143,19 @@ export async function updateProductAction(productId: string, formData: FormData)
   const photo = parsePhoto(formData, business.id)
   if ('error' in photo) return photo
 
+  // Un costo escrito a mano deja de ser estimado.
+  const { data: current } = await supabase
+    .from('products')
+    .select('cost_price')
+    .eq('id', productId)
+    .eq('business_id', business.id)
+    .maybeSingle()
+  const costChanged = Number(current?.cost_price ?? 0) !== Number(data.cost_price ?? 0)
+
   const { error } = await supabase
     .from('products')
     .update({
+      ...(costChanged && { cost_is_estimated: false }),
       name: data.name,
       description: toNullable(data.description ?? ''),
       category: toNullable(data.category ?? ''),
@@ -207,4 +218,65 @@ export async function deleteProductAction(productId: string) {
 
   revalidatePath('/dashboard/products')
   return { success: true }
+}
+
+/** Calcula el costo con el descuento, solo donde no hay un costo real. */
+export async function estimateCostsAction(percent: number): Promise<{ error: string } | { count: number }> {
+  const business = await getActiveBusiness()
+  if (!z.number().min(1).max(90).safeParse(percent).success) return { error: 'Escribe un descuento entre 1 y 90 %.' }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('estimate_product_costs', {
+    p_business_id: business.id,
+    p_discount_percent: percent,
+  })
+  if (error) return { error: 'No se pudieron calcular los costos. No cambió nada; intenta de nuevo.' }
+
+  revalidatePath('/dashboard', 'layout')
+  return { count: data }
+}
+
+const pointsSchema = z
+  .array(z.object({ id: z.string().uuid(), points: z.number().min(0).max(100000) }))
+  .min(1, 'Escribe los puntos de al menos un producto.')
+  .max(100, 'Guarda hasta 100 productos a la vez.')
+
+/** Completa los puntos de los productos que no los tienen. */
+export async function savePointsAction(input: unknown): Promise<{ error: string } | { success: true }> {
+  const business = await getActiveBusiness()
+  const parsed = pointsSchema.safeParse(input)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
+
+  const supabase = await createClient()
+  const results = await Promise.all(
+    parsed.data.map(({ id, points }) =>
+      supabase.from('products').update({ points }).eq('id', id).eq('business_id', business.id).is('points', null),
+    ),
+  )
+
+  revalidatePath('/dashboard', 'layout')
+  if (results.some((r) => r.error)) return { error: 'No se guardaron todos los puntos. Revisa los que siguen en la lista.' }
+  return { success: true }
+}
+
+/** Acepta los precios nuevos de la lista o deja los que tenía. */
+export async function resolveCatalogChangesAction(
+  productIds: string[],
+  accept: boolean,
+): Promise<{ error: string } | { count: number }> {
+  const business = await getActiveBusiness()
+  if (!z.array(z.string().uuid()).min(1).max(3000).safeParse(productIds).success) {
+    return { error: 'Elige al menos un producto.' }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('resolve_catalog_changes', {
+    p_business_id: business.id,
+    p_product_ids: productIds,
+    p_accept: accept,
+  })
+  if (error) return { error: 'No se pudieron guardar los precios. No cambió nada; intenta de nuevo.' }
+
+  revalidatePath('/dashboard', 'layout')
+  return { count: data }
 }

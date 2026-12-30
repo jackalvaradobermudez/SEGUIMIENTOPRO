@@ -39,6 +39,7 @@ export function CartBar() {
   const amount = sum((l) => l.quantity * l.item.price)
   const points = sum((l) => l.quantity * (l.item.points ?? 0))
   const withoutPoints = chosen.filter((l) => l.item.points == null).length
+  const discontinued = chosen.filter((l) => l.item.isCurrent === false).length
   const newOnes = chosen.filter((l) => !l.item.productId).map((l) => l.item.id)
   const { reached, next, missing } = discountProgress(tiers, orderedThisMonth + amount)
 
@@ -140,6 +141,12 @@ export function CartBar() {
             {points > 0 && withoutPoints > 0 && (
               <p className="text-xs text-[var(--text-secondary)]">
                 {withoutPoints === 1 ? '1 producto no tiene' : `${withoutPoints} productos no tienen`} puntos registrados.
+              </p>
+            )}
+            {discontinued > 0 && (
+              <p className="text-xs text-[var(--text-secondary)]">
+                {discontinued === 1 ? '1 producto está' : `${discontinued} productos están`} fuera de la lista actual: puedes venderlo si lo
+                tienes, pero quizá ya no puedas pedirlo.
               </p>
             )}
             {newOnes.length > 0 && (

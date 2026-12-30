@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Package, Search } from 'lucide-react'
+import Link from 'next/link'
+import { FileUp, Package, Search } from 'lucide-react'
 import { useCatalog } from '@/components/catalog/catalog-provider'
 import { FiltersPanel } from '@/components/catalog/filters-panel'
 import { LineCard } from '@/components/catalog/line-card'
@@ -19,7 +20,7 @@ const chip = (active: boolean) =>
     active ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
   }`
 
-export default function CatalogClient() {
+export default function CatalogClient({ canUpdateList }: { canUpdateList: boolean }) {
   const { items, filters, setFilters, visible, showMore } = useCatalog()
 
   const categories = useMemo(
@@ -37,6 +38,12 @@ export default function CatalogClient() {
           <h1 className="page-title">Catálogo</h1>
           <p className="page-subtitle">Elige productos y cantidades para pedir, vender o cotizar</p>
         </div>
+        {canUpdateList && (
+          <Link href="/dashboard/settings/catalog" id="update-price-list" className="quick-link">
+            <FileUp size={16} />
+            Actualizar lista
+          </Link>
+        )}
       </div>
 
       <div className="mb-6 flex flex-col gap-3">

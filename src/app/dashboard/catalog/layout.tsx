@@ -21,7 +21,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
       .order('name', { ascending: true }),
     supabase
       .from('products')
-      .select('id, catalog_product_id, name, sku, category, default_price, cost_price, points, image_url, track_stock, stock, is_active, lot, expiry_date')
+      .select('id, catalog_product_id, name, sku, category, default_price, cost_price, cost_is_estimated, points, image_url, track_stock, stock, is_active, lot, expiry_date')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
