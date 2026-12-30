@@ -2,10 +2,12 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { searchProducts } from '@/lib/product-search'
+import { formatCurrency } from '@/lib/utils'
 
 export type GlobalSearchResult = {
   id: string
-  type: 'client' | 'sale'
+  type: 'client' | 'sale' | 'product'
   title: string
   subtitle: string
   href: string
@@ -23,7 +25,7 @@ export async function searchGlobalAction(query: string): Promise<{ results: Glob
   const pattern = `%${safe}%`
   const numeric = Number(safe)
 
-  const [{ data: clients }, { data: salesByNumber }] = await Promise.all([
+  const [{ data: clients }, { data: salesByNumber }, { data: products }] = await Promise.all([
     supabase
       .from('clients')
       .select('id, name, phone, email')
@@ -41,6 +43,13 @@ export async function searchGlobalAction(query: string): Promise<{ results: Glob
           .eq('sale_number', numeric)
           .limit(6)
       : Promise.resolve({ data: null, error: null }),
+    // Se filtran aquí porque la base de datos no ignora tildes ni entiende sinónimos.
+    supabase
+      .from('products')
+      .select('id, name, sku, category, default_price')
+      .eq('business_id', business.id)
+      .is('deleted_at', null)
+      .order('name', { ascending: true }),
   ])
 
   const results: GlobalSearchResult[] = (clients ?? []).map((c) => ({
@@ -68,6 +77,16 @@ export async function searchGlobalAction(query: string): Promise<{ results: Glob
         href: `/dashboard/sales/${s.id}`,
       })
     }
+  }
+
+  for (const product of searchProducts(products ?? [], safe).slice(0, 6)) {
+    results.push({
+      id: product.id,
+      type: 'product',
+      title: product.name,
+      subtitle: formatCurrency(product.default_price, business.currency),
+      href: `/dashboard/products/${product.id}/edit`,
+    })
   }
 
   return { results }

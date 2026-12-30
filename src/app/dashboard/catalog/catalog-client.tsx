@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { formatPoints } from '@/lib/points'
 import { addCatalogProductsAction } from './actions'
 import { formatCurrency } from '@/lib/utils'
+import { ProductPhoto } from '@/components/products/product-photo'
+import { searchProducts } from '@/lib/product-search'
 import type { CatalogProductRow } from './page'
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -15,6 +17,9 @@ const CATEGORY_COLORS: Record<string, string> = {
   Fragancias: 'bg-violet-100 text-violet-600',
   'Cuidado del Cuerpo': 'bg-sky-100 text-sky-600',
 }
+
+// El mismo límite de addCatalogProductsAction.
+const MAX_SELECTED = 100
 
 export default function CatalogClient({
   catalog,
@@ -39,15 +44,14 @@ export default function CatalogClient({
   }, [catalog])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return catalog.filter((p) => {
-      if (category && p.category !== category) return false
-      if (q && !`${p.name} ${p.sku ?? ''}`.toLowerCase().includes(q)) return false
-      return true
-    })
+    return searchProducts(category ? catalog.filter((p) => p.category === category) : catalog, query)
   }, [catalog, query, category])
 
   function toggle(id: string) {
+    if (!selected.has(id) && selected.size >= MAX_SELECTED) {
+      toast.error(`Puedes agregar hasta ${MAX_SELECTED} productos a la vez. Agrega estos y sigue eligiendo.`)
+      return
+    }
     setSelected((prev) => {
       const next = new Set(prev)
       if (!next.delete(id)) next.add(id)
@@ -84,7 +88,10 @@ export default function CatalogClient({
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setVisible(60)
+            }}
             placeholder="Buscar producto o SKU…"
             className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)] sm:w-80"
           />
@@ -127,15 +134,8 @@ export default function CatalogClient({
                 isSelected ? 'border-[var(--brand-500)] ring-2 ring-[var(--brand-500)]' : 'border-slate-100'
               }`}
             >
-              <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
-                {p.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <Package size={40} className="text-slate-300" />
-                  </div>
-                )}
+              <div className="relative aspect-square w-full overflow-hidden bg-white">
+                <ProductPhoto src={p.image_url} className="h-full w-full" iconSize={40} />
                 {p.category && (
                   <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${color}`}>
                     {p.category}
@@ -143,7 +143,7 @@ export default function CatalogClient({
                 )}
               </div>
               <div className="flex flex-1 flex-col gap-1 p-3">
-                <p className="line-clamp-2 text-sm font-semibold leading-tight text-[var(--text-primary)]" title={p.name}>
+                <p className="line-clamp-3 text-sm font-semibold leading-tight text-[var(--text-primary)]" title={p.name}>
                   {p.name}
                 </p>
                 {p.sku && <p className="text-xs text-[var(--text-secondary)]">SKU {p.sku}</p>}

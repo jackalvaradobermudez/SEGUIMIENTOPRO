@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { withPhoto } from '@/lib/product-photo'
 import type { Database } from '@/types/database'
 
 /** Clientes (con las condiciones de su grupo) y productos para los formularios de venta y cotización. */
@@ -17,7 +18,7 @@ export async function getSaleFormOptions(supabase: SupabaseClient<Database>, bus
       .is('deleted_at', null),
     supabase
       .from('products')
-      .select('id, name, default_price')
+      .select('id, name, sku, category, default_price, image_url, catalog_products(image_url)')
       .eq('business_id', businessId)
       .eq('is_active', true)
       .is('deleted_at', null)
@@ -38,6 +39,6 @@ export async function getSaleFormOptions(supabase: SupabaseClient<Database>, bus
         shipping_cost: Number(group?.shipping_cost) || 0,
       }
     }),
-    products: products ?? [],
+    products: (products ?? []).map(withPhoto),
   }
 }

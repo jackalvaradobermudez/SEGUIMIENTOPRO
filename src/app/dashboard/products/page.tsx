@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ProductsTable } from '@/components/tables/products-table'
 import { LowStockAlert } from '@/components/dashboard/low-stock-alert'
+import { withPhoto } from '@/lib/product-photo'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default async function ProductsPage() {
   const [{ data: products }, { data: lowStock }] = await Promise.all([
     supabase
       .from('products')
-      .select('id, name, category, default_price, cost_price, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url, catalog_products(image_url)')
+      .select('id, name, sku, category, default_price, cost_price, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url, catalog_products(image_url)')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
@@ -28,10 +29,8 @@ export default async function ProductsPage() {
   ])
 
   // stock y stock_minimum son nullable en DB; ProductRow los espera como number
-  const productRows = (products ?? []).map(({ catalog_products, ...p }) => ({
+  const productRows = (products ?? []).map(withPhoto).map((p) => ({
     ...p,
-    // Sin foto propia, el producto muestra la de su ficha del catálogo
-    image_url: p.image_url ?? catalog_products?.image_url ?? null,
     stock: p.stock ?? 0,
     stock_minimum: p.stock_minimum ?? 0,
   }))
@@ -60,7 +59,7 @@ export default async function ProductsPage() {
 
       <LowStockAlert count={lowStockItems.length} products={lowStockItems} />
 
-      <ProductsTable products={productRows} currency={business.currency} />
+      <ProductsTable products={productRows} businessId={business.id} currency={business.currency} />
     </div>
   )
 }

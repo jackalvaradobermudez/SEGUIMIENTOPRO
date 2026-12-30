@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Loader2, Search, ShoppingCart, User } from 'lucide-react'
+import { Loader2, Package, Search, ShoppingCart, User } from 'lucide-react'
 import { searchGlobalAction, type GlobalSearchResult } from '@/app/dashboard/search/actions'
 
 export default function GlobalSearch() {
@@ -68,7 +68,7 @@ export default function GlobalSearch() {
             setOpen(true)
           }}
           onFocus={() => setOpen(true)}
-          placeholder="Buscar clientes, ventas..."
+          placeholder="Buscar clientes, ventas, productos..."
           className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 outline-none"
         />
         <div className="flex items-center gap-1 rounded-md border border-white/10 bg-black/20 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
@@ -106,7 +106,7 @@ export default function GlobalSearch() {
                   className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-slate-50"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                    {r.type === 'client' ? <User size={15} /> : <ShoppingCart size={15} />}
+                    {r.type === 'client' ? <User size={15} /> : r.type === 'product' ? <Package size={15} /> : <ShoppingCart size={15} />}
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-slate-800">{r.title}</span>
