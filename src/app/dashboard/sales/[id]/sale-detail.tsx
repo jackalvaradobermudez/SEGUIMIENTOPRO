@@ -51,6 +51,7 @@ export function SaleDetail({
   quote,
   collectionActions,
   currency,
+  today,
   businessName,
   whatsAppMessage,
 }: {
@@ -64,6 +65,7 @@ export function SaleDetail({
   quote: { id: string; quote_number: number } | null
   collectionActions: CollectionActionRow[]
   currency: string
+  today: string
   businessName: string
   whatsAppMessage: string
 }) {
@@ -300,6 +302,7 @@ export function SaleDetail({
           <CollectionActionForm
             saleId={sale.id}
             clientId={sale.client_id}
+            today={today}
             onSuccess={handleCreateActionSuccess}
           />
         </DialogContent>
@@ -315,6 +318,7 @@ export function SaleDetail({
             saleId={sale.id}
             pendingBalance={pendingBalance}
             currency={currency}
+            today={today}
             onSuccess={() => setPaymentOpen(false)}
           />
         </DialogContent>

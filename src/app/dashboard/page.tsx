@@ -409,6 +409,7 @@ export default async function DashboardPage() {
             dueToday: dueTodayFocus,
           }}
           currency={business.currency}
+          today={todayISO}
         />
 
         <div className="flex flex-col gap-8">

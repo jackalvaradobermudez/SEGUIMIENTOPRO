@@ -4,6 +4,7 @@ import { getSaleFormOptions } from '@/lib/supabase/sale-form-options'
 import { CartNotice } from '@/components/catalog/cart-notice'
 import { matchCartLines, parseCartLines } from '@/lib/catalog-cart'
 import { SaleForm } from '@/components/forms/sale-form'
+import { todayISO } from '@/lib/time'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
           clients={clients}
           products={products}
           currency={business.currency}
+          today={todayISO(business.timezone)}
           cartBusinessId={found.length > 0 ? business.id : undefined}
           initialItems={found.map(({ product, quantity }) => ({
             product_id: product.id,

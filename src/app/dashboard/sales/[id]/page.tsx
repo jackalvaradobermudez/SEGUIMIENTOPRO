@@ -88,6 +88,7 @@ export default async function SaleDetailPage({
       quote={quote}
       collectionActions={collectionActions ?? []}
       currency={business.currency}
+      today={today}
       businessName={business.name}
       whatsAppMessage={whatsAppMessage}
     />

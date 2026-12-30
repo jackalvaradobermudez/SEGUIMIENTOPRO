@@ -4,6 +4,23 @@ export const WOMPI_PUBLIC_KEY = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY
 
 export const PRO_PLAN_PRICE_COP = 29_900
 
+const DAY_MS = 86_400_000
+
+/** Nuevo vencimiento al pagar: renovar antes de tiempo no pierde los días que quedan. */
+export function planExpiry(
+  current: { plan: string; plan_expires_at: string | null },
+  days: number,
+  now = new Date(),
+): string {
+  const active = current.plan === 'pro' && current.plan_expires_at ? Date.parse(current.plan_expires_at) : 0
+  return new Date(Math.max(now.getTime(), active) + days * DAY_MS).toISOString()
+}
+
+/** La renovación se ofrece en los últimos 30 días del plan. */
+export function canRenewPlan(expiresAt: string | null, now = new Date()): boolean {
+  return expiresAt != null && Date.parse(expiresAt) - now.getTime() <= 30 * DAY_MS
+}
+
 /** SHA256(reference + amountInCents + currency + integritySecret) — firma para abrir el widget de checkout. */
 export function buildIntegritySignature(params: {
   reference: string
@@ -24,7 +41,9 @@ export function buildIntegritySignature(params: {
  */
 export function verifyEventChecksum(payload: {
   data: Record<string, unknown>
-  signature: { properties: string[]; checksum: string; timestamp: number }
+  signature: { properties: string[]; checksum: string }
+  /** Va en el primer nivel del evento, no dentro de `signature`. */
+  timestamp: number
 }): boolean {
   const secret = process.env.WOMPI_EVENTS_SECRET
   if (!secret) {
@@ -39,7 +58,7 @@ export function verifyEventChecksum(payload: {
     return String(value ?? '')
   })
 
-  const raw = `${values.join('')}${payload.signature.timestamp}${secret}`
+  const raw = `${values.join('')}${payload.timestamp}${secret}`
   const computed = crypto.createHash('sha256').update(raw).digest('hex')
 
   // Comparación en tiempo constante para evitar timing attacks.

@@ -25,7 +25,7 @@ declare global {
   }
 }
 
-export function UpgradeToProButton() {
+export function UpgradeToProButton({ label = 'Actualizar a PRO' }: { label?: string }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
@@ -75,7 +75,7 @@ export function UpgradeToProButton() {
     <>
       <Script src="https://checkout.wompi.co/widget.js" strategy="lazyOnload" />
       <Button onClick={handleUpgrade} disabled={loading} className="cursor-pointer">
-        {loading ? 'Abriendo pago...' : 'Actualizar a PRO'}
+        {loading ? 'Abriendo pago...' : label}
       </Button>
     </>
   )

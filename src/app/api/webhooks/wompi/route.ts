@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { verifyEventChecksum, PRO_PLAN_PRICE_COP } from '@/lib/wompi/config'
+import { planExpiry, verifyEventChecksum, PRO_PLAN_PRICE_COP } from '@/lib/wompi/config'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 interface WompiEventPayload {
@@ -13,7 +13,8 @@ interface WompiEventPayload {
       currency: string
     }
   }
-  signature: { properties: string[]; checksum: string; timestamp: number }
+  signature: { properties: string[]; checksum: string }
+  timestamp: number
 }
 
 const STATUS_MAP: Record<WompiEventPayload['data']['transaction']['status'], string> = {
@@ -24,8 +25,16 @@ const STATUS_MAP: Record<WompiEventPayload['data']['transaction']['status'], str
   ERROR: 'error',
 }
 
-// Rechazamos eventos cuya firma sea más vieja que esta ventana (anti-replay).
-const FRESHNESS_WINDOW_MS = 5 * 60 * 1000
+// Wompi reintenta hasta 24 horas después con el mismo timestamp. Repetir un evento
+// ya aplicado no hace nada, así que la ventana solo descarta los muy viejos.
+const FRESHNESS_WINDOW_MS = 48 * 60 * 60 * 1000
+const PLAN_DAYS = 30
+
+/** Cualquier respuesta distinta de 200 hace que Wompi reintente. */
+const retryLater = (message?: string) => {
+  console.error('[wompi]', message ?? 'error desconocido')
+  return NextResponse.json({ error: 'No se pudo procesar el evento' }, { status: 500 })
+}
 
 export async function POST(request: Request) {
   const payload = (await request.json()) as WompiEventPayload
@@ -46,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   // Anti-replay: el timestamp de la firma debe ser reciente.
-  const eventAgeMs = Math.abs(Date.now() - payload.signature.timestamp * 1000)
+  const eventAgeMs = Math.abs(Date.now() - payload.timestamp * 1000)
   if (eventAgeMs > FRESHNESS_WINDOW_MS) {
     return NextResponse.json({ error: 'Evento expirado' }, { status: 401 })
   }
@@ -63,40 +72,59 @@ export async function POST(request: Request) {
   const status = STATUS_MAP[transaction.status] ?? 'pending'
   const supabase = createAdminClient()
 
-  // Leemos el estado ANTES de actualizar para detectar reintentos de Wompi:
-  // si ya estaba 'approved', no volvemos a extender el plan otros 30 días.
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from('payment_transactions')
     .select('status, business_id')
     .eq('reference', transaction.reference)
-    .single()
+    .maybeSingle()
 
-  if (!existing) {
+  if (readError) return retryLater(readError.message)
+  // Referencia ajena, o reintento de un pago ya aplicado.
+  if (!existing || existing.status === 'approved') {
     return NextResponse.json({ received: true })
   }
 
-  const alreadyApproved = existing.status === 'approved'
-
-  // No degradar una transacción ya aprobada (protege ante replays o
-  // eventos fuera de orden que llegan después del APPROVED).
-  if (alreadyApproved && status !== 'approved') {
-    return NextResponse.json({ received: true })
-  }
-
-  await supabase
+  // El filtro por estado evita que dos eventos simultáneos sumen el plan dos veces.
+  const { data: claimed, error: updateError } = await supabase
     .from('payment_transactions')
     .update({ status, wompi_transaction_id: transaction.id, updated_at: new Date().toISOString() })
     .eq('reference', transaction.reference)
+    .neq('status', 'approved')
+    .select('id')
 
-  if (!alreadyApproved && status === 'approved') {
-    const expiresAt = new Date()
-    expiresAt.setDate(expiresAt.getDate() + 30)
+  if (updateError) return retryLater(updateError.message)
+  if (claimed.length === 0 || status !== 'approved') {
+    return NextResponse.json({ received: true })
+  }
 
+  const planError = await activatePlan(supabase, existing.business_id)
+  if (planError) {
+    // Se libera el pago para que el reintento de Wompi vuelva a activar el plan.
     await supabase
-      .from('businesses')
-      .update({ plan: 'pro', plan_expires_at: expiresAt.toISOString() })
-      .eq('id', existing.business_id)
+      .from('payment_transactions')
+      .update({ status: existing.status })
+      .eq('reference', transaction.reference)
+    return retryLater(planError)
   }
 
   return NextResponse.json({ received: true })
+}
+
+/** Suma los días pagados; si el plan sigue activo, desde su vencimiento. Devuelve el error, o null. */
+async function activatePlan(supabase: ReturnType<typeof createAdminClient>, businessId: string): Promise<string | null> {
+  const { data: business, error } = await supabase
+    .from('businesses')
+    .select('plan, plan_expires_at')
+    .eq('id', businessId)
+    .single()
+  if (error) return error.message
+
+  // PRO sin vencimiento: un pago no debe ponerle fecha.
+  if (business.plan === 'pro' && !business.plan_expires_at) return null
+
+  const { error: planError } = await supabase
+    .from('businesses')
+    .update({ plan: 'pro', plan_expires_at: planExpiry(business, PLAN_DAYS) })
+    .eq('id', businessId)
+  return planError?.message ?? null
 }
