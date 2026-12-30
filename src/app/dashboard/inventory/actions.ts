@@ -52,7 +52,7 @@ export async function registerInventoryMovementAction(input: unknown) {
     return { error: 'No se pudo registrar el movimiento. Intenta de nuevo.' }
   }
 
-  revalidatePath('/dashboard/inventory')
+  revalidatePath('/dashboard/inventory', 'layout')
   revalidatePath('/dashboard/products')
   return { success: true }
 }
@@ -143,7 +143,28 @@ export async function reconcileStockAction(productId: string, counted: unknown) 
     return { error: 'No se pudo ajustar el inventario. Intenta de nuevo.' }
   }
 
-  revalidatePath('/dashboard/inventory')
+  revalidatePath('/dashboard/inventory', 'layout')
   revalidatePath('/dashboard/products')
   return { success: true, adjusted: diff, type }
+}
+
+/** Desde cuántas unidades avisar que toca reponer. Con 0 no avisa. */
+export async function setStockMinimumAction(productId: string, minimum: unknown) {
+  const parsed = z.object({ productId: z.uuid(), minimum: z.coerce.number().int().min(0).max(9999) }).safeParse({ productId, minimum })
+  if (!parsed.success) return { error: 'Escribe un número entero, desde 0.' }
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('products')
+    .update({ stock_minimum: parsed.data.minimum })
+    .eq('id', parsed.data.productId)
+    .eq('business_id', business.id)
+    .is('deleted_at', null)
+    .select('id')
+  if (error || data.length === 0) return { error: 'No se pudo guardar el mínimo. Intenta de nuevo.' }
+
+  revalidatePath('/dashboard/inventory', 'layout')
+  revalidatePath('/dashboard/products')
+  return { success: true }
 }

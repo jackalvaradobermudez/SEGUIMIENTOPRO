@@ -1,107 +1,79 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { ArrowDownCircle, ArrowUpCircle, Package, ClipboardList, Scale, ScanBarcode } from 'lucide-react'
-import { registerInventoryMovementAction, reconcileStockAction } from './actions'
-import { formatDate } from '@/lib/utils'
-import type { InventoryProduct, MovementRow } from './page'
+import { useSearchParams } from 'next/navigation'
+import { ClipboardCheck, Package, ScanBarcode, Search, X } from 'lucide-react'
+import { FindByCodeDialog } from '@/components/inventory/find-by-code-dialog'
+import { InventoryRow } from '@/components/inventory/inventory-row'
+import { StockHistory } from '@/components/inventory/stock-history'
+import { FilterChips } from '@/components/products/filter-chips'
+import type { BarcodeLink } from '@/lib/barcodes'
+import {
+  NO_INVENTORY_FILTERS,
+  SORT_LABELS,
+  STATE_LABELS,
+  expiresSoon,
+  filterInventory,
+  formatUnits,
+  summarize,
+  type InventoryFilters,
+  type InventoryItem,
+  type InventorySort,
+  type InventoryState,
+} from '@/lib/inventory'
+import type { StockEvent } from '@/lib/supabase/get-inventory'
+import { formatCurrency } from '@/lib/utils'
 
-const REASONS: Record<string, string> = {
-  compra: 'Compra',
-  venta: 'Venta',
-  pedido: 'Pedido',
-  muestra: 'Muestra',
-  regalo: 'Regalo',
-  uso_personal: 'Uso personal',
-  perdida: 'Pérdida',
-  ajuste: 'Ajuste',
+const PAGE = 30
+const SELECT = 'h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white !px-3 !py-0 text-sm'
+/** Los filtros van en la dirección: al volver de un producto la lista sigue igual. */
+const PARAMS = { query: 'buscar', state: 'estado', category: 'categoria', sort: 'orden' } as const
+
+function readFilters(params: { get: (name: string) => string | null }): InventoryFilters {
+  const state = params.get(PARAMS.state) ?? ''
+  const sort = params.get(PARAMS.sort) ?? ''
+  return {
+    query: params.get(PARAMS.query) ?? '',
+    category: params.get(PARAMS.category) ?? '',
+    state: state in STATE_LABELS ? (state as InventoryState) : '',
+    sort: sort in SORT_LABELS ? (sort as InventorySort) : '',
+  }
 }
 
 export default function InventoryClient({
-  products,
-  movements,
+  items,
+  history,
+  barcodes,
+  currency,
+  today,
 }: {
-  products: InventoryProduct[]
-  movements: MovementRow[]
+  items: (InventoryItem & { catalogId: string | null })[]
+  history: StockEvent[]
+  barcodes: BarcodeLink[]
+  currency: string
+  today: string
 }) {
-  const router = useRouter()
-  const [productId, setProductId] = useState('')
-  const [type, setType] = useState<'entrada' | 'salida'>('entrada')
-  const [reason, setReason] = useState('compra')
-  const [quantity, setQuantity] = useState('')
-  const [notes, setNotes] = useState('')
-  const [saving, setSaving] = useState(false)
+  const searchParams = useSearchParams()
+  const [filters, setAllFilters] = useState(() => readFilters(searchParams))
+  const [visible, setVisible] = useState(PAGE)
+  const [scanning, setScanning] = useState(false)
 
-  const [countProductId, setCountProductId] = useState('')
-  const [counted, setCounted] = useState('')
-  const [countSaving, setCountSaving] = useState(false)
+  const summary = useMemo(() => summarize(items), [items])
+  const found = useMemo(() => filterInventory(items, filters, today), [items, filters, today])
+  const categories = useMemo(() => [...new Set(items.map((i) => i.category).filter((c): c is string => !!c))].sort(), [items])
+  const names = useMemo(() => new Map(items.map((i) => [i.id, i.name])), [items])
+  const states = (Object.keys(STATE_LABELS) as InventoryState[]).filter(
+    (state) => state !== 'vence' || filters.state === 'vence' || items.some((i) => expiresSoon(i, today)),
+  )
 
-  const countProduct = products.find((p) => p.id === countProductId)
-  const countDiff = countProduct && counted !== '' ? Number(counted) - (countProduct.stock ?? 0) : null
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!productId) {
-      toast.error('Elige un producto.')
-      return
-    }
-    if (!quantity || Number(quantity) <= 0) {
-      toast.error('La cantidad debe ser mayor a 0.')
-      return
-    }
-    setSaving(true)
-    const result = await registerInventoryMovementAction({
-      productId,
-      type,
-      reason,
-      quantity,
-      notes,
-    })
-    if (result?.error) {
-      toast.error(result.error)
-      setSaving(false)
-      return
-    }
-    toast.success('Movimiento registrado')
-    setQuantity('')
-    setNotes('')
-    setSaving(false)
-    router.refresh()
-  }
-
-  async function handleCount(e: React.FormEvent) {
-    e.preventDefault()
-    if (!countProductId) {
-      toast.error('Elige un producto.')
-      return
-    }
-    if (counted === '') {
-      toast.error('Ingresa la cantidad contada.')
-      return
-    }
-    setCountSaving(true)
-    const result = await reconcileStockAction(countProductId, counted)
-    if (!result) {
-      setCountSaving(false)
-      return
-    }
-    if ('error' in result) {
-      toast.error(result.error)
-      setCountSaving(false)
-      return
-    }
-    if ('info' in result) {
-      toast.info(result.info)
-      setCountSaving(false)
-      return
-    }
-    toast.success(`Inventario ajustado: ${result.adjusted > 0 ? '+' : ''}${result.adjusted}`)
-    setCounted('')
-    setCountSaving(false)
-    router.refresh()
+  function setFilters(change: Partial<InventoryFilters>) {
+    const next = { ...filters, ...change }
+    setAllFilters(next)
+    setVisible(PAGE)
+    const params = new URLSearchParams()
+    for (const key of Object.keys(PARAMS) as (keyof typeof PARAMS)[]) if (next[key]) params.set(PARAMS[key], next[key])
+    window.history.replaceState(null, '', params.size > 0 ? `?${params}` : window.location.pathname)
   }
 
   return (
@@ -109,219 +81,152 @@ export default function InventoryClient({
       <div className="page-header">
         <div>
           <h1 className="page-title">Inventario</h1>
-          <p className="page-subtitle">Registra entradas y salidas con su motivo</p>
+          <p className="page-subtitle">Busca un producto para ver cuánto tienes, cómo se mueve y qué te falta</p>
         </div>
         <Link href="/dashboard/inventory/count" className="quick-link" id="camera-count">
-          <ScanBarcode size={16} />
+          <ClipboardCheck size={16} />
           Contar con la cámara
         </Link>
       </div>
 
-      {/* Formulario */}
-      <form onSubmit={handleSubmit} className="sp-card mb-8">
-        <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-          <ClipboardList size={18} className="text-slate-400" />
-          <h3 className="text-base font-bold text-[var(--text-primary)]">Registrar movimiento</h3>
-        </div>
-        <div className="sp-card-content !pt-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold text-slate-700">Producto</span>
-              <select
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
-              >
-                <option value="">Elige un producto…</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} (stock {p.stock})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold text-slate-700">Tipo</span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setType('entrada')}
-                  className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors ${
-                    type === 'entrada' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600'
-                  }`}
-                >
-                  <ArrowDownCircle size={16} /> Entrada
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setType('salida')}
-                  className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors ${
-                    type === 'salida' ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-slate-200 bg-white text-slate-600'
-                  }`}
-                >
-                  <ArrowUpCircle size={16} /> Salida
-                </button>
-              </div>
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold text-slate-700">Motivo</span>
-              <select
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
-              >
-                {Object.entries(REASONS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold text-slate-700">Cantidad</span>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                placeholder="0"
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
-              />
-            </label>
-          </div>
-
-          <label className="mt-4 flex flex-col gap-1.5 text-sm">
-            <span className="font-semibold text-slate-700">Nota (opcional)</span>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ej: pedido de diciembre"
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="quick-link mt-4 cursor-pointer disabled:opacity-60"
-          >
-            {saving ? 'Guardando…' : 'Registrar movimiento'}
-          </button>
-        </div>
-      </form>
-
-      {/* Conteo físico */}
-      <form onSubmit={handleCount} className="sp-card mb-8">
-        <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-          <Scale size={18} className="text-slate-400" />
-          <h3 className="text-base font-bold text-[var(--text-primary)]">Conteo físico</h3>
-        </div>
-        <div className="sp-card-content !pt-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold text-slate-700">Producto</span>
-              <select
-                value={countProductId}
-                onChange={(e) => setCountProductId(e.target.value)}
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
-              >
-                <option value="">Elige un producto…</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} (stock {p.stock})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-semibold text-slate-700">Cantidad contada</span>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                value={counted}
-                onChange={(e) => setCounted(e.target.value)}
-                placeholder="0"
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
-              />
-            </label>
-          </div>
-
-          {countDiff !== null && (
-            <p
-              className={`mt-3 text-sm font-semibold ${
-                Math.abs(countDiff) < 0.0001
-                  ? 'text-emerald-600'
-                  : countDiff > 0
-                    ? 'text-orange-600'
-                    : 'text-red-600'
-              }`}
+      <div className="mb-5 flex gap-2">
+        <div className="relative min-w-0 flex-1 sm:max-w-xl">
+          <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
+          <input
+            id="inventory-search"
+            type="text"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={filters.query}
+            onChange={(e) => setFilters({ query: e.target.value })}
+            placeholder="Buscar producto, tono o SKU…"
+            aria-label="Buscar en el inventario"
+            className="h-12 w-full rounded-xl border border-slate-200 bg-white !pr-12 !pl-11 text-base outline-none focus:border-[var(--brand-500)]"
+          />
+          {filters.query && (
+            <button
+              type="button"
+              onClick={() => setFilters({ query: '' })}
+              aria-label="Borrar la búsqueda"
+              className="absolute top-1/2 right-1.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
             >
-              {Math.abs(countDiff) < 0.0001
-                ? 'El conteo coincide con el stock registrado.'
-                : `Diferencia: ${countDiff > 0 ? '+' : ''}${countDiff} (${countDiff > 0 ? 'sobra' : 'falta'})`}
-            </p>
+              <X size={16} />
+            </button>
           )}
+        </div>
+        <button
+          type="button"
+          id="scan-inventory"
+          onClick={() => setScanning(true)}
+          aria-label="Buscar con el código de barras"
+          className="inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+        >
+          <ScanBarcode size={18} />
+          <span className="hidden sm:inline">Escanear</span>
+        </button>
+      </div>
 
-          <button
-            type="submit"
-            disabled={countSaving || countDiff === null || Math.abs(countDiff) < 0.0001}
-            className="quick-link mt-4 cursor-pointer disabled:opacity-60"
-          >
-            {countSaving ? 'Ajustando…' : 'Ajustar inventario'}
+      {!filters.query.trim() && (
+        <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" id="inventory-summary">
+          <Tile label="Unidades" value={formatUnits(summary.units)} detail={`De ${summary.stocked} ${summary.stocked === 1 ? 'producto' : 'productos'}`} />
+          <Tile
+            label="Valor a precio de venta"
+            value={formatCurrency(summary.saleValue, currency)}
+            detail={
+              summary.withoutCost === 0
+                ? `Te costó ${formatCurrency(summary.costValue, currency)}`
+                : `Falta el costo de ${summary.withoutCost} ${summary.withoutCost === 1 ? 'producto' : 'productos'}`
+            }
+          />
+          <Tile label="Por reponer" value={String(summary.restock)} detail="Llegaron al mínimo o alcanzan para menos de 30 días" />
+          <Tile label="Agotados" value={String(summary.empty)} detail={`De ${items.length} productos en total`} />
+        </dl>
+      )}
+
+      <div className="mb-4 flex flex-col gap-3">
+        <FilterChips
+          label="Estado"
+          options={states.map((value) => ({ value, label: STATE_LABELS[value] }))}
+          value={filters.state}
+          onChange={(state) => setFilters({ state })}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-secondary)]">
+          <p aria-live="polite" id="inventory-found">
+            {found.length === 1 ? '1 producto' : `${found.length} productos`}
+          </p>
+          <div className="flex w-full gap-2 sm:w-auto">
+            {categories.length > 1 && (
+              <select
+                aria-label="Categoría"
+                value={filters.category}
+                onChange={(e) => setFilters({ category: e.target.value })}
+                className={SELECT}
+              >
+                <option value="">Todas las categorías</option>
+                {categories.map((category) => (
+                  <option key={category}>{category}</option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label="Ordenar por"
+              value={filters.sort}
+              onChange={(e) => setFilters({ sort: e.target.value as InventorySort })}
+              className={SELECT}
+            >
+              {Object.entries(SORT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {found.length === 0 ? (
+        <div className="empty-placeholder">
+          <Package size={32} color="var(--text-subtle)" />
+          <p>{items.length === 0 ? 'Aún no tienes productos con control de existencias.' : 'Ningún producto coincide con la búsqueda y los filtros.'}</p>
+          {items.length > 0 && (
+            <button type="button" className="placeholder-cta cursor-pointer" onClick={() => setFilters(NO_INVENTORY_FILTERS)}>
+              Quitar la búsqueda y los filtros
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)] bg-white" id="inventory-list">
+          {found.slice(0, visible).map((item) => (
+            <InventoryRow key={item.id} item={item} currency={currency} today={today} />
+          ))}
+        </ul>
+      )}
+      {found.length > visible && (
+        <div className="mt-4 text-center">
+          <button type="button" onClick={() => setVisible(visible + PAGE)} className="quick-link cursor-pointer">
+            Cargar más ({found.length - visible} restantes)
           </button>
         </div>
-      </form>
+      )}
 
-      {/* Historial */}
-      <div className="section-header">
-        <h2 className="section-title">Movimientos recientes</h2>
-      </div>
-      <div className="sp-card">
-        <div className="sp-card-content !pt-6">
-          {movements.length === 0 ? (
-            <div className="empty-placeholder">
-              <Package size={32} color="var(--text-subtle)" />
-              <p>Aún no hay movimientos registrados.</p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {movements.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-4 py-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        m.type === 'entrada' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'
-                      }`}
-                    >
-                      {m.type === 'entrada' ? <ArrowDownCircle size={12} /> : <ArrowUpCircle size={12} />}
-                      {m.type === 'entrada' ? 'Entrada' : 'Salida'}
-                    </span>
-                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">{m.product_name}</span>
-                    <span className="text-xs text-[var(--text-secondary)]">{REASONS[m.reason] ?? m.reason}</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                      {m.type === 'entrada' ? '+' : '−'}
-                      {m.quantity}
-                    </span>
-                    <span className="text-xs text-[var(--text-secondary)]">{formatDate(m.created_at)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <section className="mt-10" aria-labelledby="recent-title">
+        <h2 id="recent-title" className="section-title mb-3">
+          Movimientos recientes
+        </h2>
+        <StockHistory events={history} names={names} />
+      </section>
+
+      {scanning && <FindByCodeDialog items={items} barcodes={barcodes} onClose={() => setScanning(false)} />}
+    </div>
+  )
+}
+
+function Tile({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return (
+    <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-white p-4">
+      <dt className="text-sm text-[var(--text-secondary)]">{label}</dt>
+      <dd className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
+      <dd className="mt-1 text-xs text-[var(--text-secondary)]">{detail}</dd>
     </div>
   )
 }

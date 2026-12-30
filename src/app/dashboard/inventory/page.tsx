@@ -1,62 +1,36 @@
-import { createClient } from '@/lib/supabase/server'
-import { getActiveBusiness } from '@/lib/supabase/get-business'
-import InventoryClient from './inventory-client'
 import type { Metadata } from 'next'
+import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { getInventory, getStockHistory } from '@/lib/supabase/get-inventory'
+import { createClient } from '@/lib/supabase/server'
+import { todayISO } from '@/lib/time'
+import InventoryClient from './inventory-client'
 
 export const metadata: Metadata = { title: 'Inventario — SeguimientoPro' }
-
-export type InventoryProduct = {
-  id: string
-  name: string
-  stock: number
-}
-
-export type MovementRow = {
-  id: string
-  type: string
-  reason: string
-  quantity: number
-  notes: string | null
-  created_at: string
-  product_name: string
-}
 
 export default async function InventoryPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
-
-  const [{ data: products }, { data: movements }] = await Promise.all([
-    supabase
-      .from('products')
-      .select('id, name, stock')
-      .eq('business_id', business.id)
-      .eq('track_stock', true)
-      .is('deleted_at', null)
-      .order('name', { ascending: true }),
-    supabase
-      .from('inventory_movements')
-      .select('id, type, reason, quantity, notes, created_at, product_id')
-      .eq('business_id', business.id)
-      .order('created_at', { ascending: false })
-      .limit(60),
+  const [items, history, { data: barcodes }] = await Promise.all([
+    getInventory(supabase, business.id),
+    getStockHistory(supabase, business.id, 60),
+    supabase.from('product_barcodes').select('code, product_id, catalog_product_id').eq('business_id', business.id),
   ])
 
-  const productName = new Map((products ?? []).map((p) => [p.id, p.name]))
-
-  const movementRows: MovementRow[] = (movements ?? []).map((m) => ({
-    id: m.id,
-    type: m.type,
-    reason: m.reason,
-    quantity: m.quantity,
-    notes: m.notes,
-    created_at: m.created_at,
-    product_name: productName.get(m.product_id) ?? 'Producto eliminado',
-  }))
-
+  if (!items || !history) {
+    return (
+      <div className="dashboard-page">
+        <h1 className="page-title">Inventario</h1>
+        <p className="mt-4">No se pudo leer tu inventario. Recarga la página.</p>
+      </div>
+    )
+  }
   return (
     <InventoryClient
-      products={(products ?? []).map((p) => ({ id: p.id, name: p.name, stock: p.stock ?? 0 }))}
-      movements={movementRows}
+      items={items}
+      history={history}
+      barcodes={barcodes ?? []}
+      currency={business.currency}
+      today={todayISO(business.timezone)}
     />
   )
 }
