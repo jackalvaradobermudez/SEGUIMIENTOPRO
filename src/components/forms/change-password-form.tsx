@@ -23,6 +23,7 @@ export function ChangePasswordForm() {
   const form = useForm<ChangePasswordFormData>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: {
+      currentPassword: '',
       newPassword: '',
       confirmPassword: '',
     },
@@ -30,11 +31,11 @@ export function ChangePasswordForm() {
 
   async function onSubmit(values: ChangePasswordFormData) {
     setSubmitting(true)
-    const result = await changePasswordAction(values.newPassword)
-    if (result?.error) {
+    const result = await changePasswordAction(values)
+    if ('error' in result) {
       toast.error(result.error)
     } else {
-      toast.success('Contraseña actualizada correctamente')
+      toast.success('Contraseña actualizada. Se cerró la sesión en tus otros dispositivos.')
       form.reset()
     }
     setSubmitting(false)
@@ -43,6 +44,20 @@ export function ChangePasswordForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <FormField
+          control={form.control}
+          name="currentPassword"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Contraseña actual</FormLabel>
+              <FormControl>
+                <Input type="password" autoComplete="current-password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <FormField
           control={form.control}
           name="newPassword"

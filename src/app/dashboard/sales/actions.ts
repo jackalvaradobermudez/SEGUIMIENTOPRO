@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { saleSchema } from '@/lib/validations/sale'
-import { checkMonthlySalesLimit } from '@/lib/plan-limits'
+import { checkMonthlySalesLimit, planLimitMessage } from '@/lib/plan-limits'
 import { buildInstallmentPlan } from '@/lib/installments'
 
 const SALE_ERRORS: Record<string, string> = {
@@ -75,7 +75,7 @@ export async function createSaleAction(
   if (error || !id) {
     const known = Object.keys(SALE_ERRORS).find((code) => error?.message.includes(code))
     return {
-      error: known ? SALE_ERRORS[known] : 'No se pudo registrar la venta. No se guardó nada; intenta de nuevo.',
+      error: planLimitMessage(error) ?? (known ? SALE_ERRORS[known] : 'No se pudo registrar la venta. No se guardó nada; intenta de nuevo.'),
     }
   }
 

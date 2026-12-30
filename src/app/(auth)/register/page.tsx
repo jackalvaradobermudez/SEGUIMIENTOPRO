@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { trackEvent } from '@/lib/analytics/gtag'
-import { emailAlreadyExists } from './actions'
+import { authErrorMessage } from '@/lib/auth-errors'
 import { CompanyFields, EMPTY_COMPANY, type CompanyValues } from './company-fields'
 import { CheckCircle2, ShieldCheck, Zap, MessageSquare } from 'lucide-react'
 
@@ -25,10 +25,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [successTitle, setSuccessTitle] = useState('¡Bienvenido a bordo!')
-  const [successMessage, setSuccessMessage] = useState(
-    'Revisa tu email para confirmar tu cuenta. Si ya lo hiciste, ingresa para configurar tu negocio.',
-  )
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))
@@ -50,24 +46,6 @@ export default function RegisterPage() {
 
     setLoading(true)
 
-    // Si el email ya existe, no creamos una cuenta nueva: avisamos y enviamos
-    // un enlace para restablecer la contraseña.
-    const alreadyExists = await emailAlreadyExists(formData.email)
-    if (alreadyExists) {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(formData.email, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
-      })
-      setLoading(false)
-      if (resetError) {
-        setError('Este email ya está registrado, pero no pudimos enviar el enlace. Usa "¿Olvidaste tu contraseña?" para restablecerla.')
-        return
-      }
-      setSuccessTitle('Este email ya está registrado')
-      setSuccessMessage('Te enviamos un enlace para restablecer tu contraseña. Revisa tu correo e ingresa de nuevo.')
-      setSuccess(true)
-      return
-    }
-
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: formData.email,
       password: formData.password,
@@ -76,24 +54,15 @@ export default function RegisterPage() {
       }
     })
 
-    if (signUpError) {
-      console.error('[register] signUp error:', {
-        message: signUpError.message,
-        status: (signUpError as { status?: number }).status,
-        code: (signUpError as { code?: string }).code,
-        name: signUpError.name,
-        full: signUpError,
+    // No se dice en pantalla si el correo ya tenía cuenta: a su dueño le llega un enlace para entrar.
+    const alreadyExists = signUpError?.code === 'user_already_exists' || data.user?.identities?.length === 0
+    if (alreadyExists) {
+      await supabase.auth.resetPasswordForEmail(formData.email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
       })
-      let rawMessage = signUpError.message;
-      if (!rawMessage) {
-        const strError = JSON.stringify(signUpError);
-        rawMessage = (strError === '{}' || strError === '""') ? 'Ocurrió un error al crear la cuenta. Intenta de nuevo.' : strError;
-      }
-      
-      setError(rawMessage === 'User already registered'
-        ? 'Este email ya está registrado'
-        : rawMessage
-      )
+    } else if (signUpError) {
+      console.error('[register]', signUpError.code, signUpError.message)
+      setError(authErrorMessage(signUpError, 'No se pudo crear la cuenta. Intenta de nuevo.'))
       setLoading(false)
       return
     }
@@ -102,10 +71,8 @@ export default function RegisterPage() {
     // (migración 010), usando `business_name` del metadata. Ya no se inserta
     // aquí para evitar negocios duplicados.
 
-    trackEvent('sign_up', { method: 'email' })
+    if (!alreadyExists) trackEvent('sign_up', { method: 'email' })
 
-    setSuccessTitle('¡Bienvenido a bordo!')
-    setSuccessMessage('Revisa tu email para confirmar tu cuenta. Si ya lo hiciste, ingresa para configurar tu negocio.')
     setSuccess(true)
     setLoading(false)
 
@@ -122,13 +89,13 @@ export default function RegisterPage() {
           <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center text-green-600 mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10" />
           </div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">{successTitle}</h1>
+          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Revisa tu correo</h1>
           <p className="mt-4 text-slate-600 text-lg">
-            {successMessage}
+            Te enviamos un enlace para activar tu cuenta. Si ya tenías una con este correo, el enlace es para crear una contraseña nueva.
           </p>
           <Link href="/login" id="go-to-login" className="block mt-8">
             <button className="h-14 rounded-full w-full text-base font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-lg shadow-slate-900/20">
-              Ir al panel de control
+              Ya lo hice, ingresar
             </button>
           </Link>
         </div>

@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { convertQuoteSchema, quoteSchema } from '@/lib/validations/quote'
-import { checkMonthlySalesLimit } from '@/lib/plan-limits'
+import { checkMonthlySalesLimit, planLimitMessage } from '@/lib/plan-limits'
 import { buildInstallmentPlan } from '@/lib/installments'
 import { todayISO } from '@/lib/time'
 
@@ -119,7 +119,7 @@ export async function convertQuoteAction(quoteId: string, input: unknown) {
   if (error || !saleId) {
     const known = Object.keys(CONVERT_ERRORS).find((code) => error?.message.includes(code))
     return {
-      error: known ? CONVERT_ERRORS[known] : 'No se pudo registrar la venta. No se guardó nada; intenta de nuevo.',
+      error: planLimitMessage(error) ?? (known ? CONVERT_ERRORS[known] : 'No se pudo registrar la venta. No se guardó nada; intenta de nuevo.'),
     }
   }
 
