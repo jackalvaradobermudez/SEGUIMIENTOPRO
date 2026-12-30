@@ -454,6 +454,7 @@ export type Database = {
           created_at: string
           granted: boolean
           id: number
+          purpose: string
           source: string
         }
         ComputedFields: never
@@ -466,6 +467,7 @@ export type Database = {
           created_at?: string
           granted: boolean
           id?: never
+          purpose?: string
           source: string
         }
         Update: {
@@ -477,6 +479,7 @@ export type Database = {
           created_at?: string
           granted?: boolean
           id?: never
+          purpose?: string
           source?: string
         }
         Relationships: [
@@ -948,6 +951,7 @@ export type Database = {
           lot: string | null
           name: string
           points: number | null
+          repurchase_days: number | null
           sku: string | null
           stock: number | null
           stock_minimum: number | null
@@ -975,6 +979,7 @@ export type Database = {
           lot?: string | null
           name: string
           points?: number | null
+          repurchase_days?: number | null
           sku?: string | null
           stock?: number | null
           stock_minimum?: number | null
@@ -1001,6 +1006,7 @@ export type Database = {
           lot?: string | null
           name?: string
           points?: number | null
+          repurchase_days?: number | null
           sku?: string | null
           stock?: number | null
           stock_minimum?: number | null
@@ -1403,6 +1409,59 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_upcoming_collections"
             referencedColumns: ["sale_id"]
+          },
+        ]
+      }
+      repurchase_followups: {
+        Row: {
+          action: string
+          business_id: string
+          client_id: string
+          created_at: string
+          hidden_until: string | null
+          id: string
+          keys: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          business_id: string
+          client_id: string
+          created_at?: string
+          hidden_until?: string | null
+          id?: string
+          keys: string[]
+        }
+        Update: {
+          action?: string
+          business_id?: string
+          client_id?: string
+          created_at?: string
+          hidden_until?: string | null
+          id?: string
+          keys?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repurchase_followups_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repurchase_followups_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repurchase_followups_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_upcoming_birthdays"
+            referencedColumns: ["client_id"]
           },
         ]
       }
@@ -1916,6 +1975,17 @@ export type Database = {
           },
         ]
       }
+      v_client_purchases: {
+        Row: {
+          business_id: string | null
+          client_id: string | null
+          product_id: string | null
+          quantity: number | null
+          sale_date: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_catalog_changes: {
         Row: {
           business_id: string | null
@@ -2044,6 +2114,40 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      v_product_consents: {
+        Row: {
+          business_id: string | null
+          channel: string | null
+          client_id: string | null
+          created_at: string | null
+          granted: boolean | null
+          source: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "contact_consents_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_consents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_consents_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "v_upcoming_birthdays"
+            referencedColumns: ["client_id"]
+          },
+        ]
       }
       v_quotes: {
         Row: {

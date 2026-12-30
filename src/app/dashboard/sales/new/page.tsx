@@ -12,7 +12,9 @@ export const metadata: Metadata = {
 }
 
 export default async function NewSalePage({ searchParams }: PageProps<'/dashboard/sales/new'>) {
-  const { items, client_id: clientId } = await searchParams
+  const { items, client_id: clientId, from } = await searchParams
+  // Una recompra no viene del catálogo: no debe vaciar lo que haya elegido allí.
+  const fromCart = from !== 'recompra'
   const lines = parseCartLines(items)
   const business = await getActiveBusiness()
   const supabase = await createClient()
@@ -30,14 +32,14 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
       </div>
 
       <div className="max-w-2xl">
-        <CartNotice found={found.length} missing={missing} />
+        {fromCart && <CartNotice found={found.length} missing={missing} />}
         <SaleForm
           clients={clients}
           products={products}
           initialClient={clients.find((client) => client.id === clientId)}
           currency={business.currency}
           today={todayISO(business.timezone)}
-          cartBusinessId={found.length > 0 ? business.id : undefined}
+          cartBusinessId={fromCart && found.length > 0 ? business.id : undefined}
           initialItems={found.map(({ product, quantity }) => ({
             product_id: product.id,
             description: product.name,

@@ -20,7 +20,8 @@ import {
   Store,
   Truck,
   Boxes,
-  Columns3
+  Columns3,
+  Repeat
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSidebar } from '@/components/layout/sidebar-provider'
@@ -37,6 +38,7 @@ const NAV = [
   { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
   { href: '/dashboard/pipeline', label: 'Pipeline', icon: Columns3 },
   { href: '/dashboard/collections', label: 'Cobros', icon: CreditCard, badge: 'CORE' },
+  { href: '/dashboard/repurchases', label: 'Recompras', icon: Repeat },
   { href: '/dashboard/calendar', label: 'Calendario', icon: Calendar },
   { href: '/dashboard/reports', label: 'Reportes', icon: BarChart3 },
   { href: '/dashboard/documents', label: 'Documentos', icon: FileText },
