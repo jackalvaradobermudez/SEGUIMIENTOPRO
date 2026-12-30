@@ -23,7 +23,7 @@ describe('checkQuoteItems', () => {
   it('suma las líneas del mismo producto antes de comparar con las existencias', () => {
     expect(checkQuoteItems([item], [product]).shortages).toEqual([])
     expect(checkQuoteItems([item, item], [product]).shortages).toEqual([
-      { description: 'Labial', quantity: 4, available: 3 },
+      { id: 'p1', description: 'Labial', quantity: 4, available: 3 },
     ])
   })
 

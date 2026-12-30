@@ -143,14 +143,15 @@ export async function updateProductAction(productId: string, formData: FormData)
   const photo = parsePhoto(formData, business.id)
   if ('error' in photo) return photo
 
-  // Un costo escrito a mano deja de ser estimado.
   const { data: current } = await supabase
     .from('products')
-    .select('cost_price')
+    .select('cost_price, track_stock')
     .eq('id', productId)
     .eq('business_id', business.id)
     .maybeSingle()
-  const costChanged = Number(current?.cost_price ?? 0) !== Number(data.cost_price ?? 0)
+  if (!current) return { error: 'Producto no encontrado.' }
+  // Un costo escrito a mano deja de ser estimado.
+  const costChanged = Number(current.cost_price ?? 0) !== Number(data.cost_price ?? 0)
 
   const { error } = await supabase
     .from('products')
@@ -167,7 +168,8 @@ export async function updateProductAction(productId: string, formData: FormData)
       lot: toNullable(data.lot ?? ''),
       expiry_date: toNullable(data.expiry_date ?? ''),
       track_stock: data.track_stock,
-      stock: data.stock,
+      // Con control activo, las existencias solo cambian con ventas, pedidos y movimientos.
+      ...(!current.track_stock && { stock: data.stock }),
       stock_minimum: data.stock_minimum,
     })
     .eq('id', productId)

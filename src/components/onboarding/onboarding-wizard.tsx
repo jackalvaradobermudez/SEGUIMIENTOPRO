@@ -101,6 +101,7 @@ export function OnboardingWizard({
   async function handleCreateSale() {
     const { productName, productPrice, clientId, productId } = data
     const result = await createSaleAction(
+      crypto.randomUUID(),
       {
         client_id: clientId,
         sale_type: 'credit',
@@ -119,7 +120,6 @@ export function OnboardingWizard({
           },
         ],
       },
-      { skipRedirect: true }
     )
     if ('error' in result) {
       toast.error(result.error)

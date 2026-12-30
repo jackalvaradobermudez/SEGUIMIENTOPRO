@@ -123,3 +123,22 @@ export const REASONS = {
 }
 
 export const formatUnits = (units: number) => new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(units)
+
+type RequestedItem = { product_id?: string | null; description: string; quantity: number }
+type StockedProduct = { id: string; track_stock: boolean; stock: number | null }
+
+/** Lo que se pide y no alcanza, sumando las líneas del mismo producto. */
+export function findShortages(items: RequestedItem[], products: StockedProduct[]) {
+  const productById = new Map(products.map((p) => [p.id, p]))
+  const requested = new Map<string, { description: string; quantity: number }>()
+  for (const { product_id, description, quantity } of items) {
+    if (!product_id) continue
+    requested.set(product_id, { description, quantity: (requested.get(product_id)?.quantity ?? 0) + quantity })
+  }
+  return [...requested].flatMap(([id, { description, quantity }]) => {
+    const product = productById.get(id)
+    if (!product?.track_stock) return []
+    const available = Math.max(product.stock ?? 0, 0)
+    return quantity > available ? [{ id, description, quantity, available }] : []
+  })
+}

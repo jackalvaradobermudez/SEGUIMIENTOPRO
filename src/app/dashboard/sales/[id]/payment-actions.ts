@@ -5,6 +5,12 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { paymentSchema } from '@/lib/validations/payment'
 
+const PAYMENT_ERRORS: Record<string, string> = {
+  payment_sale_missing: 'No se encontró la venta.',
+  payment_sale_cancelled: 'Esta venta está cancelada y no recibe abonos. Recarga la página.',
+  payment_exceeds_balance: 'El abono supera el saldo pendiente. Recarga la página para ver el saldo actual.',
+}
+
 export async function registerPaymentAction(saleId: string, input: unknown) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
@@ -14,24 +20,9 @@ export async function registerPaymentAction(saleId: string, input: unknown) {
     return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
   }
 
-  const { data: sale } = await supabase
-    .from('sales')
-    .select('id, balance, total_amount, paid_amount')
-    .eq('id', saleId)
-    .eq('business_id', business.id)
-    .single()
-
-  if (!sale) {
-    return { error: 'No se encontró la venta. Verifica el ID o vuelve a buscarla.' }
-  }
-
   const { data } = parsed
 
-  const pendingBalance = sale.balance ?? (sale.total_amount - sale.paid_amount)
-  if (Math.round(data.amount * 100) > Math.round(pendingBalance * 100)) {
-    return { error: 'El abono supera el saldo pendiente de la venta.' }
-  }
-
+  // El saldo y el estado de la venta los revisa la base de datos (migración 034).
   const { error } = await supabase.from('payments').insert({
     sale_id: saleId,
     business_id: business.id,
@@ -44,7 +35,8 @@ export async function registerPaymentAction(saleId: string, input: unknown) {
   })
 
   if (error) {
-    return { error: 'No se pudo registrar el abono. Intenta de nuevo.' }
+    const known = Object.keys(PAYMENT_ERRORS).find((code) => error.message.includes(code))
+    return { error: known ? PAYMENT_ERRORS[known] : 'No se pudo registrar el abono. Intenta de nuevo.' }
   }
 
   revalidatePath(`/dashboard/sales/${saleId}`)

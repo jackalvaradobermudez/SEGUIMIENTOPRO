@@ -1,6 +1,6 @@
 'use server'
 
-import { redirect } from 'next/navigation'
+import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
@@ -8,111 +8,79 @@ import { saleSchema } from '@/lib/validations/sale'
 import { checkMonthlySalesLimit } from '@/lib/plan-limits'
 import { buildInstallmentPlan } from '@/lib/installments'
 
-export async function createSaleAction(input: unknown, options?: { skipRedirect?: boolean }) {
+const SALE_ERRORS: Record<string, string> = {
+  sale_client_missing: 'Ese cliente ya no existe. Elige otro.',
+  sale_negative_total: 'El descuento no puede superar el valor de la venta.',
+}
+
+/** Guarda la venta completa o nada. Reintentar con el mismo `saleId` no la duplica. */
+export async function createSaleAction(
+  saleId: string,
+  input: unknown,
+): Promise<{ error: string } | { success: true; id: string }> {
   const business = await getActiveBusiness()
   const supabase = await createClient()
+
+  const parsedId = z.uuid().safeParse(saleId)
+  const parsed = saleSchema.safeParse(input)
+  if (!parsedId.success || !parsed.success) {
+    return { error: parsed.error?.issues[0]?.message ?? 'Datos inválidos' }
+  }
+  const { data } = parsed
+
+  // Un reintento de una venta ya guardada no gasta el límite del plan.
+  const { data: saved } = await supabase
+    .from('sales')
+    .select('id')
+    .eq('id', saleId)
+    .eq('business_id', business.id)
+    .maybeSingle()
+  if (saved) return { success: true, id: saved.id }
 
   const limitError = await checkMonthlySalesLimit(supabase, business)
   if (limitError) return limitError
 
-  const parsed = saleSchema.safeParse(input)
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
-  }
-
-  const { data } = parsed
-  const installmentCount = data.sale_type === 'credit' ? data.installments : 1
-  const expectedTotal =
+  const dueDate = data.sale_type === 'credit' ? data.due_date || null : null
+  const count = data.sale_type === 'credit' ? data.installments : 1
+  const total =
     data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) - data.discount + data.shipping_cost
-
-  if (installmentCount > 1 && expectedTotal < installmentCount) {
+  const plan =
+    count > 1 && dueDate
+      ? buildInstallmentPlan({
+          total: Math.round(total * 100) / 100,
+          count,
+          firstDueDate: dueDate,
+          frequency: data.installment_frequency,
+        })
+      : []
+  if (count > 1 && plan.length === 0) {
     return { error: 'El total es muy bajo para dividirlo en esas cuotas.' }
   }
 
-  const { data: sale, error: saleError } = await supabase
-    .from('sales')
-    .insert({
-      business_id: business.id,
-      client_id: data.client_id,
-      sale_date: data.sale_date,
-      sale_type: data.sale_type,
-      due_date: data.sale_type === 'credit' ? data.due_date || null : null,
-      installments: installmentCount,
-      discount: data.discount,
-      shipping_cost: data.shipping_cost,
-      payment_method: data.payment_method,
-      notes: data.notes?.trim() || null,
-      deleted_at: null,
-    })
-    .select('id, total_amount')
-    .single()
+  const { data: id, error } = await supabase.rpc('create_sale', {
+    p_sale_id: saleId,
+    p_business_id: business.id,
+    p_client_id: data.client_id,
+    p_sale_date: data.sale_date,
+    p_sale_type: data.sale_type,
+    p_due_date: dueDate,
+    p_discount: data.discount,
+    p_shipping_cost: data.shipping_cost,
+    p_payment_method: data.payment_method,
+    p_notes: data.notes?.trim() || null,
+    p_items: data.items,
+    p_installments: plan,
+  })
 
-  if (saleError || !sale) {
-    return { error: 'No se pudo registrar la venta. Intenta de nuevo.' }
-  }
-
-  const { error: itemsError } = await supabase.from('sale_items').insert(
-    data.items.map((item) => ({
-      sale_id: sale.id,
-      product_id: item.product_id ?? null,
-      description: item.description,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-    }))
-  )
-
-  if (itemsError) {
-    return { error: 'No se pudieron registrar los productos de la venta.' }
-  }
-
-  // El total lo calcula un trigger al insertar los productos.
-  const { data: refreshedSale } = await supabase
-    .from('sales')
-    .select('total_amount')
-    .eq('id', sale.id)
-    .single()
-
-  if (installmentCount > 1 && data.due_date) {
-    const plan = buildInstallmentPlan({
-      total: refreshedSale?.total_amount ?? expectedTotal,
-      count: installmentCount,
-      firstDueDate: data.due_date,
-      frequency: data.installment_frequency,
-    })
-    const { error: planError } = await supabase
-      .from('sale_installments')
-      .insert(plan.map((item) => ({ ...item, sale_id: sale.id })))
-
-    if (planError) {
-      return { error: 'La venta se creó pero no se pudo generar el plan de cuotas.' }
+  if (error || !id) {
+    const known = Object.keys(SALE_ERRORS).find((code) => error?.message.includes(code))
+    return {
+      error: known ? SALE_ERRORS[known] : 'No se pudo registrar la venta. No se guardó nada; intenta de nuevo.',
     }
   }
 
-  if (data.sale_type === 'cash') {
-    const { error: paymentError } = await supabase.from('payments').insert({
-      sale_id: sale.id,
-      business_id: business.id,
-      amount: refreshedSale?.total_amount ?? sale.total_amount,
-      payment_date: data.sale_date,
-      payment_method: data.payment_method,
-      receipt_number: null,
-      notes: null,
-      deleted_at: null,
-    })
-
-    if (paymentError) {
-      return { error: 'La venta se creó pero no se pudo registrar el pago de contado.' }
-    }
-  }
-
-  revalidatePath('/dashboard/sales')
-  revalidatePath('/dashboard')
-
-  if (options?.skipRedirect) {
-    return { success: true, id: sale.id }
-  }
-
-  redirect(`/dashboard/sales/${sale.id}`)
+  revalidatePath('/dashboard', 'layout')
+  return { success: true, id }
 }
 
 export async function cancelSaleAction(saleId: string) {

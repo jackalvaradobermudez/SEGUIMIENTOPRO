@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   useForm,
   useFieldArray,
@@ -52,6 +53,7 @@ import {
   MAX_INSTALLMENTS,
   buildInstallmentPlan,
 } from "@/lib/installments";
+import { findShortages, formatUnits } from "@/lib/inventory";
 import { takeCart } from "@/lib/use-catalog-cart";
 import { formatCurrency, formatDate, getPaymentMethodLabel } from "@/lib/utils";
 
@@ -72,6 +74,9 @@ export function SaleForm({
   cartBusinessId?: string
   initialItems?: SaleFormData['items']
 }) {
+  const router = useRouter()
+  // Reintentar la misma venta no la duplica; cambiarla crea otra.
+  const [attempt, setAttempt] = useState({ key: '', id: '' })
   const [submitting, setSubmitting] = useState(false)
   const [autoDiscount, setAutoDiscount] = useState(false)
 
@@ -112,6 +117,11 @@ export function SaleForm({
   });
   const installments = Number(
     useWatch({ control: form.control, name: "installments" }),
+  );
+
+  const shortages = findShortages(
+    items.map((item) => ({ ...item, quantity: Number(item.quantity) || 0 })),
+    products,
   );
 
   const selectedClient = clients.find((c) => c.id === clientId);
@@ -174,10 +184,17 @@ export function SaleForm({
 
   async function onSubmit(values: SaleFormData) {
     setSubmitting(true);
-    const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined;
-    const result = await createSaleAction({ ...values, discount: effectiveDiscount });
+    const sale = { ...values, discount: effectiveDiscount };
+    const key = JSON.stringify(sale);
+    const saleId = attempt.key === key ? attempt.id : crypto.randomUUID();
+    setAttempt({ key, id: saleId });
 
-    if (result && 'error' in result) {
+    const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined;
+    const result = await createSaleAction(saleId, sale).catch(() => ({
+      error: "No se pudo confirmar la venta. Revisa tu conexión y toca «Registrar venta» otra vez; no se duplicará.",
+    }));
+
+    if ('error' in result) {
       restoreCart?.();
       toast.error(result.error);
       setSubmitting(false);
@@ -186,6 +203,7 @@ export function SaleForm({
 
     toast.success("Venta registrada");
     trackEvent("sale_created", { sale_type: values.sale_type });
+    router.push(`/dashboard/sales/${result.id}`);
   }
 
   return (
@@ -542,6 +560,18 @@ export function SaleForm({
             </FormItem>
           )}
         />
+
+        {shortages.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-xl bg-[var(--warning-soft)] p-4 text-sm" id="sale-shortages" role="status">
+            <p className="font-medium">No te alcanzan las existencias</p>
+            {shortages.map((item) => (
+              <p key={item.id}>
+                {item.description}: vendes {formatUnits(item.quantity)} y tienes {formatUnits(item.available)}.
+              </p>
+            ))}
+            <p>Puedes registrar la venta, pero tu inventario quedará en negativo.</p>
+          </div>
+        )}
 
         <Button
           type="submit"

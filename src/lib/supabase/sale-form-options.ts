@@ -18,7 +18,7 @@ export async function getSaleFormOptions(supabase: SupabaseClient<Database>, bus
       .is('deleted_at', null),
     supabase
       .from('products')
-      .select('id, name, sku, category, default_price, image_url, catalog_products(image_url)')
+      .select('id, name, sku, category, default_price, track_stock, stock, image_url, catalog_products(image_url)')
       .eq('business_id', businessId)
       .eq('is_active', true)
       .is('deleted_at', null)
