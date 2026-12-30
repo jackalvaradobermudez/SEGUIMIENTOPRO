@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlanUpgradeSection } from '@/components/billing/plan-upgrade-section'
 import { UpgradeToProButton } from '@/components/billing/upgrade-to-pro-button'
 import { canRenewPlan } from '@/lib/wompi/config'
+import { trialDaysLabel, trialState } from '@/lib/trial'
 import { formatDate } from '@/lib/utils'
 import { isEmailConfigured } from '@/lib/email/send'
 import { LogoutButton } from './logout-button'
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const business = await getActiveBusiness()
+  const trial = trialState(business)
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -101,23 +103,25 @@ export default async function SettingsPage() {
           <CardContent>
             {business.plan === 'pro' ? (
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">Plan PRO</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{trial ? 'Prueba gratis de PRO' : 'Plan PRO'}</p>
                 <p className="text-sm text-[var(--text-secondary)]">
-                  {business.plan_expires_at
+                  {trial
+                    ? `${trialDaysLabel(trial.daysLeft)}. Termina el ${formatDate(trial.endsAt)} y no se cobra nada solo: si no pagas, pasas al plan Gratis y conservas tus datos.`
+                    : business.plan_expires_at
                     ? `Activo hasta ${formatDate(business.plan_expires_at)}`
                     : 'Activo — sin límites.'}
                 </p>
                 {canRenewPlan(business.plan_expires_at) && (
                   <div className="mt-3 flex flex-col items-start gap-2">
                     <p className="text-sm text-[var(--text-secondary)]">
-                      Al renovar se suman 30 días a los que te quedan.
+                      {trial ? 'Al pagar' : 'Al renovar'} se suman 30 días a los que te quedan. Cuesta $29.900.
                     </p>
-                    <UpgradeToProButton label="Renovar PRO" />
+                    <UpgradeToProButton label={trial ? 'Activar PRO' : 'Renovar PRO'} />
                   </div>
                 )}
               </div>
             ) : (
-              <PlanUpgradeSection />
+              <PlanUpgradeSection trialEndedOn={trial?.endsAt} />
             )}
           </CardContent>
         </Card>

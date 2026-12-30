@@ -99,6 +99,7 @@ export type Database = {
           plan_expires_at: string | null
           referred_by: string | null
           timezone: string
+          trial_ends_at: string | null
           updated_at: string
           user_id: string
         }
@@ -126,6 +127,7 @@ export type Database = {
           plan_expires_at?: string | null
           referred_by?: string | null
           timezone?: string
+          trial_ends_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -152,6 +154,7 @@ export type Database = {
           plan_expires_at?: string | null
           referred_by?: string | null
           timezone?: string
+          trial_ends_at?: string | null
           updated_at?: string
           user_id?: string
         }

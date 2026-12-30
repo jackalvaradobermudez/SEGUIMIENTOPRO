@@ -15,10 +15,10 @@ const PLANS = [
   {
     name: 'PRO',
     price: '$29.900 /mes',
-    cta: 'Probar PRO',
+    cta: 'Probar PRO 30 días gratis',
     href: '/register',
     popular: true,
-    desc: 'Para negocios que venden a crédito con frecuencia y necesitan control completo.',
+    desc: 'Pruébalo 30 días gratis, sin tarjeta. Si no pagas, pasas al plan Gratis y conservas tus datos.',
     features: ['Clientes ilimitados', 'Productos ilimitados', 'Ventas ilimitadas', 'Gestión completa de cobros', 'Cartera por edades', 'Estados de cuenta PDF', 'Reportes exportables', 'Soporte prioritario', 'Calendario completo', 'Mejor control operativo'],
   },
 ]
@@ -28,10 +28,10 @@ export function PricingSection() {
     <section id="pricing" className="bg-white px-6 py-32 sm:py-40">
       <div className="mx-auto max-w-4xl">
         <h2 className="text-center font-outfit text-[40px] font-bold leading-[1.15] tracking-[-0.02em] text-slate-900 sm:text-[48px]">
-          Empieza gratis. Escala cuando tu operación necesite más control.
+          Prueba PRO 30 días gratis. Paga solo si te sirve.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-center text-lg leading-relaxed text-slate-500">
-          Sin contratos. Sin instalación. Sin tarjeta de crédito para comenzar.
+          Toda cuenta nueva empieza con PRO completo. Sin contratos, sin instalación y sin tarjeta de crédito.
         </p>
 
         <div className="mt-16 grid gap-8 sm:grid-cols-2 sm:items-center">

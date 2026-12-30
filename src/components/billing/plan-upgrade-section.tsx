@@ -2,6 +2,7 @@
 
 import { Check, X } from 'lucide-react'
 import { UpgradeToProButton } from './upgrade-to-pro-button'
+import { formatDate } from '@/lib/utils'
 
 const COMPARISON = [
   { feature: 'Clientes', free: 'Hasta 20', pro: 'Ilimitados' },
@@ -15,7 +16,7 @@ const COMPARISON = [
   { feature: 'Soporte prioritario', free: false, pro: true },
 ]
 
-export function PlanUpgradeSection() {
+export function PlanUpgradeSection({ trialEndedOn }: { trialEndedOn?: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -25,7 +26,9 @@ export function PlanUpgradeSection() {
           </span>
         </div>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Desbloquea todo el potencial de tu negocio con PRO.
+          {trialEndedOn
+            ? `Tu prueba terminó el ${formatDate(trialEndedOn)}. Tus datos siguen aquí; con PRO vuelves a agregar sin límites.`
+            : 'Desbloquea todo el potencial de tu negocio con PRO.'}
         </p>
       </div>
 
