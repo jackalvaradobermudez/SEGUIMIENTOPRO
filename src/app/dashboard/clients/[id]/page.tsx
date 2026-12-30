@@ -60,7 +60,7 @@ export default async function ClientDetailPage({
 
   const sales = await supabase
     .from('sales')
-    .select('id, sale_number, sale_date, due_date, total_amount, paid_amount, balance, status')
+    .select('id, sale_number, sale_date, due_date, total_amount, new_sale_amount, previous_balance, paid_amount, balance, status')
     .eq('client_id', client.id)
     .eq('business_id', business.id)
     .is('deleted_at', null)
@@ -69,7 +69,7 @@ export default async function ClientDetailPage({
 
   const saleIds = sales.map((s) => s.id)
 
-  const [{ data: payments }, { data: collectionActions }, { data: reminders }, { data: consents }] =
+  const [{ data: payments }, { data: collectionActions }, { data: reminders }, { data: consents }, { data: previousBalance }] =
     await Promise.all([
       supabase
         .from('payments')
@@ -94,12 +94,18 @@ export default async function ClientDetailPage({
         .from('v_client_consents')
         .select('channel, granted, created_at')
         .eq('client_id', client.id),
+      supabase
+        .from('v_client_previous_balance')
+        .select('pending, note')
+        .eq('client_id', client.id)
+        .maybeSingle(),
     ])
 
-  // Total debt: excluye canceladas, suma balances (nullable por columna GENERATED)
+  // Total debt: excluye canceladas, suma balances (nullable por columna GENERATED) y el saldo sin venta
+  const pendingPreviousBalance = previousBalance?.pending ?? 0
   const totalDebt = sales
     .filter((s) => s.status !== 'cancelled')
-    .reduce((sum, s) => sum + (s.balance ?? 0), 0)
+    .reduce((sum, s) => sum + (s.balance ?? 0), pendingPreviousBalance)
 
   const completedSales = sales.filter((s) => s.status === 'paid' || s.status === 'partial')
 
@@ -151,7 +157,7 @@ export default async function ClientDetailPage({
       )
     : 0
 
-  const totalPurchased = sales.reduce((sum, s) => sum + s.total_amount, 0)
+  const totalPurchased = sales.reduce((sum, s) => sum + (s.new_sale_amount ?? 0), 0)
 
   const whatsAppMessage = totalDebt > 0
     ? await getWhatsAppMessage('reminder_overdue', {
@@ -169,6 +175,8 @@ export default async function ClientDetailPage({
       collectionActions={collectionActions ?? []}
       reminders={reminders ?? []}
       totalDebt={totalDebt}
+      previousBalance={pendingPreviousBalance}
+      previousBalanceNote={previousBalance?.note ?? null}
       totalPurchased={totalPurchased}
       onTimePaymentsRatio={onTimePaymentsRatio}
       avgPaymentDays={avgPaymentDays}

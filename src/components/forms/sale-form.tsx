@@ -13,8 +13,10 @@ import { Plus, CalendarIcon } from "lucide-react";
 import { saleSchema, type SaleFormData } from "@/lib/validations/sale";
 import { createSaleAction } from "@/app/dashboard/sales/actions";
 import { trackEvent } from "@/lib/analytics/gtag";
+import { PreviousBalanceDialog } from "@/components/clients/previous-balance-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar } from "@/components/ui/calendar";
@@ -55,12 +57,30 @@ import {
 import { takeCart } from "@/lib/use-catalog-cart";
 import { formatCurrency, formatDate, getPaymentMethodLabel } from "@/lib/utils";
 
+/** Descuento, envío y vencimiento que da el grupo del cliente. */
+function groupDefaults(client: ClientOption, saleDate: string) {
+  const creditDays = Number(client.credit_days) || 0
+  let dueDate = ""
+  if (creditDays > 0 && saleDate) {
+    const due = new Date(`${saleDate}T00:00:00`)
+    due.setDate(due.getDate() + creditDays)
+    dueDate = due.toISOString().split("T")[0]
+  }
+  return {
+    hasDiscount: (Number(client.discount_percent) || 0) > 0,
+    shippingCost: Number(client.shipping_cost) || 0,
+    dueDate,
+  }
+}
+
 export function SaleForm({
-  clients,
+  clients: initialClients,
   products,
   currency,
   cartBusinessId,
   initialItems = [],
+  initialClient,
+  onlyPreviousBalance = false,
 }: {
   clients: ClientOption[]
   products: ProductOption[]
@@ -68,26 +88,36 @@ export function SaleForm({
   /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
   cartBusinessId?: string
   initialItems?: SaleFormData['items']
+  initialClient?: ClientOption
+  /** Sin productos: solo cobra el saldo anterior de `initialClient`. */
+  onlyPreviousBalance?: boolean
 }) {
   const [submitting, setSubmitting] = useState(false)
-  const [autoDiscount, setAutoDiscount] = useState(false)
+  const [clients, setClients] = useState(initialClients)
+  const [balanceOpen, setBalanceOpen] = useState(false)
+  const today = new Date().toISOString().split("T")[0]
+  const initialDefaults = initialClient && groupDefaults(initialClient, today)
+  const [autoDiscount, setAutoDiscount] = useState(
+    !onlyPreviousBalance && (initialDefaults?.hasDiscount ?? false),
+  )
 
   const form = useForm<SaleFormData>({
     // z.coerce fields make the resolver's input type diverge from SaleFormData; cast is safe at runtime.
     resolver: zodResolver(saleSchema) as Resolver<SaleFormData>,
     defaultValues: {
-      client_id: "",
-      sale_type: "cash",
-      sale_date: new Date().toISOString().split("T")[0],
-      due_date: "",
+      client_id: initialClient?.id ?? "",
+      sale_type: onlyPreviousBalance ? "credit" : "cash",
+      sale_date: today,
+      due_date: initialDefaults?.dueDate ?? "",
       installments: 1,
       installment_frequency: "monthly",
       discount: 0,
-      shipping_cost: 0,
+      shipping_cost: onlyPreviousBalance ? 0 : (initialDefaults?.shippingCost ?? 0),
+      previous_balance: onlyPreviousBalance ? (initialClient?.previous_balance ?? 0) : 0,
       payment_method: "cash",
       notes: "",
       items:
-        initialItems.length > 0
+        onlyPreviousBalance || initialItems.length > 0
           ? initialItems
           : [{ description: "", quantity: 1, unit_price: 0 }],
     },
@@ -101,6 +131,7 @@ export function SaleForm({
   const clientId = useWatch({ control: form.control, name: "client_id" });
   const discount = useWatch({ control: form.control, name: "discount" }) || 0;
   const shipping = useWatch({ control: form.control, name: "shipping_cost" }) || 0;
+  const previousBalance = useWatch({ control: form.control, name: "previous_balance" }) || 0;
   const items = useWatch({ control: form.control, name: "items" });
   const dueDate = useWatch({ control: form.control, name: "due_date" });
   const frequency = useWatch({
@@ -121,7 +152,7 @@ export function SaleForm({
   const effectiveDiscount = autoDiscount
     ? Math.round((subtotal * groupPercent) / 100 * 100) / 100
     : Number(discount);
-  const total = Math.max(subtotal - effectiveDiscount + Number(shipping), 0);
+  const total = Math.max(subtotal - effectiveDiscount + Number(shipping), 0) + previousBalance;
   const hasPlan = saleType === "credit" && installments > 1;
   const plan =
     hasPlan &&
@@ -137,26 +168,18 @@ export function SaleForm({
       : [];
 
   function applyGroupDefaults(client: ClientOption) {
-    const percent = Number(client.discount_percent) || 0
-    const creditDays = Number(client.credit_days) || 0
-    const shippingCost = Number(client.shipping_cost) || 0
+    const defaults = groupDefaults(client, form.getValues("sale_date"))
 
-    setAutoDiscount(percent > 0)
+    setAutoDiscount(defaults.hasDiscount)
     form.setValue("discount", 0)
-    form.setValue("shipping_cost", shippingCost)
-
-    if (creditDays > 0) {
-      const saleDate = form.getValues("sale_date")
-      if (saleDate) {
-        const due = new Date(`${saleDate}T00:00:00`)
-        due.setDate(due.getDate() + creditDays)
-        form.setValue("due_date", due.toISOString().split("T")[0])
-      }
-    }
+    form.setValue("shipping_cost", defaults.shippingCost)
+    if (defaults.dueDate) form.setValue("due_date", defaults.dueDate)
   }
 
   function handleSelectClient(client: ClientOption) {
     form.setValue("client_id", client.id)
+    // El saldo sumado era del cliente anterior.
+    form.setValue("previous_balance", 0)
     applyGroupDefaults(client)
   }
 
@@ -167,6 +190,16 @@ export function SaleForm({
       description: product.name,
       unit_price: product.default_price,
     });
+  }
+
+  function handleBalanceSaved(amount: number, note: string) {
+    setClients((list) =>
+      list.map((c) =>
+        c.id === clientId ? { ...c, previous_balance: amount, previous_balance_note: note || null } : c,
+      ),
+    )
+    // Quien lo registra desde el pedido quiere sumarlo a ese pedido.
+    form.setValue("previous_balance", amount)
   }
 
   async function onSubmit(values: SaleFormData) {
@@ -181,11 +214,12 @@ export function SaleForm({
       return;
     }
 
-    toast.success("Venta registrada");
+    toast.success(onlyPreviousBalance ? "Cobro guardado" : "Venta registrada");
     trackEvent("sale_created", { sale_type: values.sale_type });
   }
 
   return (
+    <>
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
@@ -198,15 +232,65 @@ export function SaleForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Cliente *</FormLabel>
-              <ClientCombobox
-                clients={clients}
-                value={field.value}
-                onSelect={handleSelectClient}
-              />
+              {onlyPreviousBalance ? (
+                <p className="font-medium">{selectedClient?.name}</p>
+              ) : (
+                <ClientCombobox
+                  clients={clients}
+                  value={field.value}
+                  onSelect={handleSelectClient}
+                />
+              )}
               <FormMessage />
             </FormItem>
           )}
         />
+
+        {selectedClient && !onlyPreviousBalance && (
+          <div
+            id="sale-previous-balance"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] p-4 text-sm"
+          >
+            {selectedClient.previous_balance > 0 ? (
+              <>
+                <label className="flex items-center gap-3">
+                  <Switch
+                    id="add-previous-balance"
+                    checked={previousBalance > 0}
+                    onCheckedChange={(checked) =>
+                      form.setValue("previous_balance", checked ? selectedClient.previous_balance : 0)
+                    }
+                  />
+                  <span>
+                    Sumar su saldo anterior de{" "}
+                    <strong>{formatCurrency(selectedClient.previous_balance, currency)}</strong>
+                  </span>
+                </label>
+                <Button type="button" variant="outline" size="sm" onClick={() => setBalanceOpen(true)}>
+                  Corregir
+                </Button>
+                {previousBalance > 0 && saleType === "cash" && (
+                  <p className="w-full text-[var(--warning)]">
+                    De contado, el saldo anterior también queda pagado hoy. Para dividirlo en cuotas, elige Crédito.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="text-muted-foreground">¿Te debe algo que no está en el sistema?</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  id="register-previous-balance"
+                  onClick={() => setBalanceOpen(true)}
+                >
+                  Registrar saldo anterior
+                </Button>
+              </>
+            )}
+          </div>
+        )}
 
         <FormField
           control={form.control}
@@ -223,15 +307,8 @@ export function SaleForm({
                     !form.getValues("due_date") &&
                     selectedClient
                   ) {
-                    const creditDays = Number(selectedClient.credit_days) || 0
-                    if (creditDays > 0) {
-                      const saleDate = form.getValues("sale_date")
-                      if (saleDate) {
-                        const due = new Date(`${saleDate}T00:00:00`)
-                        due.setDate(due.getDate() + creditDays)
-                        form.setValue("due_date", due.toISOString().split("T")[0])
-                      }
-                    }
+                    const { dueDate } = groupDefaults(selectedClient, form.getValues("sale_date"))
+                    if (dueDate) form.setValue("due_date", dueDate)
                   }
                 }}
               >
@@ -391,7 +468,7 @@ export function SaleForm({
           </div>
         )}
 
-        <div className="flex flex-col gap-3">
+        {!onlyPreviousBalance && <div className="flex flex-col gap-3">
           {/* Label decorativo de sección — no pertenece a un FormField, usa <p> para no romper useFormField() */}
           <p className="text-sm font-medium leading-none">Productos *</p>
           {fields.map((item, index) => (
@@ -421,10 +498,10 @@ export function SaleForm({
             <Plus className="size-4" />
             Agregar línea
           </Button>
-        </div>
+        </div>}
 
         <div className="ml-auto flex w-full max-w-xs flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border)] p-4 text-sm">
-          <div className="flex items-center justify-between">
+          {!onlyPreviousBalance && <><div className="flex items-center justify-between">
             <span className="text-muted-foreground">Subtotal</span>
             <span>{formatCurrency(subtotal, currency)}</span>
           </div>
@@ -475,6 +552,13 @@ export function SaleForm({
               </FormItem>
             )}
           />
+          </>}
+          {previousBalance > 0 && (
+            <div className="flex items-center justify-between" id="sale-previous-balance-row">
+              <span className="text-muted-foreground">Saldo anterior</span>
+              <span>{formatCurrency(previousBalance, currency)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 font-semibold">
             <span>Total</span>
             <span>{formatCurrency(total, currency)}</span>
@@ -547,9 +631,21 @@ export function SaleForm({
           disabled={submitting}
           className="self-start"
         >
-          {submitting ? "Registrando..." : "Registrar venta"}
+          {submitting ? "Registrando..." : onlyPreviousBalance ? "Guardar cobro" : "Registrar venta"}
         </Button>
       </form>
     </Form>
+    {selectedClient && (
+      <PreviousBalanceDialog
+        key={selectedClient.id}
+        client={selectedClient}
+        pending={selectedClient.previous_balance}
+        note={selectedClient.previous_balance_note}
+        open={balanceOpen}
+        onOpenChange={setBalanceOpen}
+        onSaved={handleBalanceSaved}
+      />
+    )}
+    </>
   );
 }

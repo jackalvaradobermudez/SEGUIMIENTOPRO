@@ -116,7 +116,7 @@ export default async function DashboardPage() {
     supabase.from('v_portfolio_summary').select('*').eq('business_id', business.id).single(),
     supabase
       .from('sales')
-      .select('total_amount')
+      .select('new_sale_amount')
       .eq('business_id', business.id)
       .gte('sale_date', monthStart)
       .is('deleted_at', null)
@@ -129,7 +129,7 @@ export default async function DashboardPage() {
       .is('deleted_at', null),
     supabase
       .from('sales')
-      .select('total_amount')
+      .select('new_sale_amount')
       .eq('business_id', business.id)
       .gte('sale_date', prevMonthStart)
       .lt('sale_date', prevMonthEnd)
@@ -226,9 +226,9 @@ export default async function DashboardPage() {
   const recentActionClientCount = new Set((recentActions ?? []).map((a) => a.client_id)).size
 
   // KPI data
-  const monthTotal = (monthSales ?? []).reduce((sum, s) => sum + s.total_amount, 0)
+  const monthTotal = (monthSales ?? []).reduce((sum, s) => sum + (s.new_sale_amount ?? 0), 0)
   const monthCollected = (monthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
-  const prevMonthTotal = (prevMonthSales ?? []).reduce((sum, s) => sum + s.total_amount, 0)
+  const prevMonthTotal = (prevMonthSales ?? []).reduce((sum, s) => sum + (s.new_sale_amount ?? 0), 0)
   const prevMonthCollected = (prevMonthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
   const pendingBalance = portfolio?.total_pending ?? 0
   const overdueSales = groupReceivablesBySale(overdueReceivables ?? [])

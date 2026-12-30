@@ -23,7 +23,7 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
   const { data } = parsed
   const installmentCount = data.sale_type === 'credit' ? data.installments : 1
   const expectedTotal =
-    data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) - data.discount + data.shipping_cost
+    data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) - data.discount + data.shipping_cost + data.previous_balance
 
   if (installmentCount > 1 && expectedTotal < installmentCount) {
     return { error: 'El total es muy bajo para dividirlo en esas cuotas.' }
@@ -40,6 +40,7 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
       installments: installmentCount,
       discount: data.discount,
       shipping_cost: data.shipping_cost,
+      previous_balance: data.previous_balance,
       payment_method: data.payment_method,
       notes: data.notes?.trim() || null,
       deleted_at: null,
@@ -47,21 +48,29 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
     .select('id, total_amount')
     .single()
 
+  if (saleError?.message.includes('previous_balance_changed')) {
+    return { error: 'El saldo anterior de este cliente cambió. Recarga la página e intenta de nuevo.' }
+  }
   if (saleError || !sale) {
     return { error: 'No se pudo registrar la venta. Intenta de nuevo.' }
   }
 
-  const { error: itemsError } = await supabase.from('sale_items').insert(
-    data.items.map((item) => ({
-      sale_id: sale.id,
-      product_id: item.product_id ?? null,
-      description: item.description,
-      quantity: item.quantity,
-      unit_price: item.unit_price,
-    }))
-  )
+  const { error: itemsError } =
+    data.items.length > 0
+      ? await supabase.from('sale_items').insert(
+          data.items.map((item) => ({
+            sale_id: sale.id,
+            product_id: item.product_id ?? null,
+            description: item.description,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+          }))
+        )
+      : { error: null }
 
   if (itemsError) {
+    // Sin productos la venta no sirve; cancelarla le devuelve el saldo anterior al cliente.
+    await supabase.from('sales').update({ status: 'cancelled' }).eq('id', sale.id)
     return { error: 'No se pudieron registrar los productos de la venta.' }
   }
 
@@ -107,6 +116,10 @@ export async function createSaleAction(input: unknown, options?: { skipRedirect?
 
   revalidatePath('/dashboard/sales')
   revalidatePath('/dashboard')
+  if (data.previous_balance > 0) {
+    revalidatePath('/dashboard/clients', 'layout')
+    revalidatePath('/dashboard/collections')
+  }
 
   if (options?.skipRedirect) {
     return { success: true, id: sale.id }
@@ -138,6 +151,7 @@ export async function cancelSaleAction(saleId: string) {
   revalidatePath('/dashboard/sales')
   revalidatePath(`/dashboard/sales/${saleId}`)
   revalidatePath('/dashboard/products')
+  revalidatePath('/dashboard/clients', 'layout')
   revalidatePath('/dashboard')
   return { success: true }
 }

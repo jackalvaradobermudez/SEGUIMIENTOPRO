@@ -25,9 +25,19 @@ export const saleSchema = z
     shipping_cost: z.coerce.number().min(0, 'El envío no puede ser negativo').default(0),
     payment_method: z.enum(['cash', 'transfer', 'card', 'other']),
     notes: z.string().optional().or(z.literal('')),
-    items: z.array(saleItemSchema).min(1, 'Agrega al menos un producto'),
+    /** Saldo anterior del cliente que se suma a esta venta. */
+    previous_balance: z.coerce.number().min(0).default(0),
+    items: z.array(saleItemSchema),
   })
   .superRefine((data, ctx) => {
+    if (data.items.length === 0 && data.previous_balance === 0) {
+      ctx.addIssue({ code: 'custom', message: 'Agrega al menos un producto', path: ['items'] })
+    }
+    // Un descuento mayor que el pedido rebajaría la deuda anterior sin decirlo.
+    const orderAmount = data.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) + data.shipping_cost
+    if (data.previous_balance > 0 && data.discount > orderAmount) {
+      ctx.addIssue({ code: 'custom', message: 'El descuento no puede ser mayor que el pedido', path: ['discount'] })
+    }
     if (data.sale_type === 'credit' && !data.due_date) {
       ctx.addIssue({
         code: 'custom',

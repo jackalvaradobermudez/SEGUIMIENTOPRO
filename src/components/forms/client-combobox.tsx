@@ -22,6 +22,9 @@ export type ClientOption = {
   discount_percent: number
   credit_days: number
   shipping_cost: number
+  /** Lo que debe de antes de usar el sistema y no está en ninguna venta. */
+  previous_balance: number
+  previous_balance_note: string | null
 }
 
 export function ClientCombobox({

@@ -63,17 +63,18 @@ interface StatementPDFButtonProps {
   sales: StatementSale[]
   business: ReceiptBusiness
   payments?: StatementPayment[]
+  previousBalance?: number
   id?: string
 }
 
-export function StatementPDFButton({ client, sales, business, payments, id }: StatementPDFButtonProps) {
+export function StatementPDFButton({ client, sales, business, payments, previousBalance, id }: StatementPDFButtonProps) {
   const [loading, setLoading] = useState(false)
 
   async function handleDownload() {
     setLoading(true)
     try {
       const { generateAccountStatement } = await import('@/lib/pdf/receipt')
-      await generateAccountStatement(client, sales, business, payments)
+      await generateAccountStatement(client, sales, business, payments, previousBalance)
     } catch {
       // silently fail
     } finally {

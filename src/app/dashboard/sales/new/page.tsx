@@ -11,19 +11,26 @@ export const metadata: Metadata = {
 }
 
 export default async function NewSalePage({ searchParams }: PageProps<'/dashboard/sales/new'>) {
-  const lines = parseCartLines((await searchParams).items)
+  const params = await searchParams
+  const lines = parseCartLines(params.items)
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
   const { clients, products } = await getSaleFormOptions(supabase, business.id)
+  const initialClient = clients.find((c) => c.id === params.client_id)
+  const onlyPreviousBalance = params.solo_saldo === '1' && (initialClient?.previous_balance ?? 0) > 0
   const { found, missing } = matchCartLines(lines, products)
 
   return (
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Nueva venta</h1>
-          <p className="page-subtitle">Registra una venta de contado o a crédito</p>
+          <h1 className="page-title">{onlyPreviousBalance ? 'Cobrar saldo anterior' : 'Nueva venta'}</h1>
+          <p className="page-subtitle">
+            {onlyPreviousBalance
+              ? 'Ponle fecha o divídelo en cuotas, sin agregar productos'
+              : 'Registra una venta de contado o a crédito'}
+          </p>
         </div>
       </div>
 
@@ -33,6 +40,8 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
           clients={clients}
           products={products}
           currency={business.currency}
+          initialClient={initialClient}
+          onlyPreviousBalance={onlyPreviousBalance}
           cartBusinessId={found.length > 0 ? business.id : undefined}
           initialItems={found.map(({ product, quantity }) => ({
             product_id: product.id,
