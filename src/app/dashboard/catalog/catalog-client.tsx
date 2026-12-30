@@ -1,222 +1,116 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
-import { toast } from 'sonner'
-import { Check, Package, Plus, Search } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { formatPoints } from '@/lib/points'
-import { addCatalogProductsAction } from './actions'
-import { formatCurrency } from '@/lib/utils'
-import { ProductPhoto } from '@/components/products/product-photo'
-import { searchProducts } from '@/lib/product-search'
-import type { CatalogProductRow } from './page'
+import { useMemo } from 'react'
+import { Package, Search } from 'lucide-react'
+import { useCatalog } from '@/components/catalog/catalog-provider'
+import { FiltersPanel } from '@/components/catalog/filters-panel'
+import { LineCard } from '@/components/catalog/line-card'
+import { NO_FILTERS, filterCatalog, type CatalogFilters } from '@/lib/catalog'
+import { groupLines } from '@/lib/product-lines'
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Maquillaje: 'bg-pink-100 text-pink-600',
-  'Cuidado de la Piel': 'bg-emerald-100 text-emerald-600',
-  Fragancias: 'bg-violet-100 text-violet-600',
-  'Cuidado del Cuerpo': 'bg-sky-100 text-sky-600',
-}
+const STOCK_FILTERS: { value: CatalogFilters['stock']; label: string }[] = [
+  { value: '', label: 'Todos' },
+  { value: 'con', label: 'Con existencias' },
+  { value: 'sin', label: 'Agotados' },
+]
 
-// El mismo límite de addCatalogProductsAction.
-const MAX_SELECTED = 100
+const chip = (active: boolean) =>
+  `rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+    active ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+  }`
 
-export default function CatalogClient({
-  catalog,
-  owned,
-  currency,
-}: {
-  catalog: CatalogProductRow[]
-  /** Fichas que ya están entre los productos del negocio. */
-  owned: string[]
-  currency: string
-}) {
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('')
-  const [visible, setVisible] = useState(60)
-  const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [saving, startSaving] = useTransition()
-  const ownedIds = useMemo(() => new Set(owned), [owned])
+export default function CatalogClient() {
+  const { items, filters, setFilters, visible, showMore } = useCatalog()
 
-  const categories = useMemo(() => {
-    const s = new Set(catalog.map((p) => p.category).filter((c): c is string => !!c))
-    return Array.from(s).sort()
-  }, [catalog])
-
-  const filtered = useMemo(() => {
-    return searchProducts(category ? catalog.filter((p) => p.category === category) : catalog, query)
-  }, [catalog, query, category])
-
-  function toggle(id: string) {
-    if (!selected.has(id) && selected.size >= MAX_SELECTED) {
-      toast.error(`Puedes agregar hasta ${MAX_SELECTED} productos a la vez. Agrega estos y sigue eligiendo.`)
-      return
-    }
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
-  }
-
-  function handleAdd() {
-    startSaving(async () => {
-      const result = await addCatalogProductsAction([...selected])
-      if (result.error) {
-        toast.error(result.error)
-        return
-      }
-      toast.success(result.added === 1 ? '1 producto agregado' : `${result.added} productos agregados`)
-      setSelected(new Set())
-    })
-  }
+  const categories = useMemo(
+    () => [...new Set(items.map((i) => i.category).filter((c): c is string => !!c))].sort(),
+    [items],
+  )
+  const found = useMemo(() => filterCatalog(items, filters), [items, filters])
+  const lines = useMemo(() => groupLines(found), [found])
+  const hasFilters = Object.values(filters).some(Boolean)
 
   return (
-    <>
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
           <h1 className="page-title">Catálogo</h1>
-          <p className="page-subtitle">Elige varios productos y agrégalos de una vez a tu listado</p>
+          <p className="page-subtitle">Elige productos y cantidades para pedir, vender o cotizar</p>
         </div>
       </div>
 
-      {/* Filtros */}
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div className="relative">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setVisible(60)
-            }}
-            placeholder="Buscar producto o SKU…"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)] sm:w-80"
-          />
+      <div className="mb-6 flex flex-col gap-3">
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-md">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+            <input
+              type="text"
+              value={filters.query}
+              onChange={(e) => setFilters({ query: e.target.value })}
+              placeholder="Buscar producto, tono o SKU…"
+              aria-label="Buscar en el catálogo"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)]"
+            />
+          </div>
+          <FiltersPanel />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setCategory('')}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-              category === '' ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            Todas
-          </button>
-          {categories.map((c) => (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Existencias">
+          {STOCK_FILTERS.map(({ value, label }) => (
             <button
-              key={c}
+              key={value}
               type="button"
-              onClick={() => setCategory(c)}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-                category === c ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+              aria-pressed={filters.stock === value}
+              onClick={() => setFilters({ stock: value })}
+              className={chip(filters.stock === value)}
             >
-              {c}
+              {label}
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Grid de productos */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {filtered.slice(0, visible).map((p) => {
-          const isOwned = ownedIds.has(p.id)
-          const isSelected = selected.has(p.id)
-          const color = CATEGORY_COLORS[p.category ?? ''] ?? 'bg-slate-100 text-slate-500'
-          return (
-            <div
-              key={p.id}
-              className={`group flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all hover:shadow-md ${
-                isSelected ? 'border-[var(--brand-500)] ring-2 ring-[var(--brand-500)]' : 'border-slate-100'
-              }`}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
+          {['', ...categories].map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={filters.category === c}
+              onClick={() => setFilters({ category: c })}
+              className={chip(filters.category === c)}
             >
-              <div className="relative aspect-square w-full overflow-hidden bg-white">
-                <ProductPhoto src={p.image_url} className="h-full w-full" iconSize={40} />
-                {p.category && (
-                  <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${color}`}>
-                    {p.category}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-1 flex-col gap-1 p-3">
-                <p className="line-clamp-3 text-sm font-semibold leading-tight text-[var(--text-primary)]" title={p.name}>
-                  {p.name}
-                </p>
-                {p.sku && <p className="text-xs text-[var(--text-secondary)]">SKU {p.sku}</p>}
-                {p.points != null && <p className="text-xs text-[var(--text-secondary)]">{formatPoints(p.points)} puntos</p>}
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2 pt-2">
-                  <span className="text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                    {formatCurrency(p.default_price, currency)}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isOwned || saving}
-                    aria-pressed={isSelected}
-                    aria-label={isOwned ? `${p.name}: ya lo tienes` : `Elegir ${p.name}`}
-                    onClick={() => toggle(p.id)}
-                    className={`inline-flex h-8 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold transition-colors ${
-                      isOwned
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : isSelected
-                          ? 'bg-[var(--brand-600)] text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-60'
-                    }`}
-                  >
-                    {isOwned || isSelected ? <Check size={12} /> : <Plus size={12} />}
-                    {isOwned ? 'Ya lo tienes' : isSelected ? 'Elegido' : 'Elegir'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        })}
+              {c || 'Todas las categorías'}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-[var(--text-secondary)]" aria-live="polite">
+          {found.length === 1 ? '1 producto' : `${found.length} productos`}
+          {lines.length < found.length && ` en ${lines.length} ${lines.length === 1 ? 'ficha' : 'fichas'}`}
+        </p>
       </div>
 
-      {filtered.length === 0 && (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+        {lines.slice(0, visible).map((line) => (
+          <LineCard key={line.key} line={line} />
+        ))}
+      </div>
+
+      {lines.length === 0 && (
         <div className="empty-placeholder mt-10">
           <Package size={32} color="var(--text-subtle)" />
           <p>No se encontraron productos en el catálogo.</p>
+          {hasFilters && (
+            <button type="button" className="placeholder-cta cursor-pointer" onClick={() => setFilters(NO_FILTERS)}>
+              Quitar la búsqueda y los filtros
+            </button>
+          )}
         </div>
       )}
 
-      {filtered.length > visible && (
+      {lines.length > visible && (
         <div className="mt-6 text-center">
-          <button
-            type="button"
-            onClick={() => setVisible((v) => v + 60)}
-            className="quick-link cursor-pointer"
-          >
-            Cargar más ({filtered.length - visible} restantes)
+          <button type="button" onClick={showMore} className="quick-link cursor-pointer">
+            Cargar más ({lines.length - visible} restantes)
           </button>
         </div>
       )}
-
-      {selected.size > 0 && <div className="h-28" aria-hidden />}
     </div>
-
-    {/* Fuera de la página: su animación y el recorte de .dashboard-main impiden fijar la barra desde dentro. */}
-    {selected.size > 0 && (
-      <div
-        className="fixed bottom-4 left-4 right-4 z-30 md:left-[calc(var(--sidebar-width)+3rem)] md:right-12 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-lg"
-        id="catalog-selection"
-      >
-        <p className="text-sm font-medium" aria-live="polite">
-          {selected.size === 1 ? '1 producto elegido' : `${selected.size} productos elegidos`}
-        </p>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" disabled={saving} onClick={() => setSelected(new Set())}>
-            Quitar selección
-          </Button>
-          <Button type="button" disabled={saving} onClick={handleAdd} id="add-selected">
-            {saving ? 'Agregando...' : 'Agregar a mis productos'}
-          </Button>
-        </div>
-      </div>
-    )}
-    </>
   )
 }

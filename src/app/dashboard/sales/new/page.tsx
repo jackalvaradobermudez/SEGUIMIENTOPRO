@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getSaleFormOptions } from '@/lib/supabase/sale-form-options'
+import { CartNotice } from '@/components/catalog/cart-notice'
+import { matchCartLines, parseCartLines } from '@/lib/catalog-cart'
 import { SaleForm } from '@/components/forms/sale-form'
 import type { Metadata } from 'next'
 
@@ -8,11 +10,13 @@ export const metadata: Metadata = {
   title: 'Nueva venta — SeguimientoPro',
 }
 
-export default async function NewSalePage() {
+export default async function NewSalePage({ searchParams }: PageProps<'/dashboard/sales/new'>) {
+  const lines = parseCartLines((await searchParams).items)
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
   const { clients, products } = await getSaleFormOptions(supabase, business.id)
+  const { found, missing } = matchCartLines(lines, products)
 
   return (
     <div className="dashboard-page animate-fade-in">
@@ -24,7 +28,19 @@ export default async function NewSalePage() {
       </div>
 
       <div className="max-w-2xl">
-        <SaleForm clients={clients} products={products} currency={business.currency} />
+        <CartNotice found={found.length} missing={missing} />
+        <SaleForm
+          clients={clients}
+          products={products}
+          currency={business.currency}
+          cartBusinessId={found.length > 0 ? business.id : undefined}
+          initialItems={found.map(({ product, quantity }) => ({
+            product_id: product.id,
+            description: product.name,
+            quantity,
+            unit_price: product.default_price,
+          }))}
+        />
       </div>
     </div>
   )

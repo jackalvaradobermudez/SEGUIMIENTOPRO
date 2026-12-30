@@ -19,10 +19,12 @@ import { orderTotals } from '@/lib/orders'
 import { formatPoints, formatUnits, type Quarter } from '@/lib/points'
 import type { OrderProduct } from '@/lib/supabase/get-order'
 import { orderSchema, type OrderFormData } from '@/lib/validations/order'
+import { takeCart } from '@/lib/use-catalog-cart'
 import { formatCurrency } from '@/lib/utils'
 
 export function OrderForm({
   orderId,
+  cartBusinessId,
   products,
   quarters,
   today,
@@ -32,6 +34,8 @@ export function OrderForm({
   defaultValues,
 }: {
   orderId: string
+  /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
+  cartBusinessId?: string
   products: OrderProduct[]
   quarters: Quarter[]
   today: string
@@ -71,8 +75,12 @@ export function OrderForm({
   const submit = (received: boolean) =>
     form.handleSubmit((values) => {
       startSaving(async () => {
+        const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined
         const result = await saveOrderAction(orderId, values, received)
-        if (result?.error) toast.error(result.error)
+        if (result?.error) {
+          restoreCart?.()
+          toast.error(result.error)
+        }
       })
     })
 

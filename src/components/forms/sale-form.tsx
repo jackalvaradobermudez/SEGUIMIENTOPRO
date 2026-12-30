@@ -52,16 +52,22 @@ import {
   MAX_INSTALLMENTS,
   buildInstallmentPlan,
 } from "@/lib/installments";
+import { takeCart } from "@/lib/use-catalog-cart";
 import { formatCurrency, formatDate, getPaymentMethodLabel } from "@/lib/utils";
 
 export function SaleForm({
   clients,
   products,
   currency,
+  cartBusinessId,
+  initialItems = [],
 }: {
   clients: ClientOption[]
   products: ProductOption[]
   currency: string
+  /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
+  cartBusinessId?: string
+  initialItems?: SaleFormData['items']
 }) {
   const [submitting, setSubmitting] = useState(false)
   const [autoDiscount, setAutoDiscount] = useState(false)
@@ -80,7 +86,10 @@ export function SaleForm({
       shipping_cost: 0,
       payment_method: "cash",
       notes: "",
-      items: [{ description: "", quantity: 1, unit_price: 0 }],
+      items:
+        initialItems.length > 0
+          ? initialItems
+          : [{ description: "", quantity: 1, unit_price: 0 }],
     },
   });
 
@@ -162,9 +171,11 @@ export function SaleForm({
 
   async function onSubmit(values: SaleFormData) {
     setSubmitting(true);
+    const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined;
     const result = await createSaleAction({ ...values, discount: effectiveDiscount });
 
     if (result && 'error' in result) {
+      restoreCart?.();
       toast.error(result.error);
       setSubmitting(false);
       return;

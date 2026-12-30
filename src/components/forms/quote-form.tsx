@@ -12,12 +12,14 @@ import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { takeCart } from '@/lib/use-catalog-cart'
 import { formatCurrency } from '@/lib/utils'
 import { quoteSchema, type QuoteFormData } from '@/lib/validations/quote'
 import type { SaleFormData } from '@/lib/validations/sale'
 
 export function QuoteForm({
   quoteId,
+  cartBusinessId,
   clients,
   products,
   today,
@@ -25,6 +27,8 @@ export function QuoteForm({
   defaultValues,
 }: {
   quoteId: string | null
+  /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
+  cartBusinessId?: string
   clients: ClientOption[]
   products: ProductOption[]
   today: string
@@ -71,8 +75,12 @@ export function QuoteForm({
 
   function onSubmit(values: QuoteFormData) {
     startSaving(async () => {
+      const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined
       const result = await saveQuoteAction(quoteId, { ...values, discount: effectiveDiscount })
-      if (result?.error) toast.error(result.error)
+      if (result?.error) {
+        restoreCart?.()
+        toast.error(result.error)
+      }
     })
   }
 
