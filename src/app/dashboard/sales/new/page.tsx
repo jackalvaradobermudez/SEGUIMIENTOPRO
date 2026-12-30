@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 }
 
 export default async function NewSalePage({ searchParams }: PageProps<'/dashboard/sales/new'>) {
-  const lines = parseCartLines((await searchParams).items)
+  const { items, client_id: clientId } = await searchParams
+  const lines = parseCartLines(items)
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
@@ -33,6 +34,7 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
         <SaleForm
           clients={clients}
           products={products}
+          initialClient={clients.find((client) => client.id === clientId)}
           currency={business.currency}
           today={todayISO(business.timezone)}
           cartBusinessId={found.length > 0 ? business.id : undefined}

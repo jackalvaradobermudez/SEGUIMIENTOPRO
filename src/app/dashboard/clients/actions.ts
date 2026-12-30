@@ -4,6 +4,9 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { parseBirthday } from '@/lib/birthday'
+import { OPEN_SALE_STATUSES } from '@/lib/sale-status'
+import { formatCurrency } from '@/lib/utils'
 import { clientSchema } from '@/lib/validations/client'
 import { checkClientLimit, FREE_PLAN_LIMITS } from '@/lib/plan-limits'
 
@@ -119,6 +122,24 @@ export async function deleteClientAction(clientId: string) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
+  const { data: openSales, error: debtError } = await supabase
+    .from('sales')
+    .select('balance')
+    .eq('client_id', clientId)
+    .eq('business_id', business.id)
+    .in('status', OPEN_SALE_STATUSES)
+    .gt('balance', 0)
+    .is('deleted_at', null)
+  if (debtError) {
+    return { error: 'No se pudo revisar si el cliente tiene deuda. Intenta de nuevo.' }
+  }
+  if (openSales.length > 0) {
+    const debt = openSales.reduce((sum, sale) => sum + (sale.balance ?? 0), 0)
+    return {
+      error: `Este cliente debe ${formatCurrency(debt, business.currency)}. Registra el pago o cancela la venta antes de eliminarlo.`,
+    }
+  }
+
   const { error } = await supabase
     .from('clients')
     .update({ deleted_at: new Date().toISOString() })
@@ -162,6 +183,11 @@ export async function bulkCreateClientsAction(clients: Array<{
     }
   }
 
+  const badBirthday = clients.find((client) => client.birthday?.trim() && !parseBirthday(client.birthday))
+  if (badBirthday) {
+    return { error: `La fecha de nacimiento de ${badBirthday.name} no es válida. Escríbela como día/mes/año.` }
+  }
+
   // Mapeamos los clientes para insertarlos en Supabase
   const rows = clients.map((client) => ({
     business_id: business.id,
@@ -171,7 +197,7 @@ export async function bulkCreateClientsAction(clients: Array<{
     address: client.address ? client.address.trim() : null,
     company: client.company ? client.company.trim() : null,
     id_number: client.id_number ? client.id_number.trim() : null,
-    birthday: client.birthday ? client.birthday.trim() : null,
+    birthday: client.birthday ? parseBirthday(client.birthday) : null,
     notes: client.notes ? client.notes.trim() : null,
     tags: null,
     deleted_at: null,

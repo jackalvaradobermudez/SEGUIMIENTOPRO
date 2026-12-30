@@ -13,7 +13,7 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { CalendarView } from '@/components/calendar/calendar-view'
 import { DayEventsPanel } from '@/components/calendar/day-events-panel'
-import { ReminderForm } from '@/components/forms/reminder-form'
+import { ReminderForm, type ReminderClient, type ReminderSale } from '@/components/forms/reminder-form'
 import { formatDate } from '@/lib/utils'
 import type { CalendarEvent } from '@/lib/calendar/aggregate-events'
 
@@ -22,11 +22,18 @@ export default function CalendarPageClient({
   month,
   events,
   currency,
+  today,
+  clients,
+  sales,
 }: {
   year: number
   month: number
   events: CalendarEvent[]
   currency: string
+  /** Hoy en la zona horaria del negocio. */
+  today: string
+  clients: ReminderClient[]
+  sales: ReminderSale[]
 }) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [reminderOpen, setReminderOpen] = useState(false)
@@ -52,6 +59,7 @@ export default function CalendarPageClient({
             year={year}
             month={month}
             events={events}
+            today={today}
             onSelectDate={setSelectedDate}
             selectedDate={selectedDate}
           />
@@ -91,7 +99,13 @@ export default function CalendarPageClient({
             <DialogTitle>Nuevo recordatorio</DialogTitle>
             <DialogDescription>Crea un recordatorio manual</DialogDescription>
           </DialogHeader>
-          <ReminderForm onSuccess={() => setReminderOpen(false)} />
+          <ReminderForm
+            clients={clients}
+            sales={sales}
+            currency={currency}
+            defaultDate={selectedDate ?? today}
+            onSuccess={() => setReminderOpen(false)}
+          />
         </DialogContent>
       </Dialog>
     </div>

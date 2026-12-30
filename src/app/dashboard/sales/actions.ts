@@ -83,29 +83,27 @@ export async function createSaleAction(
   return { success: true, id }
 }
 
-export async function cancelSaleAction(saleId: string) {
+const CANCEL_ERRORS: Record<string, string> = {
+  cancel_not_allowed: 'Esta venta ya está pagada o cancelada.',
+  cancel_has_payments: 'Esta venta tiene abonos. Recarga la página para indicar si devolviste el dinero.',
+}
+
+/** `refunded` es obligatorio si la venta tiene abonos: si se devolvieron, se anulan. */
+export async function cancelSaleAction(saleId: string, refunded: boolean | null) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  // La migración 014 devuelve los productos al inventario al cambiar el estado.
-  const { data: cancelled, error } = await supabase
-    .from('sales')
-    .update({ status: 'cancelled' })
-    .eq('id', saleId)
-    .eq('business_id', business.id)
-    .in('status', ['pending', 'partial', 'overdue'])
-    .select('id')
+  const { error } = await supabase.rpc('cancel_sale', {
+    p_sale_id: saleId,
+    p_business_id: business.id,
+    p_refunded: refunded,
+  })
 
   if (error) {
-    return { error: 'No se pudo cancelar la venta. Intenta de nuevo.' }
-  }
-  if (cancelled.length === 0) {
-    return { error: 'Esta venta ya está pagada o cancelada.' }
+    const known = Object.keys(CANCEL_ERRORS).find((code) => error.message.includes(code))
+    return { error: known ? CANCEL_ERRORS[known] : 'No se pudo cancelar la venta. Intenta de nuevo.' }
   }
 
-  revalidatePath('/dashboard/sales')
-  revalidatePath(`/dashboard/sales/${saleId}`)
-  revalidatePath('/dashboard/products')
-  revalidatePath('/dashboard')
+  revalidatePath('/dashboard', 'layout')
   return { success: true }
 }

@@ -74,10 +74,12 @@ export function SaleDetail({
   const [collectionOpen, setCollectionOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  /** Si se devolvió lo abonado; null mientras no se responda. */
+  const [refunded, setRefunded] = useState<boolean | null>(null)
 
   async function handleCancel() {
     setCancelling(true)
-    const result = await cancelSaleAction(sale.id)
+    const result = await cancelSaleAction(sale.id, sale.paid_amount > 0 ? refunded : null)
     if (result?.error) {
       toast.error(result.error)
       setCancelling(false)
@@ -332,11 +334,39 @@ export function SaleDetail({
               La venta #{sale.sale_number} pasará a estado cancelada y los productos con control de inventario volverán al stock. Esta acción no se puede deshacer desde aquí.
             </DialogDescription>
           </DialogHeader>
+          {sale.paid_amount > 0 && (
+            <fieldset className="flex flex-col gap-2 text-sm" disabled={cancelling} id="cancel-refund">
+              <legend className="mb-2 font-medium">
+                El cliente ya abonó {formatCurrency(sale.paid_amount, currency)}. ¿Le devolviste ese dinero?
+              </legend>
+              {[
+                { value: true, label: 'Sí, lo devolví', detail: 'Los abonos se anulan y dejan de sumar en lo recaudado.' },
+                { value: false, label: 'No, me quedo con él', detail: 'Los abonos se conservan y siguen sumando en lo recaudado.' },
+              ].map((option) => (
+                <label
+                  key={option.label}
+                  className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] p-3"
+                >
+                  <input
+                    type="radio"
+                    name="refunded"
+                    className="mt-1"
+                    checked={refunded === option.value}
+                    onChange={() => setRefunded(option.value)}
+                  />
+                  <span>
+                    <span className="block font-medium">{option.label}</span>
+                    <span className="text-muted-foreground">{option.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setCancelOpen(false)} disabled={cancelling}>
               Volver
             </Button>
-            <Button variant="destructive" onClick={handleCancel} disabled={cancelling} id="confirm-cancel-sale">
+            <Button variant="destructive" onClick={handleCancel} disabled={cancelling || (sale.paid_amount > 0 && refunded === null)} id="confirm-cancel-sale">
               {cancelling ? 'Cancelando...' : 'Cancelar venta'}
             </Button>
           </DialogFooter>

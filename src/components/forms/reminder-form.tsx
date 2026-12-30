@@ -1,12 +1,13 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useForm, type Resolver } from 'react-hook-form'
+import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Calendar as CalendarIcon, Cake, Phone, RefreshCw, Bell, Loader2 } from 'lucide-react'
 import { reminderSchema, type ReminderFormData } from '@/lib/validations/reminder'
 import { createReminderAction } from '@/app/dashboard/calendar/actions'
+import { ClientCombobox, type ClientOption } from '@/components/forms/client-combobox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -27,7 +28,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { cn, formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate } from '@/lib/utils'
 
 const TYPE_OPTIONS = [
   { value: 'collection', label: 'Cobro', icon: Phone },
@@ -37,7 +38,24 @@ const TYPE_OPTIONS = [
   { value: 'custom', label: 'Personalizado', icon: Bell },
 ] as const
 
-export function ReminderForm({ onSuccess }: { onSuccess: () => void }) {
+const NO_SALE = 'none'
+
+export type ReminderClient = Pick<ClientOption, 'id' | 'name' | 'phone'>
+export type ReminderSale = { id: string; sale_number: number; client_id: string; sale_date: string; balance: number | null }
+
+export function ReminderForm({
+  clients,
+  sales,
+  currency,
+  defaultDate,
+  onSuccess,
+}: {
+  clients: ReminderClient[]
+  sales: ReminderSale[]
+  currency: string
+  defaultDate: string
+  onSuccess: () => void
+}) {
   const [isPending, startTransition] = useTransition()
 
   const form = useForm<ReminderFormData>({
@@ -46,11 +64,21 @@ export function ReminderForm({ onSuccess }: { onSuccess: () => void }) {
       reminder_type: 'collection',
       title: '',
       description: '',
-      remind_at: new Date().toLocaleDateString('en-CA'),
+      remind_at: defaultDate,
       client_id: '',
       sale_id: '',
     },
   })
+
+  const clientId = useWatch({ control: form.control, name: 'client_id' })
+  const clientSales = clientId ? sales.filter((sale) => sale.client_id === clientId) : []
+  const saleLabel = (sale: ReminderSale) =>
+    `#${sale.sale_number} · ${formatDate(sale.sale_date)} · ${sale.balance ? `debe ${formatCurrency(sale.balance, currency)}` : 'pagada'}`
+
+  function selectClient(id: string) {
+    form.setValue('client_id', id)
+    form.setValue('sale_id', '')
+  }
 
   function onSubmit(values: ReminderFormData) {
     startTransition(async () => {
@@ -76,7 +104,7 @@ export function ReminderForm({ onSuccess }: { onSuccess: () => void }) {
               <Select value={field.value} onValueChange={field.onChange} disabled={isPending}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona tipo" />
+                    <SelectValue>{TYPE_OPTIONS.find((option) => option.value === field.value)?.label}</SelectValue>
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -154,34 +182,64 @@ export function ReminderForm({ onSuccess }: { onSuccess: () => void }) {
           )}
         />
 
-        <div className="grid grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="client_id"
-            render={({ field }) => (
-              <FormItem>
+        <FormField
+          control={form.control}
+          name="client_id"
+          render={({ field }) => (
+            <FormItem>
+              <div className="flex items-center justify-between">
                 <FormLabel>Cliente (opcional)</FormLabel>
-                <FormControl>
-                  <Input placeholder="ID del cliente" {...field} disabled={isPending} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                {field.value && (
+                  <button
+                    type="button"
+                    id="reminder-clear-client"
+                    className="text-sm text-primary hover:underline"
+                    onClick={() => selectClient('')}
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+              <ClientCombobox clients={clients} value={field.value ?? ''} onSelect={(client) => selectClient(client.id)} />
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {clientSales.length > 0 && (
           <FormField
             control={form.control}
             name="sale_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Venta (opcional)</FormLabel>
-                <FormControl>
-                  <Input placeholder="ID de la venta" {...field} disabled={isPending} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) => {
+              const selected = clientSales.find((sale) => sale.id === field.value)
+              return (
+                <FormItem>
+                  <FormLabel>Venta (opcional)</FormLabel>
+                  <Select
+                    value={field.value || NO_SALE}
+                    onValueChange={(value) => field.onChange(value === NO_SALE ? '' : value)}
+                    disabled={isPending}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue>{selected ? saleLabel(selected) : 'Ninguna'}</SelectValue>
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={NO_SALE}>Ninguna</SelectItem>
+                      {clientSales.map((sale) => (
+                        <SelectItem key={sale.id} value={sale.id}>
+                          {saleLabel(sale)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )
+            }}
           />
-        </div>
+        )}
 
         <Button type="submit" id="reminder-form-submit" disabled={isPending}>
           {isPending ? (

@@ -54,14 +54,26 @@ import {
   buildInstallmentPlan,
 } from "@/lib/installments";
 import { findShortages, formatUnits } from "@/lib/inventory";
+import { addDaysISO } from "@/lib/time";
 import { takeCart } from "@/lib/use-catalog-cart";
 import { formatCurrency, formatDate, getPaymentMethodLabel } from "@/lib/utils";
+
+/** Condiciones del grupo del cliente que cambian la venta. */
+function groupDefaults(client: ClientOption | undefined, saleDate: string) {
+  const creditDays = Number(client?.credit_days) || 0
+  return {
+    autoDiscount: (Number(client?.discount_percent) || 0) > 0,
+    shippingCost: Number(client?.shipping_cost) || 0,
+    dueDate: creditDays > 0 && saleDate ? addDaysISO(saleDate, creditDays) : null,
+  }
+}
 
 export function SaleForm({
   clients,
   products,
   currency,
   today,
+  initialClient,
   cartBusinessId,
   initialItems = [],
 }: {
@@ -70,28 +82,31 @@ export function SaleForm({
   currency: string
   /** Hoy en la zona horaria del negocio. */
   today: string
+  /** Cliente ya elegido al llegar desde su ficha. */
+  initialClient?: ClientOption
   /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
   cartBusinessId?: string
   initialItems?: SaleFormData['items']
 }) {
   const router = useRouter()
+  const initial = groupDefaults(initialClient, today)
   // Reintentar la misma venta no la duplica; cambiarla crea otra.
   const [attempt, setAttempt] = useState({ key: '', id: '' })
   const [submitting, setSubmitting] = useState(false)
-  const [autoDiscount, setAutoDiscount] = useState(false)
+  const [autoDiscount, setAutoDiscount] = useState(initial.autoDiscount)
 
   const form = useForm<SaleFormData>({
     // z.coerce fields make the resolver's input type diverge from SaleFormData; cast is safe at runtime.
     resolver: zodResolver(saleSchema) as Resolver<SaleFormData>,
     defaultValues: {
-      client_id: "",
+      client_id: initialClient?.id ?? "",
       sale_type: "cash",
       sale_date: today,
-      due_date: "",
+      due_date: initial.dueDate ?? "",
       installments: 1,
       installment_frequency: "monthly",
       discount: 0,
-      shipping_cost: 0,
+      shipping_cost: initial.shippingCost,
       payment_method: "cash",
       notes: "",
       items:
@@ -150,22 +165,11 @@ export function SaleForm({
       : [];
 
   function applyGroupDefaults(client: ClientOption) {
-    const percent = Number(client.discount_percent) || 0
-    const creditDays = Number(client.credit_days) || 0
-    const shippingCost = Number(client.shipping_cost) || 0
-
-    setAutoDiscount(percent > 0)
+    const { autoDiscount, shippingCost, dueDate } = groupDefaults(client, form.getValues("sale_date"))
+    setAutoDiscount(autoDiscount)
     form.setValue("discount", 0)
     form.setValue("shipping_cost", shippingCost)
-
-    if (creditDays > 0) {
-      const saleDate = form.getValues("sale_date")
-      if (saleDate) {
-        const due = new Date(`${saleDate}T00:00:00`)
-        due.setDate(due.getDate() + creditDays)
-        form.setValue("due_date", due.toISOString().split("T")[0])
-      }
-    }
+    if (dueDate) form.setValue("due_date", dueDate)
   }
 
   function handleSelectClient(client: ClientOption) {

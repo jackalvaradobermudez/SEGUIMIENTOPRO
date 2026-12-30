@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { MessageCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { getEffectiveSaleStatus } from '@/lib/sale-status'
+import { todayISO } from '@/lib/time'
 import { formatCurrency, formatDate, buildWhatsAppUrl } from '@/lib/utils'
 import type { Metadata } from 'next'
 
@@ -30,7 +32,7 @@ export default async function PipelinePage() {
   const [{ data: sales }, { data: clients }] = await Promise.all([
     supabase
       .from('sales')
-      .select('id, sale_number, due_date, balance, status, client_id')
+      .select('id, sale_number, due_date, balance, paid_amount, status, client_id')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .neq('status', 'cancelled')
@@ -45,9 +47,8 @@ export default async function PipelinePage() {
   const clientMap = new Map((clients ?? []).map((c) => [c.id, c]))
 
   const groups: Record<string, SaleRow[]> = { pending: [], partial: [], overdue: [], paid: [] }
-  for (const s of sales ?? []) {
-    if (s.status in groups) groups[s.status].push(s as SaleRow)
-  }
+  const today = todayISO(business.timezone)
+  for (const s of sales ?? []) groups[getEffectiveSaleStatus(s, today)]?.push(s)
 
   return (
     <div className="dashboard-page animate-fade-in">

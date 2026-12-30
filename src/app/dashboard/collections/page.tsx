@@ -6,6 +6,7 @@ import { DueReminders } from '@/components/collections/due-reminders'
 import { isCollectionTime, nextCollectionSlot } from '@/lib/reminders/collection-days'
 import { toReminderRow } from '@/lib/reminders/due-rows'
 import { loadDueReminders } from '@/lib/reminders/load'
+import { loadBrokenPromises } from '@/lib/promises'
 import { groupReceivablesBySale } from '@/lib/receivables'
 import { installmentLabel } from '@/lib/installments'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -23,17 +24,6 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Cobros — SeguimientoPro',
-}
-
-interface BrokenPromiseEntry {
-  saleId: string
-  clientId: string
-  saleNumber: number
-  balance: number
-  promisedDate: string
-  promisedAmount: number | null
-  clientName: string
-  clientPhone: string | null
 }
 
 interface CriticalEntry {
@@ -79,7 +69,7 @@ export default async function CollectionsPage() {
 
   const [
     { data: upcomingRaw },
-    { data: brokenSaleIds },
+    brokenPromises,
     { data: overdueRaw },
     reminders,
     { data: recentReminders },
@@ -91,13 +81,7 @@ export default async function CollectionsPage() {
       .eq('business_id', business.id)
       .order('due_date', { ascending: true })
       .limit(20),
-    // Promesas incumplidas: sales con due_date pasado que tienen collection_action con result=promised
-    supabase
-      .from('collection_actions')
-      .select('sale_id, promised_date, promised_amount')
-      .eq('business_id', business.id)
-      .eq('result', 'promised')
-      .lte('promised_date', today),
+    loadBrokenPromises(supabase, business.id, today),
     supabase
       .from('v_receivables')
       .select('sale_id, balance, sale_number, client_id')
@@ -119,44 +103,7 @@ export default async function CollectionsPage() {
   const criticalRaw = overdueSales.slice(0, 10)
   const hasOverdue = totalOverdue > 0
 
-  // Construir broken promises: combinar brokenSaleIds con los sales que aún tienen balance
-  const brokenPromiseMap = new Map<string, { promisedDate: string; promisedAmount: number | null }>()
-  for (const action of brokenSaleIds ?? []) {
-    if (!brokenPromiseMap.has(action.sale_id)) {
-      brokenPromiseMap.set(action.sale_id, {
-        promisedDate: action.promised_date ?? '',
-        promisedAmount: action.promised_amount,
-      })
-    }
-  }
-
-  // Obtener las sales reales de esas promesas para filtrar por balance > 0
-  let brokenList: BrokenPromiseEntry[] = []
-  if (brokenPromiseMap.size > 0) {
-    const { data: brokenSales } = await supabase
-      .from('sales')
-      .select('id, balance, sale_number, client_id')
-      .in('id', Array.from(brokenPromiseMap.keys()))
-      .gt('balance', 0)
-      .is('deleted_at', null)
-
-    brokenList = (brokenSales ?? []).map((s) => {
-      const bp = brokenPromiseMap.get(s.id)!
-      return {
-        saleId: s.id,
-        clientId: s.client_id,
-        saleNumber: s.sale_number,
-        // balance es GENERATED — nullable en el tipo TS pero siempre tiene valor
-        balance: s.balance ?? 0,
-        promisedDate: bp.promisedDate,
-        promisedAmount: bp.promisedAmount,
-        clientName: '',
-        clientPhone: null,
-      }
-    })
-  }
-
-  const hasBrokenPromises = brokenList.length > 0
+  const brokenClients = new Set(brokenPromises.map((b) => b.clientId)).size
 
   const todayReminders = (recentReminders ?? []).filter((r) => actionDateISO(r.created_at, business.timezone) === today)
 
@@ -164,7 +111,7 @@ export default async function CollectionsPage() {
   // upcomingRaw tiene client_id nullable (tipo generado de view); filtramos los no-nulos
   const allClientIds = collectClientIds(
     todayReminders,
-    brokenList.length > 0 ? brokenList.map(b => ({ client_id: b.clientId })) : [],
+    brokenPromises,
     criticalRaw,
     (upcomingRaw ?? []).filter((u): u is typeof u & { client_id: string } => u.client_id !== null),
   )
@@ -188,11 +135,7 @@ export default async function CollectionsPage() {
     closedNote = `Ahora no se permite enviar cobros. Podrás hacerlo ${next.date === today ? 'hoy' : `el ${formatDate(next.date)}`} desde las ${next.hour} a. m.`
   }
 
-  brokenList = brokenList.map((b) => ({
-    ...b,
-    clientName: clientMap.get(b.clientId)?.name ?? '—',
-    clientPhone: clientMap.get(b.clientId)?.phone ?? null,
-  }))
+  const brokenList = brokenPromises.map((b) => ({ ...b, clientName: clientMap.get(b.clientId)?.name ?? '—' }))
 
   const criticalList: CriticalEntry[] = criticalRaw.map((c) => ({
     ...c,
@@ -234,12 +177,12 @@ export default async function CollectionsPage() {
         </Alert>
       )}
 
-      {hasBrokenPromises && (
+      {brokenClients > 0 && (
         <Alert className="mb-6 border-[var(--warning)] text-[var(--warning)]">
           <AlertTriangle className="size-4" />
           <AlertTitle>Promesas incumplidas</AlertTitle>
           <AlertDescription>
-            {brokenList.length} {brokenList.length === 1 ? 'cliente prometió pagar y no cumplió.' : 'clientes prometieron pagar y no cumplieron.'}
+            {brokenClients} {brokenClients === 1 ? 'cliente prometió pagar y no cumplió.' : 'clientes prometieron pagar y no cumplieron.'}
           </AlertDescription>
         </Alert>
       )}
@@ -253,11 +196,11 @@ export default async function CollectionsPage() {
         <div className="sp-card">
           <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
             <Clock size={18} className="text-slate-400" />
-            <h3 className="text-base font-bold text-[var(--text-primary)]">Promesas pendientes</h3>
+            <h3 className="text-base font-bold text-[var(--text-primary)]">Promesas incumplidas</h3>
           </div>
           <div className="sp-card-content !pt-2">
             {brokenList.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">Sin promesas pendientes.</p>
+              <p className="text-sm text-[var(--text-muted)]">Sin promesas incumplidas.</p>
             ) : (
               <div className="flex flex-col gap-3">
                 {brokenList.map((bp) => (
