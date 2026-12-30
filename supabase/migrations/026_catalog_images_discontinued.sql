@@ -33,6 +33,10 @@ FROM (VALUES
   ('Brocha Ovalada para bases Mary Kay', 'brocha-ovalada'),
   ('Minimizador de Apariencia de Bolsas Mary Kay', 'minimizador-de-bolsas'),
   ('Mascarilla Hidratante en Crema Mary Kay Edicion Limitada', 'mascarilla-hidratante-en-crema'),
-  ('Mascarilla Humectante en Gel Efecto Renovador TimeWise', 'mascarilla-en-gel-timewise')
+  ('Mascarilla Humectante en Gel Efecto Renovador TimeWise', 'mascarilla-en-gel-timewise'),
+  ('Aceite Nutriente Mary Kay Naturally', 'aceite-nutriente'),
+  ('Paleta de Sombra de Matices Calidos Mary Kay - Edicion Limitada', 'paleta-matices-calidos'),
+  ('Fragancia Mary Kay At Play', '10197360'),
+  ('Locion Facial Hidratante Intensiva FPS 30 MKMen', '10270021')
 ) AS v(name, file)
 WHERE c.sku IS NULL AND c.image_url IS NULL AND c.name = v.name;
