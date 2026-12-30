@@ -104,6 +104,28 @@ describe('planReminders', () => {
   })
 })
 
+describe('paid claims', () => {
+  const today = '2027-02-10'
+  const row = (sale_id: string, due_date: string): Receivable => ({
+    sale_id, client_id: 'c1', sale_number: 7, installment_number: null, installment_count: null, due_date, balance: 50000,
+  })
+  const plan = (receivables: Receivable[], sent: string[] = []) =>
+    planReminders({
+      receivables, contacts: [], sentKeys: new Set(sent), channel: 'whatsapp', today,
+      paidClaims: new Map([['s1:0:2027-02-08', '2027-02-09']]),
+    })
+
+  it('shows the claim even when no reminder is due, without allowing a message', () => {
+    expect(plan([row('s1', '2027-02-08')])[0].block).toEqual({ reason: 'paid_claim', date: '2027-02-09' })
+  })
+
+  it('keeps reminding the other debts of the client', () => {
+    const [reminder] = plan([row('s1', '2027-02-08'), row('s2', today)])
+    expect(reminder.items.map((i) => i.saleId)).toEqual(['s2'])
+    expect(reminder.block).toBeNull()
+  })
+})
+
 describe('reminderMessage', () => {
   const item = {
     key: 'k', stage: 'due' as const, saleId: 's1', saleNumber: 7, installmentNumber: null, installmentCount: null,

@@ -90,7 +90,7 @@ export default async function CollectionsPage() {
     loadDueReminders(supabase, business, 'whatsapp'),
     supabase
       .from('contact_reminders')
-      .select('id, client_id, created_at')
+      .select('id, client_id, created_at, automatic, status')
       .eq('business_id', business.id)
       .eq('channel', 'whatsapp')
       .gte('created_at', addDaysISO(today, -1))
@@ -105,7 +105,9 @@ export default async function CollectionsPage() {
 
   const brokenClients = new Set(brokenPromises.map((b) => b.clientId)).size
 
-  const todayReminders = (recentReminders ?? []).filter((r) => actionDateISO(r.created_at, business.timezone) === today)
+  const todayReminders = (recentReminders ?? []).filter(
+    (r) => r.status !== 'failed' && actionDateISO(r.created_at, business.timezone) === today,
+  )
 
   // Resolver nombres de clientes de todas las fuentes
   // upcomingRaw tiene client_id nullable (tipo generado de view); filtramos los no-nulos
@@ -126,6 +128,8 @@ export default async function CollectionsPage() {
     id: r.id,
     clientName: clientMap.get(r.client_id)?.name ?? '—',
     time: timeFormat.format(new Date(r.created_at)),
+    automatic: r.automatic,
+    status: r.status,
   }))
 
   const hour = currentHour(business.timezone)

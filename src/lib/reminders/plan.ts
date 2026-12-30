@@ -10,6 +10,9 @@ export const LOOKAHEAD_DAYS = 8
 /** "Una misma semana" se cuenta como 7 días corridos, la lectura más estricta de la ley. */
 export const WEEK_DAYS = 7
 
+/** El último aviso es a los 10 días; una semana de margen cubre festivos y fallos sin escribir por deudas viejas. */
+export const MAX_OVERDUE_DAYS = 17
+
 export type ReminderItem = {
   key: string
   stage: Stage
@@ -38,6 +41,7 @@ export type Block =
   | { reason: 'contacted_today' }
   | { reason: 'other_channel'; date: string }
   | { reason: 'promise'; date: string }
+  | { reason: 'paid_claim'; date: string }
 
 export type ClientReminder = { clientId: string; items: ReminderItem[]; total: number; block: Block | null }
 
@@ -65,15 +69,20 @@ export function contactBlock(contacts: PastContact[], channel: Channel, today: s
   return other ? { reason: 'other_channel', date: other } : null
 }
 
+/** Venta, cuota y vencimiento, sin la etapa: identifica el cobro en todos sus recordatorios. */
+export const debtOf = (key: string) => key.slice(key.indexOf(':') + 1)
+
 /** Un recordatorio por cliente, con todos los cobros que toca recordarle hoy. */
 export function planReminders(params: {
   receivables: Receivable[]
   contacts: PastContact[]
   sentKeys: Set<string>
+  /** Cobros que el cliente dice haber pagado y el negocio no ha revisado, con la fecha del aviso. */
+  paidClaims?: Map<string, string>
   channel: Channel
   today: string
 }): ClientReminder[] {
-  const { receivables, contacts, sentKeys, channel, today } = params
+  const { receivables, contacts, sentKeys, channel, today, paidClaims = new Map<string, string>() } = params
 
   const promises = new Map<string, string>()
   const contactsByClient = new Map<string, PastContact[]>()
@@ -88,10 +97,13 @@ export function planReminders(params: {
   const byClient = new Map<string, ReminderItem[]>()
   for (const r of receivables) {
     if (!r.sale_id || !r.client_id || !r.due_date || !r.sale_number || !(r.balance && r.balance > 0)) continue
-    const stage = stageOn(r.due_date, today)
+    const debt = `${r.sale_id}:${r.installment_number ?? 0}:${r.due_date}`
+    // Un pago por revisar se muestra aunque hoy no toque recordarlo.
+    const claimed = paidClaims.has(debt)
+    const stage = stageOn(r.due_date, today) ?? (claimed ? 'soon' : null)
     if (!stage) continue
-    const key = `${stage}:${r.sale_id}:${r.installment_number ?? 0}:${r.due_date}`
-    if (sentKeys.has(key)) continue
+    const key = `${stage}:${debt}`
+    if (sentKeys.has(key) && !claimed) continue
     byClient.set(r.client_id, [
       ...(byClient.get(r.client_id) ?? []),
       {
@@ -109,17 +121,22 @@ export function planReminders(params: {
 
   return [...byClient]
     .map(([clientId, all]) => {
-      const free = all.filter((i) => !promises.has(i.saleId))
-      // Con todo prometido, se muestra el cliente pero no se le escribe hasta la fecha.
+      const free = all.filter((i) => !promises.has(i.saleId) && !paidClaims.has(debtOf(i.key)))
+      // Con todo prometido o por revisar, se muestra el cliente pero no se le escribe.
       const items = (free.length > 0 ? free : all).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-      const promise = free.length === 0 ? all.map((i) => promises.get(i.saleId)!).sort()[0] : null
+      const earliest = (dates: (string | undefined)[]) =>
+        free.length === 0 ? dates.filter((d) => d !== undefined).sort()[0] : undefined
+      const claim = earliest(all.map((i) => paidClaims.get(debtOf(i.key))))
+      const promise = earliest(all.map((i) => promises.get(i.saleId)))
       return {
         clientId,
         items,
         total: items.reduce((sum, i) => sum + i.balance, 0),
-        block: promise
-          ? ({ reason: 'promise', date: promise } as const)
-          : contactBlock(contactsByClient.get(clientId) ?? [], channel, today),
+        block: claim
+          ? ({ reason: 'paid_claim', date: claim } as const)
+          : promise
+            ? ({ reason: 'promise', date: promise } as const)
+            : contactBlock(contactsByClient.get(clientId) ?? [], channel, today),
       }
     })
     .sort((a, b) => a.items[0].dueDate.localeCompare(b.items[0].dueDate))

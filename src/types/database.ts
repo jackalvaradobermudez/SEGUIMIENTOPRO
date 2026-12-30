@@ -505,6 +505,14 @@ export type Database = {
       }
       contact_reminders: {
         Row: {
+          auto_replied_at: string | null
+          automatic: boolean
+          error_code: number | null
+          message_id: string | null
+          paid_claim_closed_at: string | null
+          paid_claimed_at: string | null
+          status: string
+          to_phone: string | null
           business_id: string
           channel: string
           client_id: string
@@ -514,6 +522,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_replied_at?: string | null
+          automatic?: boolean
+          error_code?: number | null
+          message_id?: string | null
+          paid_claim_closed_at?: string | null
+          paid_claimed_at?: string | null
+          status?: string
+          to_phone?: string | null
           business_id: string
           channel: string
           client_id: string
@@ -522,6 +538,14 @@ export type Database = {
           keys: string[]
         }
         Update: {
+          auto_replied_at?: string | null
+          automatic?: boolean
+          error_code?: number | null
+          message_id?: string | null
+          paid_claim_closed_at?: string | null
+          paid_claimed_at?: string | null
+          status?: string
+          to_phone?: string | null
           business_id?: string
           channel?: string
           client_id?: string
@@ -1828,6 +1852,45 @@ export type Database = {
             foreignKeyName: "whatsapp_templates_business_id_fkey"
             columns: ["business_id"]
             isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_senders: {
+        Row: {
+          business_id: string
+          contact_phone: string
+          created_at: string
+          enabled: boolean
+          paused_at: string | null
+          paused_reason: string | null
+          phone_number_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          contact_phone: string
+          created_at?: string
+          enabled?: boolean
+          paused_at?: string | null
+          paused_reason?: string | null
+          phone_number_id: string
+        }
+        Update: {
+          business_id?: string
+          contact_phone?: string
+          created_at?: string
+          enabled?: boolean
+          paused_at?: string | null
+          paused_reason?: string | null
+          phone_number_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_senders_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
             referencedRelation: "businesses"
             referencedColumns: ["id"]
           },

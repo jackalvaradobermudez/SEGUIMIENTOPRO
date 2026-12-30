@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Check, Clock, MessageCircle, ShieldQuestion } from 'lucide-react'
 import { toast } from 'sonner'
-import { sendReminderAction, undoReminderAction } from '@/app/dashboard/collections/actions'
+import { closePaidClaimAction, sendReminderAction, undoReminderAction } from '@/app/dashboard/collections/actions'
 import { Button } from '@/components/ui/button'
 import { formatCurrency } from '@/lib/utils'
 
@@ -20,9 +20,18 @@ export type ReminderRow = {
   | { status: 'ready'; url: string; message: string }
   | { status: 'ask'; url: string }
   | { status: 'waiting'; note: string }
+  | { status: 'claimed'; note: string }
 )
 
-export type SentRow = { id: string; clientName: string; time: string }
+export type SentRow = {
+  id: string
+  clientName: string
+  time: string
+  automatic: boolean
+  status: string
+}
+
+const STATUS_LABEL: Record<string, string> = { sent: 'enviado', delivered: 'entregado', read: 'leído' }
 
 function Row({ row, currency, canSend }: { row: ReminderRow; currency: string; canSend: boolean }) {
   const [sending, setSending] = useState(false)
@@ -32,6 +41,14 @@ function Row({ row, currency, canSend }: { row: ReminderRow; currency: string; c
     const result = await sendReminderAction(row.clientId, row.keys)
     setSending(false)
     if (result.error) toast.error(result.error, { duration: 10_000 })
+  }
+
+  async function handleNotPaid() {
+    setSending(true)
+    const result = await closePaidClaimAction(row.clientId)
+    setSending(false)
+    if (result.error) toast.error(result.error)
+    else toast.success('El cobro vuelve a la lista cuando toque recordarlo.')
   }
 
   return (
@@ -80,6 +97,22 @@ function Row({ row, currency, canSend }: { row: ReminderRow; currency: string; c
         </Button>
       )}
 
+      {row.status === 'claimed' && (
+        <>
+          <p className="flex items-center gap-2 text-[var(--text-secondary)]">
+            <Check size={14} className="shrink-0" /> {row.note}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" className="h-11" disabled={sending} onClick={handleNotPaid}>
+              No encontré el pago
+            </Button>
+            <Button className="h-11" nativeButton={false} render={<Link href={`/dashboard/sales/${row.details[0].saleId}`} />}>
+              Registrar abono
+            </Button>
+          </div>
+        </>
+      )}
+
       {row.status === 'waiting' && (
         <p className="flex items-center gap-2 text-[var(--text-secondary)]">
           <Clock size={14} className="shrink-0" /> {row.note}
@@ -102,11 +135,16 @@ function Sent({ row }: { row: SentRow }) {
       <span className="flex min-w-0 items-center gap-2">
         <Check size={14} className="shrink-0 text-[var(--success-500)]" />
         <span className="truncate">{row.clientName}</span>
-        <span className="text-[var(--text-secondary)]">{row.time}</span>
+        <span className="shrink-0 text-[var(--text-secondary)]">
+          {row.time}
+          {row.automatic && ` · automático${STATUS_LABEL[row.status] ? `, ${STATUS_LABEL[row.status]}` : ''}`}
+        </span>
       </span>
-      <Button variant="ghost" size="sm" onClick={undo} disabled={pending} aria-label={`Deshacer el envío a ${row.clientName}`}>
-        No lo envié
-      </Button>
+      {!row.automatic && (
+        <Button variant="ghost" size="sm" onClick={undo} disabled={pending} aria-label={`Deshacer el envío a ${row.clientName}`}>
+          No lo envié
+        </Button>
+      )}
     </li>
   )
 }
@@ -124,6 +162,7 @@ export function DueReminders({
   closedNote: string | null
 }) {
   const groups = [
+    { title: 'Dicen que ya pagaron', rows: rows.filter((r) => r.status === 'claimed') },
     { title: 'Listos para enviar', rows: rows.filter((r) => r.status === 'ready') },
     { title: 'Falta la autorización del cliente', rows: rows.filter((r) => r.status === 'ask') },
     { title: 'En espera', rows: rows.filter((r) => r.status === 'waiting') },
