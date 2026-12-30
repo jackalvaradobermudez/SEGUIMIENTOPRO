@@ -102,6 +102,21 @@ export async function upsertGoalAction(formData: FormData) {
   return { success: true }
 }
 
+export async function setWhatsAppAutoAction(enabled: boolean) {
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('whatsapp_senders')
+    .update({ enabled: enabled === true, paused_at: null, paused_reason: null })
+    .eq('business_id', business.id)
+    .select('business_id')
+  if (error || data.length === 0) return { error: 'No se pudo guardar. Intenta de nuevo.' }
+
+  revalidatePath('/dashboard/settings')
+  return { success: true }
+}
+
 const emailPreferencesSchema = z.object({
   clientAlerts: z.boolean(),
   weeklySummary: z.boolean(),

@@ -2,11 +2,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { todayISO } from '@/lib/time'
 import { isCollectionDay, isMonday, shiftISO } from '@/lib/reminders/collection-days'
 import { loadDueReminders, logReminder } from '@/lib/reminders/load'
+import { MAX_OVERDUE_DAYS } from '@/lib/reminders/plan'
 import { clientAlertEmail, weeklySummaryEmail } from './messages'
 import { sendEmail } from './send'
-
-/** El último aviso es a los 10 días; una semana de margen cubre festivos y fallos sin escribir por deudas viejas. */
-const MAX_OVERDUE_DAYS = 17
 
 type Admin = ReturnType<typeof createAdminClient>
 type Business = {

@@ -50,6 +50,24 @@ export async function undoReminderAction(reminderId: string) {
   return { success: true }
 }
 
+/** El negocio revisó y el pago no llegó: el cobro vuelve al calendario de avisos. */
+export async function closePaidClaimAction(clientId: string) {
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('contact_reminders')
+    .update({ paid_claim_closed_at: new Date().toISOString() })
+    .eq('client_id', clientId)
+    .eq('business_id', business.id)
+    .not('paid_claimed_at', 'is', null)
+    .is('paid_claim_closed_at', null)
+  if (error) return { error: 'No se pudo guardar. Intenta de nuevo.' }
+
+  revalidatePath('/dashboard', 'layout')
+  return { success: true }
+}
+
 export async function revokeConsentAction(clientId: string, channel: 'whatsapp' | 'email') {
   if (!['whatsapp', 'email'].includes(channel)) return { error: 'Canal inválido' }
   const business = await getActiveBusiness()

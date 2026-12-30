@@ -7,6 +7,7 @@ import { GoalForm } from '@/components/forms/goal-form'
 import { ChangePasswordForm } from '@/components/forms/change-password-form'
 import { AccountDangerZone } from '@/components/settings/account-danger-zone'
 import { WhatsAppTemplatesSection } from '@/components/settings/whatsapp-templates-section'
+import { WhatsAppAutoCard } from '@/components/settings/whatsapp-auto-card'
 import { NotificationsSettingsCard } from '@/components/settings/notifications-settings-card'
 import { AuditLogSection } from '@/components/settings/audit-log-section'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -41,6 +42,12 @@ export default async function SettingsPage() {
     .from('businesses')
     .select('email_client_alerts, email_weekly_summary')
     .eq('id', business.id)
+    .maybeSingle()
+
+  const { data: whatsAppSender } = await supabase
+    .from('whatsapp_senders')
+    .select('enabled, paused_reason')
+    .eq('business_id', business.id)
     .maybeSingle()
 
   return (
@@ -123,6 +130,10 @@ export default async function SettingsPage() {
         </Card>
 
         <WhatsAppTemplatesSection />
+
+        {whatsAppSender && (
+          <WhatsAppAutoCard enabled={whatsAppSender.enabled} pausedReason={whatsAppSender.paused_reason} />
+        )}
 
         <NotificationsSettingsCard
           emailPreferences={{

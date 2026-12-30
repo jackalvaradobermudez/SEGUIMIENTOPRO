@@ -12,6 +12,8 @@ function blockNote(block: Block): string {
       return 'Ya lo contactaste hoy. La ley permite un contacto de cobro al día.'
     case 'other_channel':
       return `Lo contactaste por otro medio el ${formatDate(block.date)}. Por WhatsApp puedes desde el ${formatDate(nearestCollectionDay(shiftISO(block.date, WEEK_DAYS), 1))}.`
+    case 'paid_claim':
+      return `Avisó el ${formatDate(block.date)} que ya pagó. Revísalo y registra el abono.`
     case 'promise':
       return `Prometió pagar el ${formatDate(block.date)}. Se retoma si no cumple.`
   }
@@ -37,6 +39,8 @@ export function toReminderRow(
     })),
     keys: items.map((i) => i.key),
   }
+
+  if (block?.reason === 'paid_claim') return { ...base, status: 'claimed', note: blockNote(block) }
 
   const phone = client.phone?.trim()
   if (!phone) return { ...base, status: 'waiting', note: 'Este cliente no tiene teléfono guardado.' }
