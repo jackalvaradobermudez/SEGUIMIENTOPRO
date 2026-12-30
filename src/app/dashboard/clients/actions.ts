@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { parseBirthday } from '@/lib/birthday'
+import { splitClients } from '@/lib/import-duplicates'
+import { fetchAll } from '@/lib/supabase/fetch-all'
 import { OPEN_SALE_STATUSES } from '@/lib/sale-status'
 import { formatCurrency } from '@/lib/utils'
 import { clientSchema } from '@/lib/validations/client'
@@ -155,7 +157,7 @@ export async function deleteClientAction(clientId: string) {
   return { success: true }
 }
 
-export async function bulkCreateClientsAction(clients: Array<{
+export async function bulkCreateClientsAction(input: Array<{
   name: string
   phone?: string | null
   email?: string | null
@@ -168,15 +170,23 @@ export async function bulkCreateClientsAction(clients: Array<{
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  if (business.plan !== 'pro') {
-    const { count } = await supabase
+  const existing = await fetchAll((from, to) =>
+    supabase
       .from('clients')
-      .select('id', { count: 'exact', head: true })
+      .select('name, phone, email, id_number')
       .eq('business_id', business.id)
       .is('deleted_at', null)
+      .order('id')
+      .range(from, to),
+  )
+  if (!existing) return { error: 'No se pudieron leer tus clientes. No se importó nada; intenta de nuevo.' }
+  const { fresh: clients, repeated } = splitClients(input, existing)
+  const summary = { success: true, count: clients.length, repeated: repeated.map((client) => client.name) }
+  if (clients.length === 0) return summary
 
-    if ((count ?? 0) + clients.length > FREE_PLAN_LIMITS.clients) {
-      const remaining = Math.max(FREE_PLAN_LIMITS.clients - (count ?? 0), 0)
+  if (business.plan !== 'pro') {
+    if (existing.length + clients.length > FREE_PLAN_LIMITS.clients) {
+      const remaining = Math.max(FREE_PLAN_LIMITS.clients - existing.length, 0)
       return {
         error: `El plan Gratis permite hasta ${FREE_PLAN_LIMITS.clients} clientes. Te quedan ${remaining} disponibles — actualiza a PRO en Configuración → Plan para importar sin límite.`,
       }
@@ -211,5 +221,5 @@ export async function bulkCreateClientsAction(clients: Array<{
   }
 
   revalidatePath('/dashboard/clients')
-  return { success: true, count: rows.length }
+  return summary
 }

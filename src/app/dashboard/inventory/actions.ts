@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { MAX_LINES } from '@/lib/catalog-cart'
 
+const NOT_TRACKED = 'Este producto no lleva control de existencias. Actívalo en Productos, «Editar», con la casilla «Controlar inventario».'
+
 const movementSchema = z.object({
   productId: z.string().uuid(),
   type: z.enum(['entrada', 'salida']),
@@ -26,7 +28,7 @@ export async function registerInventoryMovementAction(input: unknown) {
 
   const { data: product } = await supabase
     .from('products')
-    .select('id')
+    .select('id, track_stock')
     .eq('id', data.productId)
     .eq('business_id', business.id)
     .is('deleted_at', null)
@@ -35,6 +37,7 @@ export async function registerInventoryMovementAction(input: unknown) {
   if (!product) {
     return { error: 'Producto no encontrado.' }
   }
+  if (!product.track_stock) return { error: NOT_TRACKED }
 
   const { error } = await supabase.from('inventory_movements').insert({
     business_id: business.id,
@@ -112,7 +115,7 @@ export async function reconcileStockAction(productId: string, counted: unknown) 
 
   const { data: product } = await supabase
     .from('products')
-    .select('id, stock')
+    .select('id, stock, track_stock')
     .eq('id', productId)
     .eq('business_id', business.id)
     .is('deleted_at', null)
@@ -121,6 +124,7 @@ export async function reconcileStockAction(productId: string, counted: unknown) 
   if (!product) {
     return { error: 'Producto no encontrado.' }
   }
+  if (!product.track_stock) return { error: NOT_TRACKED }
 
   const current = product.stock ?? 0
   const diff = parsed.data - current

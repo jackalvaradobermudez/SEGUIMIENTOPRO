@@ -10,6 +10,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { ImportResult, type ImportSummary } from '@/components/ui/import-result'
 import { toast } from 'sonner'
 import { Upload, FileText, CheckCircle2, AlertTriangle, ArrowRight, Trash2 } from 'lucide-react'
 import { parseBirthday } from '@/lib/birthday'
@@ -36,6 +37,7 @@ export function ImportCsvModal() {
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [importError, setImportError] = useState('')
+  const [summary, setSummary] = useState<ImportSummary | null>(null)
 
   // Mappings state
   const [mapping, setMapping] = useState<Record<string, number>>({
@@ -73,6 +75,7 @@ export function ImportCsvModal() {
     setProgress(0)
     setUploading(false)
     setImportError('')
+    setSummary(null)
   }
 
   // Parser CSV robusto
@@ -268,8 +271,10 @@ export function ImportCsvModal() {
       const result = await bulkCreateClientsAction(parsedItems)
       clearInterval(interval)
 
-      if (result.error) {
+      if ('error' in result) {
         setImportError(result.error)
+      } else if (result.repeated.length > 0) {
+        setSummary({ count: result.count, repeated: result.repeated })
       } else {
         setProgress(100)
         toast.success(`Se importaron ${result.count} clientes exitosamente.`)
@@ -398,7 +403,15 @@ export function ImportCsvModal() {
             </div>
           )}
 
-          {step === 3 && (
+          {summary && (
+            <ImportResult
+              summary={summary}
+              noun={['cliente', 'clientes']}
+              hint="Importar no cambia los datos de quien ya está. Para eso, abre su ficha en Clientes."
+            />
+          )}
+
+          {step === 3 && !summary && (
             <div className="space-y-4 animate-fade-in flex flex-col h-full">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[var(--text-primary)]">
@@ -533,7 +546,7 @@ export function ImportCsvModal() {
 
         {/* Botones de Navegación de Pasos */}
         <div className="flex items-center justify-between border-t border-slate-100 pt-4 bg-transparent mt-auto">
-          {step > 1 ? (
+          {step > 1 && !summary ? (
             <Button
               variant="outline"
               onClick={() => setStep(prev => (prev - 1) as 1 | 2)}
@@ -569,7 +582,12 @@ export function ImportCsvModal() {
                   Confirmar Mapping
                 </Button>
               )}
-              {step === 3 && (
+              {summary && (
+                <Button onClick={() => { setOpen(false); resetState() }} className="bg-violet-600 hover:bg-violet-500 font-semibold cursor-pointer">
+                  Listo
+                </Button>
+              )}
+              {step === 3 && !summary && (
                 <Button
                   onClick={submitImport}
                   disabled={parsedItems.length === 0}

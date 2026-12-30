@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { splitProducts } from '@/lib/import-duplicates'
 import { FREE_PLAN_LIMITS } from '@/lib/plan-limits'
+import { fetchAll } from '@/lib/supabase/fetch-all'
 
 const importProductSchema = z.object({
   name: z.string().min(1, 'Nombre requerido'),
@@ -27,20 +29,25 @@ export async function importProductsAction(products: unknown) {
     return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
   }
 
-  const items = parsed.data
-  if (items.length === 0) {
+  if (parsed.data.length === 0) {
     return { error: 'No hay productos para importar.' }
   }
 
-  // Respetar el límite del plan Gratis.
-  if (business.plan !== 'pro') {
-    const { count } = await supabase
+  const existing = await fetchAll((from, to) =>
+    supabase
       .from('products')
-      .select('id', { count: 'exact', head: true })
+      .select('name, sku, lot')
       .eq('business_id', business.id)
       .is('deleted_at', null)
+      .order('id')
+      .range(from, to),
+  )
+  if (!existing) return { error: 'No se pudieron leer tus productos. No se importó nada; intenta de nuevo.' }
+  const { fresh: items, repeated } = splitProducts(parsed.data, existing)
 
-    const total = (count ?? 0) + items.length
+  // Respetar el límite del plan Gratis.
+  if (business.plan !== 'pro' && items.length > 0) {
+    const total = existing.length + items.length
     if (total > FREE_PLAN_LIMITS.products) {
       return {
         error: `El plan Gratis permite hasta ${FREE_PLAN_LIMITS.products} productos. Importarías ${items.length} (quedarías con ${total}). Actualiza a PRO en Configuración → Plan.`,
@@ -76,7 +83,8 @@ export async function importProductsAction(products: unknown) {
   }
 
   revalidatePath('/dashboard/products')
-  return { success: true, count: inserted }
+  revalidatePath('/dashboard/inventory', 'layout')
+  return { success: true, count: inserted, repeated: repeated.map((p) => p.name) }
 }
 
 export async function saveDocumentAction(input: {

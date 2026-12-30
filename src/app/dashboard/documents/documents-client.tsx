@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import * as XLSX from 'xlsx'
 import { FileText, FileSpreadsheet, Trash2, Upload, Package } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { parseLocalDate } from '@/lib/birthday'
+import { ImportResult, type ImportSummary } from '@/components/ui/import-result'
 import { importProductsAction, saveDocumentAction, deleteDocumentAction } from './actions'
 import type { DocumentRow } from './page'
 
@@ -38,8 +40,10 @@ function normalizeDate(v: unknown): string | null {
     return null
   }
   if (typeof v === 'string') {
-    const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/)
-    if (m) return m[0]
+    const date = parseLocalDate(v)
+    if (date) return date
+    // 31/02/2027 no existe: mejor sin fecha que con una inventada.
+    if (/^\d+[-/.]\d+[-/.]\d+/.test(v.trim())) return null
     const d = new Date(v)
     if (!Number.isNaN(d.getTime())) {
       return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
@@ -95,7 +99,7 @@ function parseExcel(file: File): Promise<ParsedProduct[]> {
     const reader = new FileReader()
     reader.onload = () => {
       try {
-        const wb = XLSX.read(reader.result, { type: 'array', cellDates: true })
+        const wb = XLSX.read(reader.result, { type: 'array', cellDates: true, dateNF: 'dd/mm/yyyy' })
         const ws = wb.Sheets[wb.SheetNames[0]]
         const rows = XLSX.utils.sheet_to_json(ws, { defval: null, raw: true }) as Record<string, unknown>[]
         resolve(mapRows(rows))
@@ -121,13 +125,18 @@ export default function DocumentsClient({
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<ParsedProduct[]>([])
   const [excelFile, setExcelFile] = useState<File | null>(null)
+  const [summary, setSummary] = useState<ImportSummary | null>(null)
 
   const invoiceInput = useRef<HTMLInputElement>(null)
   const excelInput = useRef<HTMLInputElement>(null)
 
-  async function uploadToStorage(file: File): Promise<string | null> {
+  function storagePath(file: File) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-    const path = `${businessId}/${file.lastModified}-${file.size}-${safeName}`
+    return `${businessId}/${file.lastModified}-${file.size}-${safeName}`
+  }
+
+  async function uploadToStorage(file: File): Promise<string | null> {
+    const path = storagePath(file)
     const { error } = await supabase.storage.from('documents').upload(path, file)
     if (error) {
       toast.error('No se pudo subir el archivo: ' + error.message)
@@ -152,6 +161,7 @@ export default function DocumentsClient({
 
   async function handleExcel(file: File | undefined) {
     if (!file) return
+    setSummary(null)
     setUploading(true)
     try {
       const parsed = await parseExcel(file)
@@ -173,18 +183,20 @@ export default function DocumentsClient({
     if (preview.length === 0) return
     setUploading(true)
     const result = await importProductsAction(preview)
-    if (result?.error) {
+    if ('error' in result) {
       toast.error(result.error)
       setUploading(false)
       return
     }
-    if (excelFile) {
+    const alreadySaved = !!excelFile && documents.some((doc) => doc.storage_path === storagePath(excelFile))
+    if (excelFile && result.count > 0 && !alreadySaved) {
       const path = await uploadToStorage(excelFile)
       if (path) {
         await saveDocumentAction({ filename: excelFile.name, storagePath: path, fileType: 'inventory' })
       }
     }
-    toast.success(`${result.count} productos importados`)
+    if (result.repeated.length > 0) setSummary({ count: result.count, repeated: result.repeated })
+    else toast.success(result.count === 1 ? '1 producto importado' : `${result.count} productos importados`)
     setPreview([])
     setExcelFile(null)
     router.refresh()
@@ -271,6 +283,16 @@ export default function DocumentsClient({
           </div>
         </div>
       </div>
+
+      {summary && (
+        <div className="mt-8">
+          <ImportResult
+            summary={summary}
+            noun={['producto', 'productos']}
+            hint="Importar no cambia precios ni existencias de lo que ya tienes. Para eso, abre el producto en Productos o en Inventario."
+          />
+        </div>
+      )}
 
       {/* Vista previa del Excel */}
       {preview.length > 0 && (

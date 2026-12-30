@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { birthdayInMonth, parseBirthday } from './birthday'
+import { birthdayInMonth, parseBirthday, parseLocalDate } from './birthday'
 
 const now = new Date('2026-12-30T12:00:00Z')
 
@@ -28,5 +28,14 @@ describe('birthdayInMonth', () => {
   it('pasa el 29 de febrero al 28 si el año no es bisiesto', () => {
     expect(birthdayInMonth('2000-02-29', 2027, 2)).toBe('2027-02-28')
     expect(birthdayInMonth('2000-02-29', 2028, 2)).toBe('2028-02-29')
+  })
+})
+
+describe('parseLocalDate', () => {
+  it('lee primero el día y acepta fechas futuras', () => {
+    expect(parseLocalDate('05/01/2027')).toBe('2027-01-05')
+    expect(parseLocalDate('5-1-27')).toBe('2027-01-05')
+    expect(parseLocalDate('2027-01-05T00:00:00')).toBe('2027-01-05')
+    expect(parseLocalDate('31/02/2027')).toBeNull()
   })
 })

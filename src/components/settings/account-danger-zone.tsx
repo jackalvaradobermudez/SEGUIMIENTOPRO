@@ -35,7 +35,7 @@ export function AccountDangerZone() {
     <div className="flex flex-col gap-4 border-t pt-6">
       <p className="text-sm font-semibold text-[var(--text-primary)]">Tus datos</p>
       <p className="text-sm text-[var(--text-secondary)]">
-        Descarga una copia de toda la información de tu negocio, o elimina tu cuenta de forma permanente.
+        Descarga una copia de los datos de tu negocio, o elimina tu cuenta de forma permanente. La copia no trae las fotos ni los archivos que subiste a Documentos.
       </p>
       <div className="flex flex-wrap gap-2">
         <a href="/api/export-data" className="quick-link cursor-pointer">
