@@ -31,11 +31,12 @@ export function ProductDetail({ id }: { id: string }) {
 
   const { item, label } = chosen
   const margin = item.cost ? marginPercent(item.price, item.cost) : null
+  const estimated = item.cost && item.isCostEstimated ? ' estimado' : ''
   const facts: [string, string][] = [
     ['Existencias', stockText(item)],
     ['Puntos', item.points == null ? 'Sin datos' : formatPoints(item.points)],
-    ['Costo', item.cost ? formatCurrency(item.cost, currency) : item.productId ? 'Sin registrar' : '—'],
-    ['Ganancia por unidad', item.cost ? `${formatCurrency(item.price - item.cost, currency)} (${margin} %)` : '—'],
+    [`Costo${estimated}`, item.cost ? formatCurrency(item.cost, currency) : item.productId ? 'Sin registrar' : '—'],
+    [`Ganancia por unidad${estimated && ' estimada'}`, item.cost ? `${formatCurrency(item.price - item.cost, currency)} (${margin} %)` : '—'],
     ...(item.isCurrent == null ? [] : [['Lista actual', item.isCurrent ? 'Sí aparece' : 'Ya no aparece'] as [string, string]]),
     ...(item.sku ? [['SKU', item.sku] as [string, string]] : []),
     ...(item.lot ? [['Lote', item.lot] as [string, string]] : []),

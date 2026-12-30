@@ -44,3 +44,12 @@ export function marginPercent(price: number, cost: number | null): number | null
   if (!cost || price <= 0) return null
   return Math.round(((price - cost) / price) * 100)
 }
+
+type Costed = { default_price: number; cost_price: number | null; points: number | null }
+
+/** Le falta el costo y se puede estimar. Lo que da 0 puntos suele no tener descuento. */
+export const canEstimateCost = ({ default_price, cost_price, points }: Costed) =>
+  !Number(cost_price) && Number(default_price) > 0 && (points == null || Number(points) > 0)
+
+/** El mismo cálculo que hace estimate_product_costs en la base de datos. */
+export const estimatedCost = (price: number, percent: number) => Math.round(price * (100 - percent)) / 100

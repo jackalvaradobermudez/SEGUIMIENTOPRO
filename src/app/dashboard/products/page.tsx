@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ProductsTable } from '@/components/tables/products-table'
 import { LowStockAlert } from '@/components/dashboard/low-stock-alert'
+import { canEstimateCost } from '@/lib/profit'
+import { usesPoints } from '@/lib/supabase/get-quarter'
 import { withPhoto } from '@/lib/product-photo'
 import type { Metadata } from 'next'
 
@@ -15,10 +17,10 @@ export default async function ProductsPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  const [{ data: products }, { data: lowStock }] = await Promise.all([
+  const [{ data: products }, { data: lowStock }, { count: newPrices }, showPoints] = await Promise.all([
     supabase
       .from('products')
-      .select('id, name, sku, category, default_price, cost_price, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url, catalog_products(image_url)')
+      .select('id, name, sku, category, default_price, cost_price, cost_is_estimated, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url, catalog_products(image_url, is_current)')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
@@ -26,11 +28,14 @@ export default async function ProductsPage() {
       .from('v_low_stock_products')
       .select('id, name, stock, stock_minimum, units_needed')
       .eq('business_id', business.id),
+    supabase.from('v_catalog_changes').select('product_id', { count: 'exact', head: true }).eq('business_id', business.id),
+    usesPoints(supabase, business.id),
   ])
 
   // stock y stock_minimum son nullable en DB; ProductRow los espera como number
-  const productRows = (products ?? []).map(withPhoto).map((p) => ({
-    ...p,
+  const productRows = (products ?? []).map((p) => ({
+    ...withPhoto(p),
+    is_discontinued: p.catalog_products?.is_current === false,
     stock: p.stock ?? 0,
     stock_minimum: p.stock_minimum ?? 0,
   }))
@@ -42,6 +47,14 @@ export default async function ProductsPage() {
     stock_minimum: Number(p.stock_minimum ?? 0),
     units_needed: Number(p.units_needed ?? 0),
   }))
+
+  const withoutCost = productRows.filter(canEstimateCost).length
+  const withoutPoints = productRows.filter((p) => p.points == null).length
+  const count = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`
+  const missingData = [
+    withoutCost > 0 && `${count(withoutCost)} sin costo: tu ganancia sale incompleta.`,
+    withoutPoints > 0 && `${count(withoutPoints)} sin puntos: tu meta sale incompleta.`,
+  ].filter((text) => text !== false)
 
   return (
     <div className="dashboard-page animate-fade-in">
@@ -57,9 +70,32 @@ export default async function ProductsPage() {
         </Link>
       </div>
 
+      {!!newPrices && (
+        <Notice href="/dashboard/products/prices" id="new-prices-notice" action="Revisar precios">
+          {newPrices === 1 ? '1 producto cambió' : `${newPrices} productos cambiaron`} en la lista de la compañía. Tus precios siguen
+          iguales hasta que los aceptes.
+        </Notice>
+      )}
+      {showPoints && missingData.length > 0 && (
+        <Notice href="/dashboard/products/complete" id="missing-data-notice" action="Completar datos">
+          {missingData.join(' ')}
+        </Notice>
+      )}
+
       <LowStockAlert count={lowStockItems.length} products={lowStockItems} />
 
       <ProductsTable products={productRows} businessId={business.id} currency={business.currency} />
+    </div>
+  )
+}
+
+function Notice({ href, id, action, children }: { href: string; id: string; action: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--warning-soft)] p-4 text-sm">
+      <p className="min-w-0 flex-1 basis-60">{children}</p>
+      <Link href={href} id={id} className="quick-link">
+        {action}
+      </Link>
     </div>
   )
 }

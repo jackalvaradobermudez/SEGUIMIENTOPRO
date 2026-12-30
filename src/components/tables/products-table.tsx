@@ -36,6 +36,7 @@ export type ProductRow = {
   category: string | null
   default_price: number
   cost_price: number | null
+  cost_is_estimated: boolean
   points: number | null
   stock: number
   stock_minimum: number
@@ -44,6 +45,8 @@ export type ProductRow = {
   lot: string | null
   expiry_date: string | null
   image_url: string | null
+  /** Salió de la lista de la compañía. */
+  is_discontinued: boolean
 }
 
 const PAGE_SIZE = 50
@@ -53,6 +56,7 @@ const STATUS_FILTERS: { value: string; label: string; matches: (product: Product
   { value: 'disponibles', label: 'Con existencias', matches: (p) => p.track_stock && p.stock > 0 },
   { value: 'agotados', label: 'Agotados', matches: (p) => p.track_stock && p.stock <= 0 },
   { value: 'sin-foto', label: 'Sin foto', matches: (p) => !p.image_url },
+  { value: 'fuera-de-lista', label: 'Fuera de la lista actual', matches: (p) => p.is_discontinued },
 ]
 
 export function ProductsTable({
@@ -157,7 +161,7 @@ export function ProductsTable({
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar productos">
-        {STATUS_FILTERS.map((filter) => (
+        {STATUS_FILTERS.filter((f) => f.value !== 'fuera-de-lista' || rows.some(f.matches)).map((filter) => (
           <button
             key={filter.value}
             type="button"
@@ -217,7 +221,10 @@ export function ProductsTable({
                         <span>
                           <span className="block font-semibold text-[var(--text-primary)]">{product.name}</span>
                           {product.points != null && (
-                            <span className="text-xs text-[var(--text-secondary)]">{formatPoints(product.points)} puntos</span>
+                            <span className="block text-xs text-[var(--text-secondary)]">{formatPoints(product.points)} puntos</span>
+                          )}
+                          {product.is_discontinued && (
+                            <span className="block text-xs text-[var(--text-secondary)]">Fuera de la lista actual</span>
                           )}
                         </span>
                       </div>
@@ -226,6 +233,7 @@ export function ProductsTable({
                     <TableCell className="text-right font-medium text-[var(--text-primary)] tabular-nums">{formatCurrency(product.default_price, currency)}</TableCell>
                     <TableCell className="text-right text-[var(--text-secondary)] tabular-nums">
                       {product.cost_price ? formatCurrency(product.cost_price, currency) : 'Sin costo'}
+                      {!!product.cost_price && product.cost_is_estimated && <span className="block text-xs">Estimado</span>}
                     </TableCell>
                     <TableCell className="text-right text-[var(--text-secondary)] tabular-nums">
                       {margin != null ? `${margin}%` : '—'}
