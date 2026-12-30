@@ -116,7 +116,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ indus
                     Recordatorios Amigables
                   </dt>
                   <dd className="mt-4 flex flex-auto flex-col text-base leading-7 text-slate-600">
-                    <p className="flex-auto">El sistema envía mensajes por ti. Ya no tendrás que sentir vergüenza al escribir para cobrar.</p>
+                    <p className="flex-auto">El sistema escribe el mensaje por ti y tú lo envías con un clic. Ya no tendrás que pensar cómo cobrar sin sonar pesado.</p>
                   </dd>
                 </div>
                 <div className="flex flex-col rounded-2xl bg-white p-8 ring-1 ring-slate-200 shadow-sm">

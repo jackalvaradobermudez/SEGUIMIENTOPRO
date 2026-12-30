@@ -195,12 +195,12 @@ export function GeneradorMensajesClient() {
             <div className="max-w-xl">
               <h3 className="text-2xl font-bold text-white mb-2">No tienes que copiar y pegar todo el día.</h3>
               <p className="text-slate-300 text-sm">
-                Con SeguimientoPro, estos mensajes se envían de forma masiva o automática a tus clientes justo a tiempo. Recupera tu cartera sin invertir horas chateando.
+                SeguimientoPro te dice a quién cobrarle hoy y te deja el mensaje escrito con el nombre, el saldo y la fecha. Tú solo lo envías por WhatsApp.
               </p>
             </div>
             <Link href="/register" passHref legacyBehavior>
               <Button className="shrink-0 rounded-full h-14 px-8 text-base bg-blue-600 hover:bg-blue-500 text-white font-medium border-0 shadow-lg shadow-blue-500/30">
-                Prueba el envío automático
+                Crear mi cuenta gratis
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             </Link>
