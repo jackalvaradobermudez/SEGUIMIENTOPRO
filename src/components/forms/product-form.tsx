@@ -51,6 +51,8 @@ export function ProductForm({ productId, defaultValues, showPoints = false }: Pr
       cost_price: undefined,
       points: undefined,
       unit: 'unidad',
+      lot: '',
+      expiry_date: '',
       track_stock: false,
       stock: 0,
       stock_minimum: 0,
@@ -72,6 +74,8 @@ export function ProductForm({ productId, defaultValues, showPoints = false }: Pr
     formData.set('cost_price', values.cost_price != null ? String(values.cost_price) : '')
     formData.set('points', values.points != null ? String(values.points) : '')
     formData.set('unit', values.unit)
+    formData.set('lot', values.lot ?? '')
+    formData.set('expiry_date', values.expiry_date ?? '')
     formData.set('track_stock', String(values.track_stock))
     formData.set('stock', String(values.stock))
     formData.set('stock_minimum', String(values.stock_minimum))
@@ -236,6 +240,36 @@ export function ProductForm({ productId, defaultValues, showPoints = false }: Pr
             )}
           />
         )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="lot"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lote</FormLabel>
+                <FormControl>
+                  <Input placeholder="Ej: Lote 2026-12" {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="expiry_date"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Fecha de vencimiento</FormLabel>
+                <FormControl>
+                  <Input type="date" {...field} value={field.value ?? ''} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
         <FormField
           control={form.control}

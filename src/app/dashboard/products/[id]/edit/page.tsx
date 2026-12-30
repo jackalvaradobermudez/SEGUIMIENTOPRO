@@ -19,7 +19,7 @@ export default async function EditProductPage({
   const showPoints = await usesPoints(supabase, business.id)
   const { data: product } = await supabase
     .from('products')
-    .select('id, name, description, category, sku, default_price, cost_price, points, unit, track_stock, stock, stock_minimum')
+    .select('id, name, description, category, sku, default_price, cost_price, points, unit, lot, expiry_date, track_stock, stock, stock_minimum')
     .eq('id', id)
     .eq('business_id', business.id)
     .is('deleted_at', null)
@@ -49,6 +49,8 @@ export default async function EditProductPage({
             cost_price: product.cost_price || undefined,
             points: product.points ?? undefined,
             unit: product.unit,
+            lot: product.lot ?? '',
+            expiry_date: product.expiry_date ?? '',
             track_stock: product.track_stock,
             stock: product.stock ?? 0,
             stock_minimum: product.stock_minimum ?? 0,

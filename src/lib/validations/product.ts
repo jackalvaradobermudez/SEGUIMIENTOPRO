@@ -15,6 +15,8 @@ export const productSchema = z.object({
     z.coerce.number().min(0, 'Los puntos no pueden ser negativos').optional(),
   ),
   unit: z.string().min(1).default('unidad'),
+  lot: z.string().max(50).optional().or(z.literal('')),
+  expiry_date: z.string().max(10).optional().or(z.literal('')),
   track_stock: z.boolean().default(false),
   stock: z.coerce.number().min(0).default(0),
   stock_minimum: z.coerce.number().min(0).default(0),
