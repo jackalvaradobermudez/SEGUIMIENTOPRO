@@ -25,12 +25,15 @@ export function CalendarView({
   year,
   month,
   events,
+  today,
   onSelectDate,
   selectedDate,
 }: {
   year: number
   month: number
   events: CalendarEvent[]
+  /** Hoy en la zona horaria del negocio. */
+  today: string
   onSelectDate: (date: string) => void
   selectedDate: string | null
 }) {
@@ -51,8 +54,6 @@ export function CalendarView({
     const nextY = month === 11 ? year + 1 : year
     router.push(`/dashboard/calendar?month=${nextY}-${String(next + 1).padStart(2, '0')}`)
   }
-
-  const today = new Date().toISOString().split('T')[0]
 
   const days: Array<number | null> = []
   for (let i = 0; i < startDayOfWeek; i++) days.push(null)

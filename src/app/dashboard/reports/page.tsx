@@ -77,6 +77,7 @@ export default async function ReportsPage({
     { data: allClients },
     { data: overdueReceivables },
     { data: saleProfits },
+    { data: periodPayments },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -101,6 +102,13 @@ export default async function ReportsPage({
       .eq('business_id', business.id)
       .lt('due_date', today),
     supabase.from('v_sale_profit').select('*').eq('business_id', business.id).gte('sale_date', start).lte('sale_date', end),
+    supabase
+      .from('payments')
+      .select('amount')
+      .eq('business_id', business.id)
+      .gte('payment_date', start)
+      .lte('payment_date', end)
+      .is('deleted_at', null),
   ])
 
   // Mapa de clientes
@@ -111,7 +119,7 @@ export default async function ReportsPage({
     .filter((s) => s.status !== 'cancelled')
     .map((s) => ({ ...s, status: getEffectiveSaleStatus(s, today) }))
   const totalSold = activeSales.reduce((acc, s) => acc + s.total_amount, 0)
-  const totalCollected = activeSales.reduce((acc, s) => acc + s.paid_amount, 0)
+  const totalCollected = (periodPayments ?? []).reduce((acc, p) => acc + p.amount, 0)
   const totalPending = activeSales.reduce((acc, s) => acc + (s.balance ?? 0), 0)
   const periodSaleIds = new Set(activeSales.map((s) => s.id))
   const totalOverdue = (overdueReceivables ?? [])
@@ -202,7 +210,7 @@ export default async function ReportsPage({
 
   const KPI_DATA: { label: string; value: string; subtitle?: string; icon: typeof Users; iconBg: string }[] = [
     { label: 'Total vendido', value: formatCurrency(totalSold, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--brand-500)]' },
-    { label: 'Recaudado', value: formatCurrency(totalCollected, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
+    { label: 'Recaudado', value: formatCurrency(totalCollected, business.currency), subtitle: 'Pagos recibidos en el período', icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
     { label: 'Pendiente', value: formatCurrency(totalPending, business.currency), icon: Users, iconBg: 'bg-[var(--warning-500)]' },
     { label: 'Vencido', value: formatCurrency(totalOverdue, business.currency), icon: AlertTriangle, iconBg: 'bg-[var(--danger-500)]' },
     { label: 'Ganancia', value: profit.countedSales === 0 && profit.incompleteSales > 0 ? '—' : formatCurrency(profit.profit, business.currency), subtitle: profitNote.join('. '), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },

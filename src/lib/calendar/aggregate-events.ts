@@ -1,5 +1,7 @@
 import type { Database } from '@/types/database'
+import { birthdayInMonth } from '@/lib/birthday'
 import { installmentLabel } from '@/lib/installments'
+import { addDaysISO } from '@/lib/time'
 
 export type CalendarEvent = {
   id: string
@@ -15,7 +17,7 @@ export type CalendarEvent = {
 }
 
 type ReminderRow = Database['public']['Tables']['reminders']['Row']
-type BirthdayRow = Database['public']['Views']['v_upcoming_birthdays']['Row']
+type BirthdayRow = Pick<Database['public']['Tables']['clients']['Row'], 'id' | 'name' | 'birthday'>
 type ReceivableRow = Database['public']['Views']['v_receivables']['Row']
 type CollectionActionRow = Database['public']['Tables']['collection_actions']['Row']
 
@@ -25,6 +27,8 @@ export function aggregateEvents(params: {
   dueSales: ReceivableRow[]
   promises: Pick<CollectionActionRow, 'id' | 'promised_date' | 'sale_id'>[]
   clientNames: Map<string, string>
+  /** Hoy en la zona horaria del negocio. */
+  today: string
   year: number
   month: number
 }): CalendarEvent[] {
@@ -39,33 +43,32 @@ export function aggregateEvents(params: {
     // remind_at es timestamptz, pero se guarda solo la fecha (medianoche UTC).
     const date = r.remind_at.slice(0, 10)
     if (date < monthStart || date >= monthEnd) continue
+    const clientName = r.client_id ? params.clientNames.get(r.client_id) : undefined
     events.push({
       id: r.id,
       date,
       type: 'reminder',
-      title: r.title,
+      title: clientName ? `${r.title} · ${clientName}` : r.title,
       description: r.description ?? undefined,
       client_id: r.client_id ?? undefined,
       sale_id: r.sale_id ?? undefined,
       color: 'indigo',
-      actionUrl: r.sale_id ? `/dashboard/sales/${r.sale_id}` : undefined,
+      actionUrl: r.sale_id ? `/dashboard/sales/${r.sale_id}` : r.client_id ? `/dashboard/clients/${r.client_id}` : undefined,
     })
   }
 
   // 2. Birthdays
   for (const b of params.birthdays) {
-    // birthday y client_id siempre tienen valor en v_upcoming_birthdays
-    if (!b.birthday) continue
-    const birthDate = new Date(b.birthday)
-    const eventDateStr = `${params.year}-${String(params.month + 1).padStart(2, '0')}-${String(birthDate.getDate()).padStart(2, '0')}`
-    if (eventDateStr < monthStart || eventDateStr >= monthEnd) continue
+    const date = b.birthday && birthdayInMonth(b.birthday, params.year, params.month + 1)
+    if (!date) continue
     events.push({
-      id: `birthday-${b.client_id}`,
-      date: eventDateStr,
+      id: `birthday-${b.id}`,
+      date,
       type: 'birthday',
       title: `Cumpleaños de ${b.name}`,
-      client_id: b.client_id ?? undefined,
+      client_id: b.id,
       color: 'pink',
+      actionUrl: `/dashboard/clients/${b.id}`,
     })
   }
 
@@ -73,10 +76,9 @@ export function aggregateEvents(params: {
   for (const s of params.dueSales) {
     if (!s.sale_id || !s.client_id || !s.due_date || s.due_date < monthStart || s.due_date >= monthEnd) continue
     const clientName = params.clientNames.get(s.client_id) ?? 'Cliente'
-    const daysLeft = Math.ceil((new Date(s.due_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     let color: CalendarEvent['color'] = 'gray'
-    if (daysLeft < 0) color = 'red'
-    else if (daysLeft <= 3) color = 'amber'
+    if (s.due_date < params.today) color = 'red'
+    else if (s.due_date <= addDaysISO(params.today, 3)) color = 'amber'
 
     events.push({
       id: `due-${s.sale_id}-${s.installment_number ?? 0}`,

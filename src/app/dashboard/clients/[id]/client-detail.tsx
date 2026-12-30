@@ -516,9 +516,11 @@ export function ClientDetail({
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Eliminar cliente?</DialogTitle>
+            <DialogTitle>{totalDebt > 0 ? 'Este cliente tiene deuda' : '¿Eliminar cliente?'}</DialogTitle>
             <DialogDescription>
-              Esta acción ocultará a {client.name} de tu lista de clientes. Los datos históricos se conservan y podrás recuperarlos contactando soporte.
+              {totalDebt > 0
+                ? `${client.name} debe ${formatCurrency(totalDebt, currency)}. Registra el pago o cancela la venta antes de eliminarlo, para no perder de vista ese dinero.`
+                : `Esta acción ocultará a ${client.name} de tu lista de clientes. Los datos históricos se conservan y podrás recuperarlos contactando soporte.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -527,16 +529,18 @@ export function ClientDetail({
               onClick={() => setDeleteOpen(false)}
               disabled={deleting}
             >
-              Cancelar
+              {totalDebt > 0 ? 'Entendido' : 'Cancelar'}
             </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleting}
-              id="confirm-delete-client"
-            >
-              {deleting ? 'Eliminando…' : 'Eliminar'}
-            </Button>
+            {totalDebt === 0 && (
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={deleting}
+                id="confirm-delete-client"
+              >
+                {deleting ? 'Eliminando…' : 'Eliminar'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

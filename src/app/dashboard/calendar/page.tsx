@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
-import { currentYearMonth } from '@/lib/time'
+import { currentYearMonth, todayISO } from '@/lib/time'
 import { aggregateEvents } from '@/lib/calendar/aggregate-events'
 import CalendarPageClient from './calendar-client'
 import type { Metadata } from 'next'
@@ -29,7 +29,8 @@ export default async function CalendarPage({
 
   const [
     { data: reminders },
-    { data: birthdays },
+    { data: clients },
+    { data: sales },
     { data: dueSales },
     { data: promises },
   ] = await Promise.all([
@@ -41,9 +42,18 @@ export default async function CalendarPage({
       .gte('remind_at', monthStart)
       .lt('remind_at', monthEnd),
     supabase
-      .from('v_upcoming_birthdays')
-      .select('*')
-      .eq('business_id', business.id),
+      .from('clients')
+      .select('id, name, phone, birthday')
+      .eq('business_id', business.id)
+      .is('deleted_at', null)
+      .order('name', { ascending: true }),
+    supabase
+      .from('sales')
+      .select('id, sale_number, client_id, sale_date, balance')
+      .eq('business_id', business.id)
+      .is('deleted_at', null)
+      .neq('status', 'cancelled')
+      .order('sale_date', { ascending: false }),
     supabase
       .from('v_receivables')
       .select('*')
@@ -58,29 +68,28 @@ export default async function CalendarPage({
       .lt('promised_date', monthEnd),
   ])
 
-  // Resolve client names
-  const clientIds = new Set<string>()
-  for (const s of dueSales ?? []) if (s.client_id) clientIds.add(s.client_id)
-  const clientMap = new Map<string, string>()
-  if (clientIds.size > 0) {
-    const { data: clients } = await supabase
-      .from('clients')
-      .select('id, name')
-      .in('id', Array.from(clientIds))
-    for (const c of clients ?? []) clientMap.set(c.id, c.name)
-  }
+  const today = todayISO(business.timezone)
 
   const events = aggregateEvents({
     reminders: reminders ?? [],
-    birthdays: birthdays ?? [],
+    birthdays: clients ?? [],
     dueSales: dueSales ?? [],
     promises: promises ?? [],
-    clientNames: clientMap,
+    clientNames: new Map((clients ?? []).map((c) => [c.id, c.name])),
+    today,
     year,
     month,
   })
 
   return (
-    <CalendarPageClient year={year} month={month} events={events} currency={business.currency} />
+    <CalendarPageClient
+      year={year}
+      month={month}
+      events={events}
+      currency={business.currency}
+      today={today}
+      clients={clients ?? []}
+      sales={sales ?? []}
+    />
   )
 }

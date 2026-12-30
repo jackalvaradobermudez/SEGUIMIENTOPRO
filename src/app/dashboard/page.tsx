@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { todayISO as todayInTz, startOfMonthISO, startOfPrevMonthISO, currentYearMonth } from '@/lib/time'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
+import { loadBrokenPromises } from '@/lib/promises'
 import { groupReceivablesBySale } from '@/lib/receivables'
 import { KpiCards, type KpiData } from '@/components/dashboard/kpi-cards'
 import { CriticalAlerts } from '@/components/dashboard/critical-alerts'
@@ -107,7 +108,7 @@ export default async function DashboardPage() {
     { data: recentSalesRaw },
     { data: todayPayments },
     { data: todayDueRaw },
-    { data: brokenPromiseActions },
+    brokenPromises,
     { data: overdueReceivables },
     { data: goals },
     { data: allSalesForAging },
@@ -166,12 +167,7 @@ export default async function DashboardPage() {
       .select('sale_id, balance, client_id')
       .eq('business_id', business.id)
       .eq('due_date', todayISO),
-    supabase
-      .from('collection_actions')
-      .select('sale_id')
-      .eq('business_id', business.id)
-      .eq('result', 'promised')
-      .lte('promised_date', todayISO),
+    loadBrokenPromises(supabase, business.id, todayISO),
     // Cartera vencida: solo las cuotas (o ventas sin plan) con fecha pasada
     supabase
       .from('v_receivables')
@@ -271,18 +267,7 @@ export default async function DashboardPage() {
   }
 
   // Alert data
-  const brokenSaleIds = new Set((brokenPromiseActions ?? []).map((a) => a.sale_id))
-  // Filter to only those with balance > 0
-  let brokenCount = 0
-  if (brokenSaleIds.size > 0) {
-    const { count } = await supabase
-      .from('sales')
-      .select('id', { count: 'exact', head: true })
-      .in('id', Array.from(brokenSaleIds))
-      .gt('balance', 0)
-      .is('deleted_at', null)
-    brokenCount = count ?? 0
-  }
+  const brokenCount = new Set(brokenPromises.map((b) => b.clientId)).size
 
   // balance es GENERATED en el schema — nullable en el tipo TS aunque siempre tiene valor en DB
   const todayDueCount = todayDueRaw?.length ?? 0
@@ -291,23 +276,7 @@ export default async function DashboardPage() {
   const todayPaymentsAmount = (todayPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
 
   // Focus data
-  const brokenClientIds = Array.from(brokenSaleIds)
-  let brokenFocus: Array<{ saleId: string; clientId: string; clientName: string; balance: number }> = []
-  if (brokenClientIds.length > 0) {
-    const { data: brokenSales } = await supabase
-      .from('sales')
-      .select('id, balance, client_id')
-      .in('id', brokenClientIds)
-      .gt('balance', 0)
-      .is('deleted_at', null)
-      .limit(5)
-    brokenFocus = (brokenSales ?? []).map((s) => ({
-      saleId: s.id,
-      clientId: s.client_id,
-      clientName: '',
-      balance: s.balance ?? 0,
-    }))
-  }
+  let brokenFocus = brokenPromises.slice(0, 5).map(({ saleId, clientId, balance }) => ({ saleId, clientId, clientName: '', balance }))
 
   let overdueFocus = overdueSales.slice(0, 5).map((s) => ({
     saleId: s.id,

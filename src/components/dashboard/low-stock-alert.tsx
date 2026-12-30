@@ -37,13 +37,13 @@ export function LowStockAlert({ count, products }: LowStockAlertProps) {
       />
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--warning)', marginBottom: 4 }}>
-          {count} producto{count !== 1 ? 's' : ''} con stock bajo
+          {count} producto{count !== 1 ? 's' : ''} por reponer
         </p>
         <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
           {products.slice(0, 5).map((p) => (
             <li key={p.id}>
               <Link
-                href={`/dashboard/products`}
+                href={`/dashboard/products/${p.id}/edit`}
                 style={{
                   fontSize: 'var(--text-xs)',
                   padding: '2px 8px',
@@ -54,14 +54,14 @@ export function LowStockAlert({ count, products }: LowStockAlertProps) {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {p.name}: {p.stock} / min {p.stock_minimum}
+                {p.name}: tienes {p.stock}, mínimo {p.stock_minimum}
               </Link>
             </li>
           ))}
           {count > 5 && (
             <li>
               <Link
-                href="/dashboard/products"
+                href="/dashboard/inventory?estado=reponer"
                 style={{
                   fontSize: 'var(--text-xs)',
                   color: 'var(--text-muted)',

@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Upload, FileText, CheckCircle2, AlertTriangle, ArrowRight, Trash2 } from 'lucide-react'
+import { parseBirthday } from '@/lib/birthday'
 import { bulkCreateClientsAction } from '@/app/dashboard/clients/actions'
 
 interface ClientImportRow {
@@ -187,7 +188,9 @@ export function ImportCsvModal() {
     if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
       errors.email = 'El formato de correo es inválido.'
     }
-    // Opcional: Validar formato de teléfono si es requerido
+    if (row.birthday?.trim() && !parseBirthday(row.birthday)) {
+      errors.birthday = 'Escribe la fecha como día/mes/año, por ejemplo 25/01/1990.'
+    }
     return errors
   }
 
@@ -287,7 +290,7 @@ export function ImportCsvModal() {
         <Upload size={14} />
         Importar CSV
       </DialogTrigger>
-      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col p-6 bg-white border border-slate-200 text-[var(--text-primary)] rounded-xl shadow-2xl overflow-hidden">
+      <DialogContent className="sm:max-w-5xl max-h-[85vh] flex flex-col p-6 bg-white border border-slate-200 text-[var(--text-primary)] rounded-xl shadow-2xl overflow-hidden">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             <FileText className="text-violet-400" />
@@ -367,7 +370,7 @@ export function ImportCsvModal() {
                     { key: 'address', label: 'Dirección', required: false },
                     { key: 'company', label: 'Empresa', required: false },
                     { key: 'id_number', label: 'Documento / NIT', required: false },
-                    { key: 'birthday', label: 'Fecha de Nacimiento (YYYY-MM-DD)', required: false },
+                    { key: 'birthday', label: 'Fecha de Nacimiento (día/mes/año)', required: false },
                     { key: 'notes', label: 'Notas / Observaciones', required: false },
                   ].map((field) => (
                     <div key={field.key} className="flex flex-col gap-1.5">
@@ -406,14 +409,15 @@ export function ImportCsvModal() {
                 </span>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white max-h-[350px] overflow-y-auto">
-                <table className="w-full text-left text-xs border-collapse">
+              <div className="border border-slate-200 rounded-xl bg-white max-h-[350px] overflow-auto">
+                <table className="w-full min-w-[900px] text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200">
                       <th className="p-3 font-semibold text-slate-400 text-center w-8">#</th>
                       <th className="p-3 font-semibold text-slate-400">Nombre *</th>
                       <th className="p-3 font-semibold text-slate-400">Teléfono</th>
                       <th className="p-3 font-semibold text-slate-400">Email</th>
+                      <th className="p-3 font-semibold text-slate-400">Nacimiento (día/mes/año)</th>
                       <th className="p-3 font-semibold text-slate-400">Doc. ID</th>
                       <th className="p-3 font-semibold text-slate-400">Empresa</th>
                       <th className="p-3 font-semibold text-slate-400">Dirección</th>
@@ -452,6 +456,17 @@ export function ImportCsvModal() {
                               item.errors.email ? 'ring-2 ring-red-400 bg-red-50 text-red-600' : 'text-[var(--text-primary)]'
                             }`}
                             title={item.errors.email}
+                          />
+                        </td>
+                        <td className="p-1">
+                          <input
+                            type="text"
+                            value={item.birthday}
+                            onChange={(e) => updateItemCell(rowIdx, 'birthday', e.target.value)}
+                            className={`w-full bg-transparent border-0 px-2 py-1.5 focus:bg-slate-100 rounded transition-colors ${
+                              item.errors.birthday ? 'ring-2 ring-red-400 bg-red-50 text-red-600' : 'text-[var(--text-primary)]'
+                            }`}
+                            title={item.errors.birthday}
                           />
                         </td>
                         <td className="p-1">

@@ -24,14 +24,14 @@ export type ClientOption = {
   shipping_cost: number
 }
 
-export function ClientCombobox({
+export function ClientCombobox<Client extends Pick<ClientOption, 'id' | 'name' | 'phone'>>({
   clients,
   value,
   onSelect,
 }: {
-  clients: ClientOption[]
+  clients: Client[]
   value: string
-  onSelect: (client: ClientOption) => void
+  onSelect: (client: Client) => void
 }) {
   const [open, setOpen] = useState(false)
   const selected = clients.find((c) => c.id === value)

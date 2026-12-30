@@ -2326,6 +2326,10 @@ export type Database = {
         Args: { p_added: Json; p_back: string[]; p_left: string[]; p_updates: Json }
         Returns: undefined
       }
+      cancel_sale: {
+        Args: { p_business_id: string; p_refunded?: boolean | null; p_sale_id: string }
+        Returns: undefined
+      }
       create_sale: {
         Args: {
           p_business_id: string

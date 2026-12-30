@@ -27,7 +27,10 @@ export default async function ProductsPage() {
     supabase
       .from('v_low_stock_products')
       .select('id, name, stock, stock_minimum, units_needed')
-      .eq('business_id', business.id),
+      .eq('business_id', business.id)
+      // Con el mínimo en 0 nadie pidió que se le avise.
+      .gt('stock_minimum', 0)
+      .order('units_needed', { ascending: false }),
     supabase.from('v_catalog_changes').select('product_id', { count: 'exact', head: true }).eq('business_id', business.id),
     usesPoints(supabase, business.id),
   ])
