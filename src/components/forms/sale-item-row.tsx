@@ -2,23 +2,23 @@
 
 import { useState } from 'react'
 import type { Control } from 'react-hook-form'
-import { Check, ChevronsUpDown, X } from 'lucide-react'
+import { ChevronsUpDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command'
+import { ProductSearchList } from '@/components/products/product-search-list'
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
-import { cn, formatCurrency } from '@/lib/utils'
+import { formatCurrency } from '@/lib/utils'
 import type { SaleFormData } from '@/lib/validations/sale'
 
-export type ProductOption = { id: string; name: string; default_price: number }
+export type ProductOption = {
+  id: string
+  name: string
+  sku: string | null
+  category: string | null
+  default_price: number
+  image_url: string | null
+}
 
 export function SaleItemRow({
   index,
@@ -65,33 +65,16 @@ export function SaleItemRow({
                 <span className="truncate">{field.value || 'Selecciona un producto...'}</span>
                 <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
               </PopoverTrigger>
-              <PopoverContent className="w-72 p-0">
-                <Command>
-                  <CommandInput placeholder="Buscar producto..." />
-                  <CommandList>
-                    <CommandEmpty>Sin resultados. Escribe una descripción libre.</CommandEmpty>
-                    <CommandGroup>
-                      {products.map((product) => (
-                        <CommandItem
-                          key={product.id}
-                          value={product.name}
-                          onSelect={() => {
-                            onSelectProduct(index, product)
-                            setOpen(false)
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              'mr-2 size-4',
-                              field.value === product.name ? 'opacity-100' : 'opacity-0'
-                            )}
-                          />
-                          {product.name} · {formatCurrency(product.default_price, currency)}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
+              <PopoverContent className="w-80 p-0">
+                <ProductSearchList
+                  products={products}
+                  currency={currency}
+                  emptyText="No hay productos con ese nombre."
+                  onSelect={(product) => {
+                    onSelectProduct(index, product)
+                    setOpen(false)
+                  }}
+                />
               </PopoverContent>
             </Popover>
             <FormControl>

@@ -26,17 +26,31 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { PhotoField } from '@/components/products/photo-field'
+import { uploadProductPhoto } from '@/lib/upload-product-photo'
 import { UNIT_OPTIONS } from '@/lib/constants'
 
 type ProductFormProps = {
+  businessId: string
   productId?: string
   defaultValues?: Partial<ProductFormData>
   showPoints?: boolean
+  ownPhoto?: string | null
+  catalogPhoto?: string | null
 }
 
-export function ProductForm({ productId, defaultValues, showPoints = false }: ProductFormProps) {
+export function ProductForm({
+  businessId,
+  productId,
+  defaultValues,
+  showPoints = false,
+  ownPhoto = null,
+  catalogPhoto = null,
+}: ProductFormProps) {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoRemoved, setPhotoRemoved] = useState(false)
   const isEditing = !!productId
 
   const form = useForm<ProductFormData>({
@@ -80,6 +94,18 @@ export function ProductForm({ productId, defaultValues, showPoints = false }: Pr
     formData.set('stock', String(values.stock))
     formData.set('stock_minimum', String(values.stock_minimum))
 
+    if (photoFile) {
+      const uploaded = await uploadProductPhoto(photoFile, businessId)
+      if ('error' in uploaded) {
+        toast.error(uploaded.error)
+        setSubmitting(false)
+        return
+      }
+      formData.set('image_url', uploaded.url)
+    } else if (photoRemoved) {
+      formData.set('image_url', '')
+    }
+
     const result = isEditing
       ? await updateProductAction(productId!, formData)
       : await createProductAction(formData)
@@ -97,6 +123,21 @@ export function ProductForm({ productId, defaultValues, showPoints = false }: Pr
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5" id="product-form">
+        <PhotoField
+          ownPhoto={ownPhoto}
+          catalogPhoto={catalogPhoto}
+          file={photoFile}
+          removed={photoRemoved}
+          onPick={(file) => {
+            setPhotoFile(file)
+            setPhotoRemoved(false)
+          }}
+          onRemove={() => {
+            setPhotoFile(null)
+            setPhotoRemoved(!!ownPhoto)
+          }}
+        />
+
         <FormField
           control={form.control}
           name="name"

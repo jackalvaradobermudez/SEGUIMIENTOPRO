@@ -4,13 +4,12 @@ import { useState } from 'react'
 import type { Control } from 'react-hook-form'
 import { ChevronsUpDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { ProductSearchList } from '@/components/products/product-search-list'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { OrderProduct } from '@/lib/supabase/get-order'
 import type { OrderFormData } from '@/lib/validations/order'
-import { formatCurrency } from '@/lib/utils'
 
 const NUMBERS = [
   { name: 'quantity', label: 'Cantidad', min: 0.01 },
@@ -64,27 +63,16 @@ export function OrderItemRow({
                   />
                   <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                 </PopoverTrigger>
-                <PopoverContent className="w-72 p-0">
-                  <Command>
-                    <CommandInput placeholder="Buscar producto..." />
-                    <CommandList>
-                      <CommandEmpty>No está en tus productos. Créalo primero.</CommandEmpty>
-                      <CommandGroup>
-                        {products.map((product) => (
-                          <CommandItem
-                            key={product.id}
-                            value={`${product.name} ${product.id}`}
-                            onSelect={() => {
-                              onSelectProduct(index, product)
-                              setOpen(false)
-                            }}
-                          >
-                            {product.name} · {formatCurrency(product.default_price, currency)}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
+                <PopoverContent className="w-80 p-0">
+                  <ProductSearchList
+                    products={products}
+                    currency={currency}
+                    emptyText="No está en tus productos. Créalo primero."
+                    onSelect={(product) => {
+                      onSelectProduct(index, product)
+                      setOpen(false)
+                    }}
+                  />
                 </PopoverContent>
               </Popover>
               <FormMessage />

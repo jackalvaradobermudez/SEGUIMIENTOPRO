@@ -22,7 +22,7 @@ export default async function NewProductPage() {
       </div>
 
       <div className="max-w-xl">
-        <ProductForm showPoints={showPoints} />
+        <ProductForm businessId={business.id} showPoints={showPoints} />
       </div>
     </div>
   )

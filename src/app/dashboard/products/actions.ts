@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { productSchema } from '@/lib/validations/product'
 import { checkProductLimit } from '@/lib/plan-limits'
+import { ownPhotoPath, PHOTO_BUCKET } from '@/lib/product-photo'
 
 function toNullable(value: string) {
   return value.trim() === '' ? null : value.trim()
@@ -29,6 +30,52 @@ function parseProductForm(formData: FormData) {
   })
 }
 
+/** La foto que llega del formulario: undefined si no se tocó, null si se quitó. */
+function parsePhoto(formData: FormData, businessId: string): { value: string | null | undefined } | { error: string } {
+  const url = formData.get('image_url')
+  if (url === null) return { value: undefined }
+  if (url === '') return { value: null }
+  if (typeof url !== 'string' || !ownPhotoPath(url, businessId)) return { error: 'Esa foto no es válida. Elígela de nuevo.' }
+  return { value: url }
+}
+
+/** Cambia la foto de un producto y borra del almacenamiento la que tenía. */
+async function savePhoto(businessId: string, productId: string, imageUrl: string | null) {
+  const supabase = await createClient()
+  const { data: current } = await supabase
+    .from('products')
+    .select('image_url')
+    .eq('id', productId)
+    .eq('business_id', businessId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!current) return false
+
+  const { error } = await supabase
+    .from('products')
+    .update({ image_url: imageUrl })
+    .eq('id', productId)
+    .eq('business_id', businessId)
+  if (error) return false
+
+  const previous = ownPhotoPath(current.image_url, businessId)
+  if (previous && current.image_url !== imageUrl) await supabase.storage.from(PHOTO_BUCKET).remove([previous])
+  return true
+}
+
+export async function setProductPhotoAction(
+  productId: string,
+  imageUrl: string,
+): Promise<{ error: string } | { success: true }> {
+  const business = await getActiveBusiness()
+  if (!ownPhotoPath(imageUrl, business.id)) return { error: 'Esa foto no es válida. Elígela de nuevo.' }
+  if (!(await savePhoto(business.id, productId, imageUrl))) {
+    return { error: 'No se pudo guardar la foto. Intenta de nuevo.' }
+  }
+  revalidatePath('/dashboard/products')
+  return { success: true }
+}
+
 export async function createProductAction(formData: FormData, options?: { skipRedirect?: boolean }) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
@@ -42,6 +89,8 @@ export async function createProductAction(formData: FormData, options?: { skipRe
   }
 
   const { data } = parsed
+  const photo = parsePhoto(formData, business.id)
+  if ('error' in photo) return photo
 
   const { data: product, error } = await supabase
     .from('products')
@@ -62,6 +111,7 @@ export async function createProductAction(formData: FormData, options?: { skipRe
       stock_minimum: data.stock_minimum,
       is_active: true,
       deleted_at: null,
+      image_url: photo.value ?? null,
     })
     .select('id')
     .single()
@@ -89,6 +139,8 @@ export async function updateProductAction(productId: string, formData: FormData)
   }
 
   const { data } = parsed
+  const photo = parsePhoto(formData, business.id)
+  if ('error' in photo) return photo
 
   const { error } = await supabase
     .from('products')
@@ -112,6 +164,9 @@ export async function updateProductAction(productId: string, formData: FormData)
 
   if (error) {
     return { error: 'No se pudo actualizar el producto. Intenta de nuevo.' }
+  }
+  if (photo.value !== undefined && !(await savePhoto(business.id, productId, photo.value))) {
+    return { error: 'Los datos se guardaron, pero la foto no. Intenta de nuevo.' }
   }
 
   revalidatePath('/dashboard/products')

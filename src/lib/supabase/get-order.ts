@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { OrderStatus } from '@/lib/orders'
+import { withPhoto } from '@/lib/product-photo'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import type { Database } from '@/types/database'
@@ -49,12 +50,12 @@ export async function getOrder(id: string) {
 export async function getOrderProducts(supabase: SupabaseClient<Database>, businessId: string) {
   const { data } = await supabase
     .from('products')
-    .select('id, name, default_price, points')
+    .select('id, name, sku, category, default_price, points, image_url, catalog_products(image_url)')
     .eq('business_id', businessId)
     .eq('is_active', true)
     .is('deleted_at', null)
     .order('name', { ascending: true })
-  return data ?? []
+  return (data ?? []).map(withPhoto)
 }
 
 export type OrderProduct = Awaited<ReturnType<typeof getOrderProducts>>[number]
