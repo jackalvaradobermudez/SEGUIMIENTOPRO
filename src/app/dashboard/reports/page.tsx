@@ -115,6 +115,42 @@ export default async function ReportsPage({
     .filter((r) => r.sale_id && periodSaleIds.has(r.sale_id))
     .reduce((acc, r) => acc + (r.balance ?? 0), 0)
 
+  // ── Productos más vendidos + ganancia ─────────────────────────────────────
+  const saleIdsArr = [...periodSaleIds]
+  const [{ data: periodItems }, { data: products }] = await Promise.all([
+    saleIdsArr.length
+      ? supabase
+          .from('sale_items')
+          .select('sale_id, product_id, quantity, unit_price')
+          .in('sale_id', saleIdsArr)
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from('products')
+      .select('id, name, cost_price')
+      .eq('business_id', business.id)
+      .is('deleted_at', null),
+  ])
+
+  const productName = new Map((products ?? []).map((p) => [p.id, p]))
+  const productStats = new Map<string, { name: string; quantity: number; revenue: number; cost: number }>()
+  for (const item of periodItems ?? []) {
+    if (!item.product_id) continue
+    const prod = productName.get(item.product_id)
+    const name = prod?.name ?? 'Producto eliminado'
+    const cost = Number(prod?.cost_price ?? 0)
+    const qty = Number(item.quantity ?? 0)
+    const unit = Number(item.unit_price ?? 0)
+    const prev = productStats.get(item.product_id) ?? { name, quantity: 0, revenue: 0, cost: 0 }
+    prev.quantity += qty
+    prev.revenue += unit * qty
+    prev.cost += cost * qty
+    productStats.set(item.product_id, prev)
+  }
+  const topProducts = [...productStats.values()]
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 6)
+  const totalProfit = [...productStats.values()].reduce((acc, s) => acc + (s.revenue - s.cost), 0)
+
   // ── Top clientes del período ──────────────────────────────────────────────
   const clientTotals = new Map<string, { name: string; total: number; count: number }>()
   for (const sale of activeSales) {
@@ -161,6 +197,7 @@ export default async function ReportsPage({
     { label: 'Recaudado', value: formatCurrency(totalCollected, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
     { label: 'Pendiente', value: formatCurrency(totalPending, business.currency), icon: Users, iconBg: 'bg-[var(--warning-500)]' },
     { label: 'Vencido', value: formatCurrency(totalOverdue, business.currency), icon: AlertTriangle, iconBg: 'bg-[var(--danger-500)]' },
+    { label: 'Ganancia', value: formatCurrency(totalProfit, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
   ]
 
   const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? 'Este mes'
@@ -305,6 +342,47 @@ export default async function ReportsPage({
           </div>
         </section>
       </div>
+
+      {/* Productos más vendidos */}
+      <section aria-labelledby="top-products-heading" className="mt-10">
+        <div className="mb-4 flex items-center gap-2">
+          <Package size={18} className="text-[var(--brand-700)]" />
+          <h2 id="top-products-heading" className="text-lg font-bold text-[var(--brand-700)] tracking-tight">
+            Productos más vendidos
+          </h2>
+        </div>
+
+        {topProducts.length === 0 ? (
+          <p className="text-sm text-[var(--text-muted)]">Sin productos vendidos en el período.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {topProducts.map((p, i) => {
+              const profit = p.revenue - p.cost
+              return (
+                <div
+                  key={i}
+                  className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 transition-colors hover:bg-slate-50"
+                >
+                  <span className="w-6 shrink-0 text-center text-[15px] font-bold text-[var(--text-primary)]">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]" title={p.name}>
+                      {p.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      {p.quantity} unid. · {formatCurrency(p.revenue, business.currency)}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold tabular-nums text-[var(--success-500)]">
+                      +{formatCurrency(profit, business.currency)}
+                    </p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Tabla de ventas del período */}
       <section aria-labelledby="sales-period-heading" className="mt-10">
