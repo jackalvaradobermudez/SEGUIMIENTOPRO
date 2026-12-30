@@ -18,6 +18,8 @@ export type ProductOption = {
   category: string | null
   default_price: number
   image_url: string | null
+  track_stock: boolean
+  stock: number | null
 }
 
 export function SaleItemRow({

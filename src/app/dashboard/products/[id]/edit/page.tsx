@@ -56,7 +56,7 @@ export default async function EditProductPage({
             lot: product.lot ?? '',
             expiry_date: product.expiry_date ?? '',
             track_stock: product.track_stock,
-            stock: product.stock ?? 0,
+            stock: Math.max(product.stock ?? 0, 0),
             stock_minimum: product.stock_minimum ?? 0,
           }}
         />

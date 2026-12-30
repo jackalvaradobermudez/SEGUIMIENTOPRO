@@ -1,3 +1,4 @@
+import { findShortages } from '@/lib/inventory'
 import { formatCurrency } from '@/lib/utils'
 
 /** `expired` no se guarda: una cotización abierta vence sola al pasar `valid_until`. */
@@ -69,18 +70,11 @@ type CurrentProduct = { id: string; default_price: number; track_stock: boolean;
 /** Lo que cambió desde que se cotizó: existencias que no alcanzan y precios distintos. */
 export function checkQuoteItems(items: QuotedItem[], products: CurrentProduct[]) {
   const productById = new Map(products.map((p) => [p.id, p]))
-  const requested = new Map<string, { description: string; quantity: number }>()
   const priceChanges = new Map<string, { description: string; before: number; now: number }>()
 
   for (const item of items) {
     const product = item.product_id ? productById.get(item.product_id) : undefined
-    if (!product) continue
-    // El mismo producto puede estar en varias líneas.
-    requested.set(product.id, {
-      description: item.description,
-      quantity: (requested.get(product.id)?.quantity ?? 0) + item.quantity,
-    })
-    if (item.list_price != null && item.list_price !== product.default_price) {
+    if (product && item.list_price != null && item.list_price !== product.default_price) {
       priceChanges.set(product.id, {
         description: item.description,
         before: item.list_price,
@@ -89,11 +83,5 @@ export function checkQuoteItems(items: QuotedItem[], products: CurrentProduct[])
     }
   }
 
-  const shortages = [...requested].flatMap(([id, { description, quantity }]) => {
-    const product = productById.get(id)!
-    const available = Math.max(product.stock ?? 0, 0)
-    return product.track_stock && quantity > available ? [{ description, quantity, available }] : []
-  })
-
-  return { shortages, priceChanges: [...priceChanges.values()] }
+  return { shortages: findShortages(items, products), priceChanges: [...priceChanges.values()] }
 }

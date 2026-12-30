@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -76,6 +77,8 @@ export function ProductForm({
     },
   })
 
+  // Lo que hay no se edita aquí: pisaría las ventas hechas mientras el formulario estaba abierto.
+  const stockIsLive = isEditing && !!defaultValues?.track_stock
   const trackStock = useWatch({ control: form.control, name: 'track_stock' })
 
   async function onSubmit(values: ProductFormData) {
@@ -332,19 +335,28 @@ export function ProductForm({
 
         {trackStock && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="stock"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Stock actual</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={0} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {stockIsLive ? (
+              <div className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium">Stock actual</span>
+                <Link href={`/dashboard/inventory/${productId}`} className="text-primary underline" id="edit-stock-link">
+                  Ver o cambiar en Inventario
+                </Link>
+              </div>
+            ) : (
+              <FormField
+                control={form.control}
+                name="stock"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stock actual</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={0} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}

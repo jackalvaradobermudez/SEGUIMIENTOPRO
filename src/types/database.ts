@@ -2326,6 +2326,23 @@ export type Database = {
         Args: { p_added: Json; p_back: string[]; p_left: string[]; p_updates: Json }
         Returns: undefined
       }
+      create_sale: {
+        Args: {
+          p_business_id: string
+          p_client_id: string
+          p_discount: number
+          p_due_date: string | null
+          p_installments?: Json
+          p_items: Json
+          p_notes: string | null
+          p_payment_method: Database["public"]["Enums"]["payment_method_type"]
+          p_sale_date: string
+          p_sale_id: string
+          p_sale_type: Database["public"]["Enums"]["sale_type"]
+          p_shipping_cost: number
+        }
+        Returns: string
+      }
       convert_quote_to_sale: {
         Args: {
           p_expected_total: number
