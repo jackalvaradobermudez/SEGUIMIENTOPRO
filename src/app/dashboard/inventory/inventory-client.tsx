@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowDownCircle, ArrowUpCircle, Package, ClipboardList } from 'lucide-react'
-import { registerInventoryMovementAction } from './actions'
+import { ArrowDownCircle, ArrowUpCircle, Package, ClipboardList, Scale } from 'lucide-react'
+import { registerInventoryMovementAction, reconcileStockAction } from './actions'
 import { formatDate } from '@/lib/utils'
 import type { InventoryProduct, MovementRow } from './page'
 
@@ -34,6 +34,13 @@ export default function InventoryClient({
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const [countProductId, setCountProductId] = useState('')
+  const [counted, setCounted] = useState('')
+  const [countSaving, setCountSaving] = useState(false)
+
+  const countProduct = products.find((p) => p.id === countProductId)
+  const countDiff = countProduct && counted !== '' ? Number(counted) - (countProduct.stock ?? 0) : null
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!productId) {
@@ -61,6 +68,38 @@ export default function InventoryClient({
     setQuantity('')
     setNotes('')
     setSaving(false)
+    router.refresh()
+  }
+
+  async function handleCount(e: React.FormEvent) {
+    e.preventDefault()
+    if (!countProductId) {
+      toast.error('Elige un producto.')
+      return
+    }
+    if (counted === '') {
+      toast.error('Ingresa la cantidad contada.')
+      return
+    }
+    setCountSaving(true)
+    const result = await reconcileStockAction(countProductId, counted)
+    if (!result) {
+      setCountSaving(false)
+      return
+    }
+    if ('error' in result) {
+      toast.error(result.error)
+      setCountSaving(false)
+      return
+    }
+    if ('info' in result) {
+      toast.info(result.info)
+      setCountSaving(false)
+      return
+    }
+    toast.success(`Inventario ajustado: ${result.adjusted > 0 ? '+' : ''}${result.adjusted}`)
+    setCounted('')
+    setCountSaving(false)
     router.refresh()
   }
 
@@ -167,6 +206,70 @@ export default function InventoryClient({
             className="quick-link mt-4 cursor-pointer disabled:opacity-60"
           >
             {saving ? 'Guardando…' : 'Registrar movimiento'}
+          </button>
+        </div>
+      </form>
+
+      {/* Conteo físico */}
+      <form onSubmit={handleCount} className="sp-card mb-8">
+        <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
+          <Scale size={18} className="text-slate-400" />
+          <h3 className="text-base font-bold text-[var(--text-primary)]">Conteo físico</h3>
+        </div>
+        <div className="sp-card-content !pt-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-semibold text-slate-700">Producto</span>
+              <select
+                value={countProductId}
+                onChange={(e) => setCountProductId(e.target.value)}
+                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
+              >
+                <option value="">Elige un producto…</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} (stock {p.stock})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-semibold text-slate-700">Cantidad contada</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={counted}
+                onChange={(e) => setCounted(e.target.value)}
+                placeholder="0"
+                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[var(--brand-500)]"
+              />
+            </label>
+          </div>
+
+          {countDiff !== null && (
+            <p
+              className={`mt-3 text-sm font-semibold ${
+                Math.abs(countDiff) < 0.0001
+                  ? 'text-emerald-600'
+                  : countDiff > 0
+                    ? 'text-orange-600'
+                    : 'text-red-600'
+              }`}
+            >
+              {Math.abs(countDiff) < 0.0001
+                ? 'El conteo coincide con el stock registrado.'
+                : `Diferencia: ${countDiff > 0 ? '+' : ''}${countDiff} (${countDiff > 0 ? 'sobra' : 'falta'})`}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={countSaving || countDiff === null || Math.abs(countDiff) < 0.0001}
+            className="quick-link mt-4 cursor-pointer disabled:opacity-60"
+          >
+            {countSaving ? 'Ajustando…' : 'Ajustar inventario'}
           </button>
         </div>
       </form>

@@ -55,3 +55,50 @@ export async function registerInventoryMovementAction(input: unknown) {
   revalidatePath('/dashboard/products')
   return { success: true }
 }
+
+export async function reconcileStockAction(productId: string, counted: unknown) {
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const parsed = z.coerce.number().min(0, 'La cantidad contada no puede ser negativa').safeParse(counted)
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Cantidad no válida' }
+  }
+
+  const { data: product } = await supabase
+    .from('products')
+    .select('id, stock')
+    .eq('id', productId)
+    .eq('business_id', business.id)
+    .is('deleted_at', null)
+    .single()
+
+  if (!product) {
+    return { error: 'Producto no encontrado.' }
+  }
+
+  const current = product.stock ?? 0
+  const diff = parsed.data - current
+
+  if (Math.abs(diff) < 0.0001) {
+    return { info: 'El conteo coincide con el stock registrado. No hay nada que ajustar.' }
+  }
+
+  const type = diff > 0 ? 'entrada' : 'salida'
+  const { error } = await supabase.from('inventory_movements').insert({
+    business_id: business.id,
+    product_id: productId,
+    type,
+    reason: 'ajuste',
+    quantity: Math.abs(diff),
+    notes: 'Conteo físico',
+  })
+
+  if (error) {
+    return { error: 'No se pudo ajustar el inventario. Intenta de nuevo.' }
+  }
+
+  revalidatePath('/dashboard/inventory')
+  revalidatePath('/dashboard/products')
+  return { success: true, adjusted: diff, type }
+}
