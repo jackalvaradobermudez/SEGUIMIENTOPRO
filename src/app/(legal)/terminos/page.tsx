@@ -35,7 +35,9 @@ export default function TerminosPage() {
         <p>
           Cada cuenta nueva incluye 30 días de prueba del plan PRO, sin medio de pago. Al terminar, si
           no pagas, la cuenta pasa al plan Gratis y conserva sus datos. El plan PRO se paga por
-          periodos a través de Wompi, sin cobros automáticos. Los precios pueden cambiar con aviso
+          periodos de un mes o de un año a través de Wompi, sin cobros automáticos.
+          El precio de lanzamiento del plan anual vale solo para el primer año de cada negocio; las
+          renovaciones anuales pagan el precio normal, que se muestra antes de pagar. Los precios pueden cambiar con aviso
           previo. Para dejar el plan PRO basta con no renovarlo: el acceso se mantiene hasta el final del
           periodo ya pagado.
         </p>

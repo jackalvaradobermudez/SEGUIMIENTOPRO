@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Check, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ANNUAL_LAUNCH_PRICE, ANNUAL_PRICE, cop, MONTHLY_PRICE } from '@/lib/pro-plans'
 
 const PLANS = [
   {
@@ -14,7 +15,8 @@ const PLANS = [
   },
   {
     name: 'PRO',
-    price: '$29.900 /mes',
+    price: `${cop(MONTHLY_PRICE)} /mes`,
+    note: `O ${cop(ANNUAL_LAUNCH_PRICE)} el primer año. Después, ${cop(ANNUAL_PRICE)} al año.`,
     cta: 'Probar PRO 30 días gratis',
     href: '/register',
     popular: true,
@@ -49,6 +51,7 @@ export function PricingSection() {
               )}
               <h3 className="text-2xl font-bold text-slate-900">{plan.name}</h3>
               <p className="mt-2 font-outfit text-[44px] font-extrabold text-slate-900">{plan.price}</p>
+              {'note' in plan && <p className="mt-1 text-sm font-semibold text-[var(--brand-600)]">{plan.note}</p>}
               <p className="mt-1 text-sm text-slate-500">{plan.desc}</p>
 
               <ul className="mt-8 space-y-3">

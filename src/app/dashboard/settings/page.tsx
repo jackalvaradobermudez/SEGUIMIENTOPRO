@@ -11,7 +11,8 @@ import { NotificationsSettingsCard } from '@/components/settings/notifications-s
 import { AuditLogSection } from '@/components/settings/audit-log-section'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlanUpgradeSection } from '@/components/billing/plan-upgrade-section'
-import { UpgradeToProButton } from '@/components/billing/upgrade-to-pro-button'
+import { PlanPicker } from '@/components/billing/plan-picker'
+import { hasPaidAnnual } from '@/lib/pro-plans'
 import { canRenewPlan } from '@/lib/wompi/config'
 import { trialDaysLabel, trialState } from '@/lib/trial'
 import { formatDate } from '@/lib/utils'
@@ -29,6 +30,9 @@ export default async function SettingsPage() {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
+
+  // Si no se puede leer, se muestra el precio normal: nunca uno menor al que se cobra.
+  const paidAnnualBefore = await hasPaidAnnual(supabase, business.id).catch(() => true)
 
   const { year, month } = currentYearMonth(business.timezone)
   const { data: goal } = await supabase
@@ -114,14 +118,14 @@ export default async function SettingsPage() {
                 {canRenewPlan(business.plan_expires_at) && (
                   <div className="mt-3 flex flex-col items-start gap-2">
                     <p className="text-sm text-[var(--text-secondary)]">
-                      {trial ? 'Al pagar' : 'Al renovar'} se suman 30 días a los que te quedan. Cuesta $29.900.
+                      {trial ? 'Al pagar' : 'Al renovar'} se suman los días nuevos a los que te quedan.
                     </p>
-                    <UpgradeToProButton label={trial ? 'Activar PRO' : 'Renovar PRO'} />
+                    <PlanPicker label={trial ? 'Activar PRO' : 'Renovar PRO'} paidAnnualBefore={paidAnnualBefore} />
                   </div>
                 )}
               </div>
             ) : (
-              <PlanUpgradeSection trialEndedOn={trial?.endsAt} />
+              <PlanUpgradeSection trialEndedOn={trial?.endsAt} paidAnnualBefore={paidAnnualBefore} />
             )}
           </CardContent>
         </Card>

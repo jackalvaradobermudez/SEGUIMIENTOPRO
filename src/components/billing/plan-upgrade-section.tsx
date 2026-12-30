@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, X } from 'lucide-react'
-import { UpgradeToProButton } from './upgrade-to-pro-button'
+import { PlanPicker } from './plan-picker'
 import { formatDate } from '@/lib/utils'
 
 const COMPARISON = [
@@ -16,7 +16,13 @@ const COMPARISON = [
   { feature: 'Soporte prioritario', free: false, pro: true },
 ]
 
-export function PlanUpgradeSection({ trialEndedOn }: { trialEndedOn?: string }) {
+export function PlanUpgradeSection({
+  trialEndedOn,
+  paidAnnualBefore,
+}: {
+  trialEndedOn?: string
+  paidAnnualBefore: boolean
+}) {
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -69,13 +75,7 @@ export function PlanUpgradeSection({ trialEndedOn }: { trialEndedOn?: string }) 
         </table>
       </div>
 
-      <div className="flex flex-col items-center gap-2 rounded-xl bg-indigo-50 p-5">
-        <p className="font-outfit text-2xl font-extrabold text-slate-900">$29.900 <span className="text-sm font-normal text-slate-500">/mes</span></p>
-        <p className="text-xs text-slate-500 text-center">Sin contratos. Cancela cuando quieras.</p>
-        <div className="mt-2">
-          <UpgradeToProButton />
-        </div>
-      </div>
+      <PlanPicker paidAnnualBefore={paidAnnualBefore} />
     </div>
   )
 }

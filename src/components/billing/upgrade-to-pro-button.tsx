@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { createCheckoutSessionAction } from '@/app/dashboard/settings/billing-actions'
 import { trackEvent } from '@/lib/analytics/gtag'
+import type { ProPeriod } from '@/lib/pro-plans'
 
 interface WompiTransactionResult {
   transaction?: { status: string }
@@ -25,13 +26,13 @@ declare global {
   }
 }
 
-export function UpgradeToProButton({ label = 'Actualizar a PRO' }: { label?: string }) {
+export function UpgradeToProButton({ label = 'Actualizar a PRO', period }: { label?: string; period: ProPeriod }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
   async function handleUpgrade() {
     setLoading(true)
-    const result = await createCheckoutSessionAction()
+    const result = await createCheckoutSessionAction(period)
 
     if (result.error || !result.data) {
       toast.error(result.error ?? 'No se pudo iniciar el pago')
@@ -60,7 +61,7 @@ export function UpgradeToProButton({ label = 'Actualizar a PRO' }: { label?: str
       setLoading(false)
       const status = checkoutResult.transaction?.status
       if (status === 'APPROVED') {
-        trackEvent('upgrade_to_pro', { status: 'approved' })
+        trackEvent('upgrade_to_pro', { status: 'approved', period })
         toast.success('¡Pago aprobado! Tu plan PRO se activará en unos segundos.')
         router.refresh()
       } else if (status === 'DECLINED') {
