@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { currentYearMonth, daysInMonth, todayISO as todayInTz } from '@/lib/time'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
+import { summarizeProfit } from '@/lib/profit'
 import { formatCurrency } from '@/lib/utils'
 import { ExportDataDropdown } from '@/components/reports/export-data-dropdown'
 import { AGING_BUCKETS, SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
@@ -75,6 +76,7 @@ export default async function ReportsPage({
     { data: agingData },
     { data: allClients },
     { data: overdueReceivables },
+    { data: saleProfits },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -98,6 +100,7 @@ export default async function ReportsPage({
       .select('sale_id, balance')
       .eq('business_id', business.id)
       .lt('due_date', today),
+    supabase.from('v_sale_profit').select('*').eq('business_id', business.id).gte('sale_date', start).lte('sale_date', end),
   ])
 
   // Mapa de clientes
@@ -121,35 +124,40 @@ export default async function ReportsPage({
     saleIdsArr.length
       ? supabase
           .from('sale_items')
-          .select('sale_id, product_id, quantity, unit_price')
+          .select('sale_id, product_id, quantity, unit_price, unit_cost')
           .in('sale_id', saleIdsArr)
       : Promise.resolve({ data: [] }),
     supabase
       .from('products')
-      .select('id, name, cost_price')
+      .select('id, name')
       .eq('business_id', business.id)
       .is('deleted_at', null),
   ])
 
   const productName = new Map((products ?? []).map((p) => [p.id, p]))
-  const productStats = new Map<string, { name: string; quantity: number; revenue: number; cost: number }>()
+  const productStats = new Map<string, { name: string; quantity: number; revenue: number; cost: number | null }>()
   for (const item of periodItems ?? []) {
     if (!item.product_id) continue
     const prod = productName.get(item.product_id)
     const name = prod?.name ?? 'Producto eliminado'
-    const cost = Number(prod?.cost_price ?? 0)
     const qty = Number(item.quantity ?? 0)
     const unit = Number(item.unit_price ?? 0)
     const prev = productStats.get(item.product_id) ?? { name, quantity: 0, revenue: 0, cost: 0 }
     prev.quantity += qty
     prev.revenue += unit * qty
-    prev.cost += cost * qty
+    // Sin el costo de una de las ventas no se conoce la ganancia del producto.
+    prev.cost = prev.cost == null || item.unit_cost == null ? null : prev.cost + Number(item.unit_cost) * qty
     productStats.set(item.product_id, prev)
   }
   const topProducts = [...productStats.values()]
     .sort((a, b) => b.quantity - a.quantity)
     .slice(0, 6)
-  const totalProfit = [...productStats.values()].reduce((acc, s) => acc + (s.revenue - s.cost), 0)
+  const profit = summarizeProfit(saleProfits ?? [])
+  const profitNote = [
+    profit.incompleteSales > 0 &&
+      `Sin ${profit.incompleteSales} ${profit.incompleteSales === 1 ? 'venta' : 'ventas'} a las que les falta el costo`,
+    profit.isEstimated && 'Con costos estimados',
+  ].filter(Boolean)
 
   // ── Top clientes del período ──────────────────────────────────────────────
   const clientTotals = new Map<string, { name: string; total: number; count: number }>()
@@ -192,12 +200,12 @@ export default async function ReportsPage({
     due_date: s.due_date,
   }))
 
-  const KPI_DATA = [
+  const KPI_DATA: { label: string; value: string; subtitle?: string; icon: typeof Users; iconBg: string }[] = [
     { label: 'Total vendido', value: formatCurrency(totalSold, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--brand-500)]' },
     { label: 'Recaudado', value: formatCurrency(totalCollected, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
     { label: 'Pendiente', value: formatCurrency(totalPending, business.currency), icon: Users, iconBg: 'bg-[var(--warning-500)]' },
     { label: 'Vencido', value: formatCurrency(totalOverdue, business.currency), icon: AlertTriangle, iconBg: 'bg-[var(--danger-500)]' },
-    { label: 'Ganancia', value: formatCurrency(totalProfit, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
+    { label: 'Ganancia', value: profit.countedSales === 0 && profit.incompleteSales > 0 ? '—' : formatCurrency(profit.profit, business.currency), subtitle: profitNote.join('. '), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
   ]
 
   const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? 'Este mes'
@@ -246,6 +254,7 @@ export default async function ReportsPage({
               key={kpi.label}
               label={kpi.label}
               value={kpi.value}
+              subtitle={kpi.subtitle}
               icon={<Icon size={16} />}
               iconBg={kpi.iconBg}
               deltaClassName={deltaColor}
@@ -357,7 +366,6 @@ export default async function ReportsPage({
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {topProducts.map((p, i) => {
-              const profit = p.revenue - p.cost
               return (
                 <div
                   key={i}
@@ -373,9 +381,13 @@ export default async function ReportsPage({
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-bold tabular-nums text-[var(--success-500)]">
-                      +{formatCurrency(profit, business.currency)}
-                    </p>
+                    {p.cost == null ? (
+                      <p className="text-xs text-[var(--text-secondary)]">Sin costo</p>
+                    ) : (
+                      <p className="text-sm font-bold tabular-nums text-[var(--success-500)]">
+                        {formatCurrency(p.revenue - p.cost, business.currency)}
+                      </p>
+                    )}
                   </div>
                 </div>
               )

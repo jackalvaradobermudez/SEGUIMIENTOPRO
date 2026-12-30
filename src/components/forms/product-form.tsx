@@ -35,6 +35,7 @@ type ProductFormProps = {
   productId?: string
   defaultValues?: Partial<ProductFormData>
   showPoints?: boolean
+  costIsEstimated?: boolean
   ownPhoto?: string | null
   catalogPhoto?: string | null
 }
@@ -44,6 +45,7 @@ export function ProductForm({
   productId,
   defaultValues,
   showPoints = false,
+  costIsEstimated = false,
   ownPhoto = null,
   catalogPhoto = null,
 }: ProductFormProps) {
@@ -227,6 +229,9 @@ export function ProductForm({
                     value={field.value ?? ''}
                   />
                 </FormControl>
+                {costIsEstimated && (
+                  <p className="text-xs text-[var(--text-secondary)]">Es un estimado. Escribe el que pagaste si lo conoces.</p>
+                )}
                 <FormMessage />
               </FormItem>
             )}

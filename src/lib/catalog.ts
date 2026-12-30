@@ -19,6 +19,7 @@ export type OwnedRow = {
   category: string | null
   default_price: number
   cost_price: number | null
+  cost_is_estimated: boolean
   points: number | null
   image_url: string | null
   track_stock: boolean
@@ -45,6 +46,7 @@ export type CatalogItem = {
   /** null si no lo tiene o no controla sus existencias. */
   stock: number | null
   cost: number | null
+  isCostEstimated: boolean
   lot: string | null
   expiry: string | null
 }
@@ -55,6 +57,7 @@ const ownData = (product: OwnedRow) => ({
   isActive: product.is_active,
   stock: product.track_stock ? Number(product.stock ?? 0) : null,
   cost: Number(product.cost_price) || null,
+  isCostEstimated: product.cost_is_estimated,
   lot: product.lot,
   expiry: product.expiry_date,
 })
@@ -78,6 +81,7 @@ export function buildCatalogItems(catalog: CatalogRow[], products: OwnedRow[]): 
       isActive: true,
       stock: null,
       cost: null,
+      isCostEstimated: false,
       lot: null,
       expiry: null,
       ...(product && ownData(product)),

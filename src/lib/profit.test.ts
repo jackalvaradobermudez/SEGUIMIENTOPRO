@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { marginPercent, summarizeProfit, type SaleProfit } from './profit'
+import { canEstimateCost, estimatedCost, marginPercent, summarizeProfit, type SaleProfit } from './profit'
 import { productSchema } from './validations/product'
 
 const sale = (over: Partial<SaleProfit>): SaleProfit => ({
@@ -48,4 +48,24 @@ describe('productSchema', () => {
     expect(productSchema.parse({ ...base, cost_price: '30000' }).cost_price).toBe(30000)
     expect(productSchema.safeParse({ ...base, cost_price: '-1' }).success).toBe(false)
   })
+})
+
+describe('canEstimateCost', () => {
+  const product = { default_price: 100, cost_price: null, points: 10 }
+
+  it('acepta lo que no tiene costo, aunque no se conozcan sus puntos', () => {
+    expect(canEstimateCost(product)).toBe(true)
+    expect(canEstimateCost({ ...product, cost_price: 0, points: null })).toBe(true)
+  })
+
+  it('deja por fuera lo que ya tiene costo, no tiene precio o da 0 puntos', () => {
+    expect(canEstimateCost({ ...product, cost_price: 60 })).toBe(false)
+    expect(canEstimateCost({ ...product, default_price: 0 })).toBe(false)
+    expect(canEstimateCost({ ...product, points: 0 })).toBe(false)
+  })
+})
+
+it('estimatedCost descuenta y redondea a centavos', () => {
+  expect(estimatedCost(49500, 30)).toBe(34650)
+  expect(estimatedCost(33.33, 40)).toBe(20)
 })

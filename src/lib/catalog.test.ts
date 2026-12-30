@@ -5,7 +5,7 @@ const row = (id: string, extra: Partial<CatalogRow> = {}): CatalogRow => ({
   id, name: `Ficha ${id}`, sku: null, category: 'Maquillaje', default_price: 100, image_url: `/${id}.webp`, points: 10, is_current: true, ...extra,
 })
 const product = (id: string, extra: Partial<OwnedRow> = {}): OwnedRow => ({
-  id, catalog_product_id: null, name: `Producto ${id}`, sku: null, category: null, default_price: 90, cost_price: 0, points: null,
+  id, catalog_product_id: null, name: `Producto ${id}`, sku: null, category: null, default_price: 90, cost_price: 0, cost_is_estimated: false, points: null,
   image_url: null, track_stock: true, stock: 2, is_active: true, lot: null, expiry_date: null, ...extra,
 })
 const ids = (list: { id: string }[]) => list.map((i) => i.id)

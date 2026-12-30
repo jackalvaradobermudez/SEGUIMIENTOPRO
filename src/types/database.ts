@@ -157,6 +157,28 @@ export type Database = {
         }
         Relationships: []
       }
+      catalog_lists: {
+        Row: {
+          applied_at: string
+          applied_by: string | null
+          changes: Json
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          applied_by?: string | null
+          changes: Json
+          id?: string
+        }
+        Update: {
+          applied_at?: string
+          applied_by?: string | null
+          changes?: Json
+          id?: string
+        }
+        Relationships: []
+      }
       catalog_products: {
         Row: {
           category: string | null
@@ -871,11 +893,30 @@ export type Database = {
           },
         ]
       }
+      platform_admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           business_id: string
+          catalog_points: number | null
+          catalog_price: number | null
           catalog_product_id: string | null
           category: string | null
+          cost_is_estimated: boolean
           cost_price: number | null
           created_at: string
           default_price: number
@@ -898,8 +939,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           business_id: string
+          catalog_points?: number | null
+          catalog_price?: number | null
           catalog_product_id?: string | null
           category?: string | null
+          cost_is_estimated?: boolean
           cost_price?: number | null
           created_at?: string
           default_price?: number
@@ -921,8 +965,11 @@ export type Database = {
         }
         Update: {
           business_id?: string
+          catalog_points?: number | null
+          catalog_price?: number | null
           catalog_product_id?: string | null
           category?: string | null
+          cost_is_estimated?: boolean
           cost_price?: number | null
           created_at?: string
           default_price?: number
@@ -1565,6 +1612,7 @@ export type Database = {
         Row: {
           cost_after: number | null
           cost_before: number | null
+          cost_before_is_estimated: boolean | null
           description: string
           id: string
           order_id: string
@@ -1578,6 +1626,7 @@ export type Database = {
         Insert: {
           cost_after?: number | null
           cost_before?: number | null
+          cost_before_is_estimated?: boolean | null
           description: string
           id?: string
           order_id: string
@@ -1590,6 +1639,7 @@ export type Database = {
         Update: {
           cost_after?: number | null
           cost_before?: number | null
+          cost_before_is_estimated?: boolean | null
           description?: string
           id?: string
           order_id?: string
@@ -1838,6 +1888,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      v_catalog_changes: {
+        Row: {
+          business_id: string | null
+          image_url: string | null
+          name: string | null
+          new_points: number | null
+          new_price: number | null
+          old_catalog_price: number | null
+          points: number | null
+          price: number | null
+          product_id: string | null
+          sku: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_low_stock_products: {
         Row: {
@@ -2183,6 +2249,10 @@ export type Database = {
       }
     }
     Functions: {
+      apply_catalog_list: {
+        Args: { p_added: Json; p_back: string[]; p_left: string[]; p_updates: Json }
+        Returns: undefined
+      }
       convert_quote_to_sale: {
         Args: {
           p_expected_total: number
@@ -2195,6 +2265,10 @@ export type Database = {
       }
       count_clients_with_recent_action: {
         Args: { p_business_id: string; p_days?: number }
+        Returns: number
+      }
+      estimate_product_costs: {
+        Args: { p_business_id: string; p_discount_percent: number }
         Returns: number
       }
       fill_missing_sale_costs: {
@@ -2215,6 +2289,10 @@ export type Database = {
       receive_supplier_order: {
         Args: { p_order_id: string; p_received_date: string }
         Returns: undefined
+      }
+      resolve_catalog_changes: {
+        Args: { p_accept: boolean; p_business_id: string; p_product_ids: string[] }
+        Returns: number
       }
       save_quote: {
         Args: {
