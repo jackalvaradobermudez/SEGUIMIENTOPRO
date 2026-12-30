@@ -11,6 +11,8 @@ import { NotificationsSettingsCard } from '@/components/settings/notifications-s
 import { AuditLogSection } from '@/components/settings/audit-log-section'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlanUpgradeSection } from '@/components/billing/plan-upgrade-section'
+import { UpgradeToProButton } from '@/components/billing/upgrade-to-pro-button'
+import { canRenewPlan } from '@/lib/wompi/config'
 import { formatDate } from '@/lib/utils'
 import { isEmailConfigured } from '@/lib/email/send'
 import { LogoutButton } from './logout-button'
@@ -105,6 +107,14 @@ export default async function SettingsPage() {
                     ? `Activo hasta ${formatDate(business.plan_expires_at)}`
                     : 'Activo — sin límites.'}
                 </p>
+                {canRenewPlan(business.plan_expires_at) && (
+                  <div className="mt-3 flex flex-col items-start gap-2">
+                    <p className="text-sm text-[var(--text-secondary)]">
+                      Al renovar se suman 30 días a los que te quedan.
+                    </p>
+                    <UpgradeToProButton label="Renovar PRO" />
+                  </div>
+                )}
               </div>
             ) : (
               <PlanUpgradeSection />

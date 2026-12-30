@@ -58,10 +58,12 @@ function groupByClient(rows: AgingRow[]): ClientGroup[] {
 export function AgingTable({
   rows,
   currency,
+  today,
   templates,
 }: {
   rows: AgingRow[]
   currency: string
+  today: string
   templates: Record<string, string>
 }) {
   const [search, setSearch] = useState('')
@@ -239,6 +241,7 @@ export function AgingTable({
             <CollectionActionForm
               saleId={collectionSaleId}
               clientId={collectionClientId}
+              today={today}
               onSuccess={() => setCollectionSaleId(null)}
             />
           )}

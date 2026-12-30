@@ -4,9 +4,13 @@ export const collectionActionSchema = z
   .object({
     action_type: z.enum(['call', 'whatsapp', 'sms', 'visit', 'email', 'other']),
     action_date: z.string().min(1, 'La fecha es obligatoria'),
-    result: z
-      .enum(['promised', 'paid', 'no_answer', 'refused', 'rescheduled', 'partial_payment', 'other'])
-      .optional(),
+    // El formulario envía '' cuando no se elige resultado.
+    result: z.preprocess(
+      (value) => (value === '' || value == null ? undefined : value),
+      z
+        .enum(['promised', 'paid', 'no_answer', 'refused', 'rescheduled', 'partial_payment', 'other'], 'Resultado inválido')
+        .optional(),
+    ),
     promised_date: z.string().optional().or(z.literal('')),
     promised_amount: z.coerce.number().min(0).optional(),
     notes: z.string().max(500).optional().or(z.literal('')),

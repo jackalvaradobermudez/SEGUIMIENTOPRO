@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { buildIntegritySignature, verifyEventChecksum } from './config'
+import { buildIntegritySignature, canRenewPlan, planExpiry, verifyEventChecksum } from './config'
 
 function sha256(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex')
@@ -57,8 +57,8 @@ describe('verifyEventChecksum', () => {
       signature: {
         properties: ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'],
         checksum,
-        timestamp: 1530291411,
       },
+      timestamp: 1530291411,
     }
   }
 
@@ -83,5 +83,21 @@ describe('verifyEventChecksum', () => {
   it('throws if the events secret is not configured', () => {
     delete process.env.WOMPI_EVENTS_SECRET
     expect(() => verifyEventChecksum(buildPayload('irrelevant'))).toThrow()
+  })
+})
+
+describe('plan dates', () => {
+  const now = new Date('2026-12-30T12:00:00Z')
+
+  it('adds the paid days after the current expiry, or from today if it already ended', () => {
+    expect(planExpiry({ plan: 'pro', plan_expires_at: '2027-01-09T12:00:00Z' }, 30, now)).toBe('2027-02-08T12:00:00.000Z')
+    expect(planExpiry({ plan: 'pro', plan_expires_at: '2026-12-01T12:00:00Z' }, 30, now)).toBe('2027-01-29T12:00:00.000Z')
+    expect(planExpiry({ plan: 'free', plan_expires_at: null }, 30, now)).toBe('2027-01-29T12:00:00.000Z')
+  })
+
+  it('offers renewal only in the last 30 days', () => {
+    expect(canRenewPlan('2027-01-20T00:00:00Z', now)).toBe(true)
+    expect(canRenewPlan('2027-07-07T00:00:00Z', now)).toBe(false)
+    expect(canRenewPlan(null, now)).toBe(false)
   })
 })

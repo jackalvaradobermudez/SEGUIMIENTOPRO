@@ -32,11 +32,14 @@ export function PaymentForm({
   saleId,
   pendingBalance,
   currency,
+  today,
   onSuccess,
 }: {
   saleId: string
   pendingBalance: number
   currency: string
+  /** Hoy en la zona horaria del negocio. */
+  today: string
   onSuccess: () => void
 }) {
   const [submitting, setSubmitting] = useState(false)
@@ -46,7 +49,7 @@ export function PaymentForm({
     resolver: zodResolver(paymentSchema) as Resolver<PaymentFormData>,
     defaultValues: {
       amount: pendingBalance > 0 ? pendingBalance : 0,
-      payment_date: new Date().toISOString().split('T')[0],
+      payment_date: today,
       payment_method: 'cash',
       receipt_number: '',
       notes: '',

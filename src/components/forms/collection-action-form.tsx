@@ -51,10 +51,13 @@ const ACTION_TYPES = [
 export function CollectionActionForm({
   saleId,
   clientId,
+  today,
   onSuccess,
 }: {
   saleId: string
   clientId: string
+  /** Hoy en la zona horaria del negocio. */
+  today: string
   onSuccess: () => void
 }) {
   const [submitting, setSubmitting] = useState(false)
@@ -64,7 +67,7 @@ export function CollectionActionForm({
     resolver: zodResolver(collectionActionSchema) as Resolver<CollectionActionFormData>,
     defaultValues: {
       action_type: 'call',
-      action_date: new Date().toISOString().split('T')[0],
+      action_date: today,
       result: '' as CollectionActionFormData['result'],
       promised_date: '',
       promised_amount: 0,

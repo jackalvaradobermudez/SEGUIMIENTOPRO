@@ -59,12 +59,15 @@ export function SaleForm({
   clients,
   products,
   currency,
+  today,
   cartBusinessId,
   initialItems = [],
 }: {
   clients: ClientOption[]
   products: ProductOption[]
   currency: string
+  /** Hoy en la zona horaria del negocio. */
+  today: string
   /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
   cartBusinessId?: string
   initialItems?: SaleFormData['items']
@@ -78,7 +81,7 @@ export function SaleForm({
     defaultValues: {
       client_id: "",
       sale_type: "cash",
-      sale_date: new Date().toISOString().split("T")[0],
+      sale_date: today,
       due_date: "",
       installments: 1,
       installment_frequency: "monthly",
@@ -248,6 +251,46 @@ export function SaleForm({
           )}
         />
 
+        <FormField
+          control={form.control}
+          name="sale_date"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Fecha de venta</FormLabel>
+              <Popover>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start font-normal sm:w-64"
+                    />
+                  }
+                >
+                  <CalendarIcon className="mr-2 size-4" />
+                  {field.value
+                    ? formatDate(field.value)
+                    : "Selecciona una fecha"}
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={
+                      field.value
+                        ? new Date(`${field.value}T00:00:00`)
+                        : undefined
+                    }
+                    // Tocar el día ya elegido lo desmarca: la venta siempre necesita fecha.
+                    onSelect={(date) =>
+                      date && field.onChange(date.toISOString().split("T")[0])
+                    }
+                  />
+                </PopoverContent>
+              </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         {saleType === "credit" && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
@@ -266,47 +309,6 @@ export function SaleForm({
                         <Button
                           variant="outline"
                           className="w-full justify-start font-normal"
-                        />
-                      }
-                    >
-                      <CalendarIcon className="mr-2 size-4" />
-                      {field.value
-                        ? formatDate(field.value)
-                        : "Selecciona una fecha"}
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={
-                          field.value
-                            ? new Date(`${field.value}T00:00:00`)
-                            : undefined
-                        }
-                        onSelect={(date) =>
-                          field.onChange(
-                            date ? date.toISOString().split("T")[0] : "",
-                          )
-                        }
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="sale_date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Fecha de venta</FormLabel>
-                  <Popover>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          variant="outline"
-                          className="w-full justify-start font-normal sm:w-64"
                         />
                       }
                     >

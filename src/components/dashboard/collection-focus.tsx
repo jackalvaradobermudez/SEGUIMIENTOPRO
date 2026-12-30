@@ -23,7 +23,7 @@ interface FocusData {
   dueToday: Array<{ saleId: string; clientId: string; clientName: string; balance: number }>
 }
 
-export function CollectionFocus({ data, currency }: { data: FocusData; currency: string }) {
+export function CollectionFocus({ data, currency, today }: { data: FocusData; currency: string; today: string }) {
   const [formSaleId, setFormSaleId] = useState<string | null>(null)
   const [formClientId, setFormClientId] = useState('')
 
@@ -124,6 +124,7 @@ export function CollectionFocus({ data, currency }: { data: FocusData; currency:
             <CollectionActionForm
               saleId={formSaleId}
               clientId={formClientId}
+              today={today}
               onSuccess={() => setFormSaleId(null)}
             />
           )}

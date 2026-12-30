@@ -1,75 +1,113 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import crypto from 'crypto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/wompi/config', () => ({
-  verifyEventChecksum: vi.fn(() => true),
-  PRO_PLAN_PRICE_COP: 29900,
-}))
+type Row = Record<string, unknown>
+const db: { payment_transactions: Row; businesses: Row; failOn: string | null } = {
+  payment_transactions: {},
+  businesses: {},
+  failOn: null,
+}
 
-const businessesUpdateSpy = vi.fn(() => ({ eq: vi.fn(() => Promise.resolve({ data: null, error: null })) }))
-const transactionsUpdateSpy = vi.fn(() => ({ eq: vi.fn(() => Promise.resolve({ data: null, error: null })) }))
-
-let existingStatus = 'pending'
-
+// Imita lo que la ruta usa de Supabase, con una sola fila por tabla.
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
-    from: (table: string) => {
-      if (table === 'payment_transactions') {
-        return {
-          select: () => ({
-            eq: () => ({
-              single: () =>
-                Promise.resolve({
-                  data: { status: existingStatus, business_id: 'biz-1', plan: 'pro' },
-                }),
-            }),
-          }),
-          update: transactionsUpdateSpy,
-        }
+    from: (table: 'payment_transactions' | 'businesses') => {
+      let changes: Row | null = null
+      let matches = true
+      const run = () => {
+        if (changes && db.failOn === table) return { data: null, error: { message: 'sin conexión' } }
+        if (matches && changes) Object.assign(db[table], changes)
+        return { data: matches ? [{ ...db[table] }] : [], error: null }
       }
-      if (table === 'businesses') {
-        return { update: businessesUpdateSpy }
+      const one = async () => {
+        const { data, error } = run()
+        return { data: data?.[0] ?? null, error }
       }
-      throw new Error(`unexpected table ${table}`)
+      const query = {
+        select: () => query,
+        update: (values: Row) => ((changes = values), query),
+        eq: (key: string, value: unknown) => ((matches &&= db[table][key] === value), query),
+        neq: (key: string, value: unknown) => ((matches &&= db[table][key] !== value), query),
+        single: one,
+        maybeSingle: one,
+        then: (resolve: (value: unknown) => void) => resolve(run()),
+      }
+      return query
     },
   }),
 }))
 
-const { POST } = await import('./route')
+import { POST } from './route'
 
-function buildRequest(status: 'APPROVED' | 'DECLINED') {
-  const payload = {
-    event: 'transaction.updated',
-    data: {
-      transaction: { id: 'tx-1', reference: 'pro-biz-1-123', status, amount_in_cents: 2990000, currency: 'COP' },
-    },
-    signature: { properties: ['transaction.id'], checksum: 'x', timestamp: Math.floor(Date.now() / 1000) },
-  }
-  return new Request('http://localhost/api/webhooks/wompi', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+const secret = 'secreto_de_prueba'
+const DAY = 86_400_000
+
+/** Un evento con la forma que documenta Wompi: `timestamp` en el primer nivel. */
+function send({ status = 'APPROVED', ageMs = 0, reference = 'ref-1' } = {}) {
+  const transaction = { id: '1-2-3', reference, status, amount_in_cents: 2_990_000, currency: 'COP' }
+  const timestamp = Math.floor((Date.now() - ageMs) / 1000)
+  const checksum = crypto
+    .createHash('sha256')
+    .update(`${transaction.id}${status}${transaction.amount_in_cents}${timestamp}${secret}`)
+    .digest('hex')
+  const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents']
+  const body = { event: 'transaction.updated', data: { transaction }, environment: 'prod', signature: { properties, checksum }, timestamp }
+  return POST(new Request('http://localhost/api/webhooks/wompi', { method: 'POST', body: JSON.stringify(body) }))
 }
 
-describe('Wompi webhook idempotency', () => {
-  beforeEach(() => {
-    businessesUpdateSpy.mockClear()
-    transactionsUpdateSpy.mockClear()
-    existingStatus = 'pending'
+const daysLeft = () => Math.round((Date.parse(String(db.businesses.plan_expires_at)) - Date.now()) / DAY)
+
+beforeEach(() => {
+  process.env.WOMPI_EVENTS_SECRET = secret
+  db.payment_transactions = { id: 't', reference: 'ref-1', status: 'pending', business_id: 'b' }
+  db.businesses = { id: 'b', plan: 'free', plan_expires_at: null }
+  db.failOn = null
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+  delete process.env.WOMPI_EVENTS_SECRET
+  vi.restoreAllMocks()
+})
+
+describe('Wompi webhook', () => {
+  it('activates PRO, once, even if Wompi repeats the event', async () => {
+    expect((await send()).status).toBe(200)
+    expect((await send()).status).toBe(200)
+    expect(db.payment_transactions.status).toBe('approved')
+    expect(db.businesses.plan).toBe('pro')
+    expect(daysLeft()).toBe(30)
   })
 
-  it('extends the plan on the first APPROVED delivery', async () => {
-    await POST(buildRequest('APPROVED'))
-    expect(businessesUpdateSpy).toHaveBeenCalledTimes(1)
+  it('accepts the last retry, 24 hours later', async () => {
+    await send({ ageMs: DAY + 60_000 })
+    expect(db.businesses.plan).toBe('pro')
   })
 
-  it('does NOT extend the plan again if Wompi retries the same APPROVED event', async () => {
-    existingStatus = 'approved' // simulates: already processed once
-    await POST(buildRequest('APPROVED'))
-    expect(businessesUpdateSpy).not.toHaveBeenCalled()
+  it('keeps the days left when renewing early', async () => {
+    db.businesses = { id: 'b', plan: 'pro', plan_expires_at: new Date(Date.now() + 10 * DAY).toISOString() }
+    await send()
+    expect(daysLeft()).toBe(40)
   })
 
-  it('never extends the plan for a non-approved status', async () => {
-    await POST(buildRequest('DECLINED'))
-    expect(businessesUpdateSpy).not.toHaveBeenCalled()
+  it('does not put an end date on a PRO plan that has none', async () => {
+    db.businesses = { id: 'b', plan: 'pro', plan_expires_at: null }
+    await send()
+    expect(db.businesses.plan_expires_at).toBe(null)
+  })
+
+  it('asks Wompi to retry if the plan could not be activated, and the retry works', async () => {
+    db.failOn = 'businesses'
+    expect((await send()).status).toBe(500)
+    expect(db.payment_transactions.status).toBe('pending')
+    db.failOn = null
+    expect((await send()).status).toBe(200)
+    expect(db.businesses.plan).toBe('pro')
+  })
+
+  it('ignores declined payments and unknown references', async () => {
+    await send({ status: 'DECLINED' })
+    await send({ reference: 'otra' })
+    expect(db.businesses.plan).toBe('free')
+    expect(db.payment_transactions.status).toBe('declined')
   })
 })
