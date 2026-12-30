@@ -17,7 +17,7 @@ export default async function ProductsPage() {
   const [{ data: products }, { data: lowStock }] = await Promise.all([
     supabase
       .from('products')
-      .select('id, name, category, default_price, cost_price, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url')
+      .select('id, name, category, default_price, cost_price, points, stock, stock_minimum, track_stock, is_active, lot, expiry_date, image_url, catalog_products(image_url)')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
@@ -28,8 +28,10 @@ export default async function ProductsPage() {
   ])
 
   // stock y stock_minimum son nullable en DB; ProductRow los espera como number
-  const productRows = (products ?? []).map((p) => ({
+  const productRows = (products ?? []).map(({ catalog_products, ...p }) => ({
     ...p,
+    // Sin foto propia, el producto muestra la de su ficha del catálogo
+    image_url: p.image_url ?? catalog_products?.image_url ?? null,
     stock: p.stock ?? 0,
     stock_minimum: p.stock_minimum ?? 0,
   }))

@@ -18,7 +18,7 @@ export async function addCatalogProductsAction(input: string[]) {
   if (!ids.success) return { error: 'Elige entre 1 y 100 productos.' }
 
   const [{ data: catalog, error: catalogError }, { data: owned, error: ownedError }] = await Promise.all([
-    supabase.from('catalog_products').select('id, name, sku, category, default_price, image_url, points').in('id', ids.data),
+    supabase.from('catalog_products').select('id, name, sku, category, default_price, points').in('id', ids.data),
     supabase.from('products').select('sku, catalog_product_id').eq('business_id', business.id).is('deleted_at', null),
   ])
   if (catalogError || ownedError) return { error: ADD_ERROR }
@@ -40,14 +40,13 @@ export async function addCatalogProductsAction(input: string[]) {
   }
 
   const { error } = await supabase.from('products').insert(
-    missing.map(({ id, name, sku, category, default_price, image_url, points }) => ({
+    missing.map(({ id, name, sku, category, default_price, points }) => ({
       business_id: business.id,
       catalog_product_id: id,
       name,
       sku,
       category,
       default_price,
-      image_url,
       points,
     })),
   )
