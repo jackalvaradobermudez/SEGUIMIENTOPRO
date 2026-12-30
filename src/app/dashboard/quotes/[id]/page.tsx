@@ -39,6 +39,18 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
           <QuoteCard title="Productos">
             <QuoteLines quote={quote} currency={business.currency} />
           </QuoteCard>
+          {quote.request && (
+            <QuoteCard title="Llegó de tu catálogo" id="quote-request">
+              <p>
+                {quote.request.name} pidió estos productos
+                {quote.clientPhone && ` con el teléfono ${quote.clientPhone}`}. Confirma con tu clienta antes de cobrar.
+              </p>
+              {quote.request.name.trim().toLowerCase() !== quote.clientName.trim().toLowerCase() && (
+                <p>Ese teléfono ya era de {quote.clientName}, por eso quedó a su nombre.</p>
+              )}
+              {quote.request.note && <p className="whitespace-pre-line rounded-lg bg-slate-100 p-3">«{quote.request.note}»</p>}
+            </QuoteCard>
+          )}
           {quote.notes && (
             <QuoteCard title="Notas para el cliente">
               <p className="whitespace-pre-line">{quote.notes}</p>

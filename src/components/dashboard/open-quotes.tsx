@@ -7,6 +7,7 @@ type OpenQuote = {
   client_name: string | null
   valid_until: string | null
   total_amount: number | null
+  status: string | null
 }
 
 const VISIBLE = 3
@@ -25,6 +26,7 @@ export function OpenQuotes({ quotes, today, currency }: { quotes: OpenQuote[]; t
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{quote.client_name}</span>
                   <span className="text-[var(--text-secondary)]">
+                    {quote.status === 'draft' && 'Solicitud de tu catálogo · '}
                     {quote.valid_until === today ? 'Vence hoy' : `Vence el ${formatDateShort(quote.valid_until!)}`}
                   </span>
                 </span>

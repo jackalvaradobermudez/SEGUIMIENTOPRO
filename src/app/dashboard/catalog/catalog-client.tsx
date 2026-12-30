@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { FileUp, Package, Search } from 'lucide-react'
+import { FileUp, Package, ScanBarcode, Search, Share2 } from 'lucide-react'
 import { useCatalog } from '@/components/catalog/catalog-provider'
 import { FiltersPanel } from '@/components/catalog/filters-panel'
 import { LineCard } from '@/components/catalog/line-card'
+import { ScanDialog } from '@/components/catalog/scan-dialog'
 import { NO_FILTERS, filterCatalog, type CatalogFilters } from '@/lib/catalog'
 import { groupLines } from '@/lib/product-lines'
 
@@ -22,6 +23,7 @@ const chip = (active: boolean) =>
 
 export default function CatalogClient({ canUpdateList }: { canUpdateList: boolean }) {
   const { items, filters, setFilters, visible, showMore } = useCatalog()
+  const [scanning, setScanning] = useState(false)
 
   const categories = useMemo(
     () => [...new Set(items.map((i) => i.category).filter((c): c is string => !!c))].sort(),
@@ -38,12 +40,18 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
           <h1 className="page-title">Catálogo</h1>
           <p className="page-subtitle">Elige productos y cantidades para pedir, vender o cotizar</p>
         </div>
-        {canUpdateList && (
-          <Link href="/dashboard/settings/catalog" id="update-price-list" className="quick-link">
-            <FileUp size={16} />
-            Actualizar lista
+        <div className="header-quick-links">
+          <Link href="/dashboard/settings/catalog-link" id="share-catalog" className="quick-link">
+            <Share2 size={16} />
+            Compartir
           </Link>
-        )}
+          {canUpdateList && (
+            <Link href="/dashboard/settings/catalog" id="update-price-list" className="quick-link">
+              <FileUp size={16} />
+              Actualizar lista
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="mb-6 flex flex-col gap-3">
@@ -59,6 +67,16 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
               className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)]"
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setScanning(true)}
+            id="scan-button"
+            aria-label="Escanear código de barras"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium hover:bg-slate-50"
+          >
+            <ScanBarcode size={16} />
+            <span className="hidden sm:inline">Escanear</span>
+          </button>
           <FiltersPanel />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Existencias">
@@ -110,6 +128,8 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
           )}
         </div>
       )}
+
+      {scanning && <ScanDialog onClose={() => setScanning(false)} />}
 
       {lines.length > visible && (
         <div className="mt-6 text-center">

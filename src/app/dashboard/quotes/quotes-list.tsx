@@ -11,8 +11,9 @@ import { formatCurrency, formatDate } from '@/lib/utils'
 
 const PAGE_SIZE = 10
 
-const FILTERS: { key: QuoteStatus | 'all'; label: string }[] = [
+const FILTERS: { key: QuoteStatus | 'all' | 'request'; label: string }[] = [
   { key: 'all', label: 'Todas' },
+  { key: 'request', label: 'Solicitudes nuevas' },
   { key: 'sent', label: 'Enviadas' },
   { key: 'draft', label: 'Borradores' },
   { key: 'accepted', label: 'Aceptadas' },
@@ -27,7 +28,13 @@ type QuoteRow = {
   validUntil: string
   status: QuoteStatus
   total: number
+  /** La pidió una clienta desde el catálogo compartido. */
+  isRequest: boolean
 }
+
+/** Al enviarla, convertirla o descartarla deja de ser nueva. */
+const matches = (quote: QuoteRow, filter: string) =>
+  filter === 'all' || (filter === 'request' ? quote.isRequest && quote.status === 'draft' : quote.status === filter)
 
 export function QuotesList({ quotes, failed, currency }: { quotes: QuoteRow[]; failed: boolean; currency: string }) {
   const [status, setStatus] = useState('all')
@@ -37,7 +44,7 @@ export function QuotesList({ quotes, failed, currency }: { quotes: QuoteRow[]; f
   const search = query.trim().toLowerCase()
   const filtered = quotes.filter(
     (q) =>
-      (status === 'all' || q.status === status) &&
+      matches(q, status) &&
       `${q.clientName} ${formatQuoteNumber(q.number)}`.toLowerCase().includes(search),
   )
   const currentPage = Math.min(page, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)))
@@ -80,7 +87,7 @@ export function QuotesList({ quotes, failed, currency }: { quotes: QuoteRow[]; f
             <FilterPills
               options={FILTERS.map((f) => ({
                 ...f,
-                count: f.key === 'all' ? quotes.length : quotes.filter((q) => q.status === f.key).length,
+                count: quotes.filter((q) => matches(q, f.key)).length,
               }))}
               active={status}
               onChange={(key) => { setStatus(key); setPage(1) }}
@@ -118,6 +125,7 @@ export function QuotesList({ quotes, failed, currency }: { quotes: QuoteRow[]; f
                             {formatQuoteNumber(quote.number)}
                             {(quote.status === 'draft' || quote.status === 'sent') && ` · Vence el ${formatDate(quote.validUntil)}`}
                             {quote.status === 'expired' && ` · Venció el ${formatDate(quote.validUntil)}`}
+                            {quote.isRequest && ' · Llegó de tu catálogo'}
                           </span>
                         </span>
                         <span className="font-semibold tabular-nums text-[var(--text-primary)]">

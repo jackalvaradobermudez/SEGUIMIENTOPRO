@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { MAX_LINES } from '@/lib/catalog-cart'
 
 const movementSchema = z.object({
   productId: z.string().uuid(),
@@ -54,6 +55,50 @@ export async function registerInventoryMovementAction(input: unknown) {
   revalidatePath('/dashboard/inventory')
   revalidatePath('/dashboard/products')
   return { success: true }
+}
+
+const countsSchema = z
+  .array(z.object({ productId: z.uuid(), counted: z.number().int().min(0) }))
+  .min(1)
+  .max(MAX_LINES)
+
+/** Ajusta de una vez todo lo contado con la cámara. Si algo falla no cambia nada. */
+export async function reconcileCountsAction(input: { productId: string; counted: number }[]) {
+  const parsed = countsSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Revisa las cantidades contadas.' }
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { data: products, error: readError } = await supabase
+    .from('products')
+    .select('id, stock')
+    .eq('business_id', business.id)
+    .eq('track_stock', true)
+    .is('deleted_at', null)
+    .in('id', parsed.data.map((c) => c.productId))
+  if (readError) return { error: 'No se pudo leer tu inventario. Intenta de nuevo.' }
+
+  const stockById = new Map(products.map((p) => [p.id, Number(p.stock ?? 0)]))
+  const movements = parsed.data.flatMap(({ productId, counted }) => {
+    const diff = counted - (stockById.get(productId) ?? counted)
+    if (diff === 0) return []
+    return {
+      business_id: business.id,
+      product_id: productId,
+      type: diff > 0 ? 'entrada' : 'salida',
+      reason: 'ajuste',
+      quantity: Math.abs(diff),
+      notes: 'Conteo con cámara',
+    }
+  })
+  if (movements.length > 0) {
+    const { error } = await supabase.from('inventory_movements').insert(movements)
+    if (error) return { error: 'No se pudo ajustar el inventario. No cambió nada; intenta de nuevo.' }
+  }
+
+  revalidatePath('/dashboard/inventory', 'layout')
+  revalidatePath('/dashboard/products')
+  return { adjusted: movements.length }
 }
 
 export async function reconcileStockAction(productId: string, counted: unknown) {

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ArrowDownCircle, ArrowUpCircle, Package, ClipboardList, Scale } from 'lucide-react'
+import { ArrowDownCircle, ArrowUpCircle, Package, ClipboardList, Scale, ScanBarcode } from 'lucide-react'
 import { registerInventoryMovementAction, reconcileStockAction } from './actions'
 import { formatDate } from '@/lib/utils'
 import type { InventoryProduct, MovementRow } from './page'
@@ -110,6 +111,10 @@ export default function InventoryClient({
           <h1 className="page-title">Inventario</h1>
           <p className="page-subtitle">Registra entradas y salidas con su motivo</p>
         </div>
+        <Link href="/dashboard/inventory/count" className="quick-link" id="camera-count">
+          <ScanBarcode size={16} />
+          Contar con la cámara
+        </Link>
       </div>
 
       {/* Formulario */}

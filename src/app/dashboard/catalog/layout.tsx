@@ -13,7 +13,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
   const supabase = await createClient()
   const today = todayISO(business.timezone)
 
-  const [{ data: catalog }, { data: products }, career] = await Promise.all([
+  const [{ data: catalog }, { data: products }, { data: barcodes }, career] = await Promise.all([
     supabase
       .from('catalog_products')
       .select('id, name, sku, category, default_price, image_url, points, is_current')
@@ -25,6 +25,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
+    supabase.from('product_barcodes').select('code, product_id, catalog_product_id').eq('business_id', business.id),
     getCareer(supabase, business.id, today),
   ])
 
@@ -35,6 +36,7 @@ export default async function CatalogLayout({ children }: { children: React.Reac
       currency={business.currency}
       tiers={career?.tiers ?? []}
       orderedThisMonth={amountsByMonth(career?.orders ?? [])[today.slice(0, 7)] ?? 0}
+      barcodes={barcodes ?? []}
     >
       {children}
       <CartBar />

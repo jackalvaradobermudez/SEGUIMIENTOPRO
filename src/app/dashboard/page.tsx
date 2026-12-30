@@ -206,10 +206,13 @@ export default async function DashboardPage() {
 
   const { data: openQuotes } = await supabase
     .from('v_quotes')
-    .select('id, client_name, quote_number, valid_until, total_amount')
+    .select('id, client_name, quote_number, valid_until, total_amount, status')
     .eq('business_id', business.id)
-    .eq('status', 'sent')
+    // Las enviadas y las que pidió una clienta desde el catálogo.
+    .or('status.eq.sent,and(status.eq.draft,request_id.not.is.null)')
     .gte('valid_until', todayISO)
+    // «draft» va antes que «sent»: las solicitudes nuevas quedan arriba.
+    .order('status', { ascending: true })
     .order('valid_until', { ascending: true })
 
   const [{ quarters, current: currentQuarter }, career] = await Promise.all([

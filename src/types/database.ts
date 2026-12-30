@@ -903,6 +903,31 @@ export type Database = {
         }
         Relationships: []
       }
+      product_barcodes: {
+        Row: {
+          business_id: string
+          catalog_product_id: string | null
+          code: string
+          created_at: string
+          product_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          catalog_product_id?: string | null
+          code: string
+          created_at?: string
+          product_id?: string | null
+        }
+        Update: {
+          business_id?: string
+          catalog_product_id?: string | null
+          code?: string
+          created_at?: string
+          product_id?: string | null
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           business_id: string
@@ -1045,6 +1070,31 @@ export type Database = {
           },
         ]
       }
+      public_catalogs: {
+        Row: {
+          business_id: string
+          created_at: string
+          is_active: boolean
+          slug: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          is_active?: boolean
+          slug: string
+          whatsapp?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          is_active?: boolean
+          slug?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       quote_items: {
         Row: {
           description: string
@@ -1118,6 +1168,9 @@ export type Database = {
           notes: string | null
           quote_date: string
           quote_number: number
+          request_id: string | null
+          request_name: string | null
+          request_note: string | null
           sale_id: string | null
           shipping_cost: number
           status: string
@@ -1134,6 +1187,9 @@ export type Database = {
           notes?: string | null
           quote_date: string
           quote_number: number
+          request_id?: string | null
+          request_name?: string | null
+          request_note?: string | null
           sale_id?: string | null
           shipping_cost?: number
           status?: string
@@ -1149,6 +1205,9 @@ export type Database = {
           notes?: string | null
           quote_date?: string
           quote_number?: number
+          request_id?: string | null
+          request_name?: string | null
+          request_note?: string | null
           sale_id?: string | null
           shipping_cost?: number
           status?: string
@@ -1960,6 +2019,20 @@ export type Database = {
           },
         ]
       }
+      v_public_catalog_products: {
+        Row: {
+          business_id: string | null
+          category: string | null
+          id: string | null
+          image_url: string | null
+          max_quantity: number | null
+          name: string | null
+          price: number | null
+          sku: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_quotes: {
         Row: {
           business_id: string | null
@@ -1973,6 +2046,9 @@ export type Database = {
           notes: string | null
           quote_date: string | null
           quote_number: number | null
+          request_id: string | null
+          request_name: string | null
+          request_note: string | null
           sale_id: string | null
           shipping_cost: number | null
           status: string | null
@@ -2291,6 +2367,18 @@ export type Database = {
       undo_supplier_order_receipt: {
         Args: { p_order_id: string }
         Returns: undefined
+      }
+      submit_catalog_request: {
+        Args: {
+          p_expected_total: number
+          p_items: Json
+          p_name: string
+          p_note: string | null
+          p_phone: string
+          p_request_id: string
+          p_slug: string
+        }
+        Returns: number
       }
     }
     Enums: {

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import type { BarcodeLink } from '@/lib/barcodes'
 import { NO_FILTERS, type CatalogFilters, type CatalogItem } from '@/lib/catalog'
 import { MAX_LINES, MAX_QUANTITY, type Cart } from '@/lib/catalog-cart'
 import type { DiscountTier } from '@/lib/monthly'
@@ -15,6 +16,8 @@ type Props = {
   tiers: DiscountTier[]
   /** Lo ya pedido este mes, a precio de catálogo. */
   orderedThisMonth: number
+  /** Los códigos de barras que el negocio ya enlazó. */
+  barcodes: BarcodeLink[]
 }
 
 type CatalogContext = Props & {
