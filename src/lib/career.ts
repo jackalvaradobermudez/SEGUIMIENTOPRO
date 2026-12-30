@@ -1,7 +1,21 @@
+import type { DiscountTier } from '@/lib/monthly'
 import { calendarQuarterStart, quarterEnd, REFERENCE_LEVELS, type Level } from '@/lib/points'
 
 export type Rank = { name: string; requirement?: string }
-export type Program = { company: string; country: string; activeOrderPoints: number; levels: Level[]; ranks: Rank[] }
+export type Program = {
+  company: string
+  country: string
+  currency: string
+  activeOrderPoints: number
+  levels: Level[]
+  ranks: Rank[]
+  /** Descuento según el monto del mes a precio de catálogo, con impuestos. */
+  discounts: DiscountTier[]
+  /** Reconocimiento por meses seguidos con el primer descuento. */
+  circle: { name: string; memberFrom: number; prizeMonths: number[] }
+  /** Premio por cada tantos puntos en el mes. */
+  monthlyPrize: { name: string; points: number }
+}
 
 /**
  * Reglas por compañía y país. Solo entra lo que la compañía publica.
@@ -12,8 +26,15 @@ export const PROGRAMS: Program[] = [
   {
     company: 'Mary Kay',
     country: 'CO',
+    currency: 'COP',
     activeOrderPoints: 300,
     levels: REFERENCE_LEVELS,
+    discounts: [
+      { percent: 30, minAmount: 645000 },
+      { percent: 40, minAmount: 1110000 },
+    ],
+    circle: { name: 'Círculo Rosa', memberFrom: 3, prizeMonths: [3, 6, 9, 18, 24, 36] },
+    monthlyPrize: { name: 'Disfruta el Éxito', points: 1200 },
     ranks: [
       { name: 'Consultora de Ventas Independiente' },
       { name: 'Futura Directora de Ventas Independiente' },

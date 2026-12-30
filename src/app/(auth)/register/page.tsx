@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { trackEvent } from '@/lib/analytics/gtag'
 import { emailAlreadyExists } from './actions'
+import { CompanyFields, EMPTY_COMPANY, type CompanyValues } from './company-fields'
 import { CheckCircle2, ShieldCheck, Zap, MessageSquare } from 'lucide-react'
 
 export default function RegisterPage() {
@@ -20,6 +21,7 @@ export default function RegisterPage() {
     confirmPassword: '',
     businessName: '',
   })
+  const [company, setCompany] = useState<CompanyValues>(EMPTY_COMPANY)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -70,7 +72,7 @@ export default function RegisterPage() {
       email: formData.email,
       password: formData.password,
       options: {
-        data: { business_name: formData.businessName }
+        data: { business_name: formData.businessName, ...(company.company && company) }
       }
     })
 
@@ -222,6 +224,8 @@ export default function RegisterPage() {
                 />
               </div>
             </div>
+
+            <CompanyFields values={company} onChange={setCompany} disabled={loading} />
 
             {error && (
               <div className="flex items-center gap-2 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-medium animate-in slide-in-from-top-1">

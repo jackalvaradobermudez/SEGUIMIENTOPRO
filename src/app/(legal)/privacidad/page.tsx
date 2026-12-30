@@ -10,7 +10,7 @@ export default function PrivacidadPage() {
     <LegalPageLayout title="Política de Privacidad" updatedAt="6 de julio de 2026" draft>
       <LegalSection title="1. Qué datos recolectamos">
         <ul className="list-disc pl-5">
-          <li>Datos de tu cuenta: nombre del negocio, correo electrónico.</li>
+          <li>Datos de tu cuenta: nombre del negocio, correo electrónico y, si los escribes, la compañía para la que vendes, tu país, rango, área nacional y quién te refirió.</li>
           <li>Datos que registras dentro de la app: clientes, productos, ventas, pagos y gestiones de cobro.</li>
           <li>Datos de uso básicos para analítica de producto (páginas visitadas, eventos de activación).</li>
         </ul>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Plus, Truck } from 'lucide-react'
 import { StatusCard } from '@/components/career/career-cards'
+import { MonthCard } from '@/components/career/month-card'
 import { AdjustmentsCard } from '@/components/orders/adjustments-card'
 import { OrderStatusBadge } from '@/components/orders/order-status-badge'
 import { MovementCard, QuarterCard } from '@/components/orders/quarter-card'
@@ -65,6 +66,7 @@ export default async function OrdersPage() {
           ) : (
             <QuarterCard current={current} latest={quarters[0] ?? null} />
           )}
+          {career && <MonthCard career={career} currency={business.currency} />}
           {career && <StatusCard career={career} linkToProfile />}
         </div>
 
