@@ -2019,6 +2019,18 @@ export type Database = {
           },
         ]
       }
+      v_product_activity: {
+        Row: {
+          business_id: string | null
+          incoming: number | null
+          last_sale_date: string | null
+          product_id: string | null
+          sold_30: number | null
+          sold_90: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_public_catalog_products: {
         Row: {
           business_id: string | null
@@ -2212,6 +2224,23 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      v_stock_history: {
+        Row: {
+          business_id: string | null
+          change: number | null
+          day: string | null
+          document_id: string | null
+          document_number: number | null
+          happened_at: string | null
+          id: string | null
+          notes: string | null
+          product_id: string | null
+          reason: string | null
+          source: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       v_upcoming_birthdays: {
         Row: {

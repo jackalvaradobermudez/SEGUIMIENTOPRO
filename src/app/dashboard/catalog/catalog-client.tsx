@@ -7,6 +7,7 @@ import { useCatalog } from '@/components/catalog/catalog-provider'
 import { FiltersPanel } from '@/components/catalog/filters-panel'
 import { LineCard } from '@/components/catalog/line-card'
 import { ScanDialog } from '@/components/catalog/scan-dialog'
+import { FilterChips } from '@/components/products/filter-chips'
 import { NO_FILTERS, filterCatalog, type CatalogFilters } from '@/lib/catalog'
 import { groupLines } from '@/lib/product-lines'
 
@@ -15,11 +16,6 @@ const STOCK_FILTERS: { value: CatalogFilters['stock']; label: string }[] = [
   { value: 'con', label: 'Con existencias' },
   { value: 'sin', label: 'Agotados' },
 ]
-
-const chip = (active: boolean) =>
-  `rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-    active ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-  }`
 
 export default function CatalogClient({ canUpdateList }: { canUpdateList: boolean }) {
   const { items, filters, setFilters, visible, showMore } = useCatalog()
@@ -79,32 +75,13 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
           </button>
           <FiltersPanel />
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Existencias">
-          {STOCK_FILTERS.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={filters.stock === value}
-              onClick={() => setFilters({ stock: value })}
-              className={chip(filters.stock === value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoría">
-          {['', ...categories].map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={filters.category === c}
-              onClick={() => setFilters({ category: c })}
-              className={chip(filters.category === c)}
-            >
-              {c || 'Todas las categorías'}
-            </button>
-          ))}
-        </div>
+        <FilterChips label="Existencias" options={STOCK_FILTERS} value={filters.stock} onChange={(stock) => setFilters({ stock })} />
+        <FilterChips
+          label="Categoría"
+          options={['', ...categories].map((c) => ({ value: c, label: c || 'Todas las categorías' }))}
+          value={filters.category}
+          onChange={(category) => setFilters({ category })}
+        />
         <p className="text-sm text-[var(--text-secondary)]" aria-live="polite">
           {found.length === 1 ? '1 producto' : `${found.length} productos`}
           {lines.length < found.length && ` en ${lines.length} ${lines.length === 1 ? 'ficha' : 'fichas'}`}
