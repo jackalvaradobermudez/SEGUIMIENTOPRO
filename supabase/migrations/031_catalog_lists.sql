@@ -19,10 +19,13 @@ ALTER TABLE products
 ALTER TABLE supplier_order_items
   ADD COLUMN IF NOT EXISTS cost_before_is_estimated BOOLEAN;
 
+-- Sin disparadores: llenar estas columnas no es un cambio del negocio y no va en su historial.
+ALTER TABLE products DISABLE TRIGGER USER;
 UPDATE products p
 SET catalog_price = c.default_price, catalog_points = c.points
 FROM catalog_products c
 WHERE c.id = p.catalog_product_id AND p.catalog_price IS NULL;
+ALTER TABLE products ENABLE TRIGGER USER;
 
 -- Un producto que nace de una ficha empieza al día con ella.
 CREATE OR REPLACE FUNCTION set_product_catalog_values()
