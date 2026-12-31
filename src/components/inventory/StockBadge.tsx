@@ -1,10 +1,10 @@
 import { cn } from '@/lib/utils'
 
 const VARIANT_CLASS: Record<string, string> = {
-  critical: 'bg-red-500/20 text-red-400',
-  warning: 'bg-amber-500/20 text-amber-400',
-  ok: 'bg-green-500/20 text-green-400',
-  out: 'bg-gray-500/20 text-gray-400',
+  critical: 'bg-red-500/20 text-red-800',
+  warning: 'bg-amber-500/20 text-amber-800',
+  ok: 'bg-green-500/20 text-green-800',
+  out: 'bg-gray-500/20 text-gray-700',
 }
 
 export function StockBadge({

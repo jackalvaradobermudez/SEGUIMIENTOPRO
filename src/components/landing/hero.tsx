@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-[#F8FAFC] px-6 pb-32 pt-40 sm:pb-40 sm:pt-48">
+    <section className="relative overflow-hidden bg-[var(--bg-app)] px-6 pb-32 pt-40 sm:pb-40 sm:pt-48">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
           {/* Left — Copy */}
@@ -30,7 +30,7 @@ export function HeroSection() {
 
             <div className="mt-10 flex flex-wrap items-center gap-4">
               <Link href="/register">
-                <Button className="h-[54px] rounded-2xl bg-[var(--brand-600)] px-8 text-[15px] font-semibold text-white shadow-[0_8px_30px_rgba(37,99,255,0.22)] transition-all hover:bg-[var(--brand-500)] hover:shadow-[0_16px_45px_rgba(37,99,255,0.32)] hover:-translate-y-0.5">
+                <Button className="h-[54px] rounded-2xl bg-[var(--brand-600)] px-8 text-[15px] font-semibold text-white shadow-[0_8px_30px_rgba(190,49,113,0.22)] transition-all hover:bg-[var(--brand-500)] hover:shadow-[0_16px_45px_rgba(190,49,113,0.32)] hover:-translate-y-0.5">
                   Crear cuenta gratis
                   <ArrowRight size={18} className="ml-2" />
                 </Button>

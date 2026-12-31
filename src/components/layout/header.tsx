@@ -36,21 +36,21 @@ export default function Header({ user, isLeader }: HeaderProps) {
   }, [])
 
   return (
-    <header className="dashboard-header flex h-16 items-center justify-between gap-3 px-4 md:h-[88px] md:px-9 bg-[#0B1120]/90 border-b border-white/5">
+    <header className="dashboard-header flex h-16 items-center justify-between gap-3 px-4 md:h-[88px] md:px-9 bg-white/90 border-b border-slate-200">
       {/* Left: Menú móvil + Avatar + Name */}
       <div className="flex items-center gap-4">
         <button
           onClick={toggleMobileSidebar}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 md:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-plum hover:bg-slate-50 md:hidden"
           aria-label="Abrir menú"
         >
           <Menu size={18} />
         </button>
-        <div className="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sm font-bold text-white shadow-sm flex-shrink-0 md:flex">
+        <div className="hidden h-10 w-10 items-center justify-center rounded-xl border border-transparent bg-[#FBE1EC] text-sm font-bold text-[#7F1C4A] flex-shrink-0 md:flex">
           {initials}
         </div>
         <div className="hidden items-center md:flex">
-          <span className="text-[15px] font-semibold text-white tracking-tight">{userName}</span>
+          <span className="text-[15px] font-semibold text-slate-900 tracking-tight">{userName}</span>
         </div>
       </div>
 
@@ -77,7 +77,7 @@ export default function Header({ user, isLeader }: HeaderProps) {
                 onClick={() => setIsQuickMenuOpen(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
               >
-                <ShoppingCart size={15} className="text-[#2563FF]" />
+                <ShoppingCart size={15} className="text-[#BE3171]" />
                 <span>Nueva venta</span>
               </Link>
               <Link

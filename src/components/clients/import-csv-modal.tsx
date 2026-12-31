@@ -344,7 +344,7 @@ export function ImportCsvModal() {
                 accept=".csv"
                 className="hidden"
               />
-              <div className="h-14 w-14 rounded-full bg-violet-500/10 flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform shadow-[0_0_24px_rgba(124,92,255,0.1)] mb-4">
+              <div className="h-14 w-14 rounded-full bg-violet-500/10 flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform shadow-[0_0_24px_rgba(190,49,113,0.1)] mb-4">
                 <Upload size={24} />
               </div>
               <p className="text-sm font-bold text-[var(--text-primary)] mb-1.5">Arrastra y suelta tu archivo aquí</p>

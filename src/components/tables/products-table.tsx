@@ -171,7 +171,7 @@ export function ProductsTable({
               setVisible(PAGE_SIZE)
             }}
             className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-              status === filter.value ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              status === filter.value ? 'bg-plum text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             {filter.label} <span className="tabular-nums opacity-75">{matching.filter(filter.matches).length}</span>

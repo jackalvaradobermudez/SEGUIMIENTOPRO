@@ -19,7 +19,7 @@ export function FilterChips<T extends string>({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            value === option.value ? 'bg-[var(--brand-500)] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            value === option.value ? 'bg-plum text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >
           {option.label}

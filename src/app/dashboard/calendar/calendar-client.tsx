@@ -67,7 +67,7 @@ export default function CalendarPageClient({
 
         <div className="hidden lg:block">
           <div className="rounded-3xl bg-neutral-50/50 dark:bg-neutral-900/20 p-6 min-h-[600px]">
-            <h3 className="mb-6 text-xs font-bold tracking-widest uppercase text-neutral-400">
+            <h3 className="mb-6 text-xs font-bold tracking-widest uppercase text-slate-500">
               {selectedDate ? 'Eventos del Día' : 'Vista de Eventos'}
             </h3>
             {selectedDate ? (

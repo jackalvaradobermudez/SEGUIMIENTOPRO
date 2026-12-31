@@ -59,17 +59,17 @@ export function exportToExcel<T>(config: ExcelExportConfig<T>) {
     <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
     <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
    </Borders>
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="#0F172A"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Color="#2C2038"/>
    <Interior/>
    <NumberFormat/>
    <Protection/>
   </Style>
   <Style ss:ID="Header">
    <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#5B35F5" ss:Pattern="Solid"/>
+   <Interior ss:Color="#BE3171" ss:Pattern="Solid"/>
    <Alignment ss:Vertical="Center" ss:Horizontal="Center"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4318FF"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#A3265F"/>
    </Borders>
   </Style>
   <Style ss:ID="Currency">
@@ -81,7 +81,7 @@ export function exportToExcel<T>(config: ExcelExportConfig<T>) {
    <NumberFormat ss:Format="yyyy-mm-dd"/>
   </Style>
   <Style ss:ID="Bold">
-   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Bold="1" ss:Color="#0F172A"/>
+   <Font ss:FontName="Calibri" x:Family="Swiss" ss:Size="11" ss:Bold="1" ss:Color="#2C2038"/>
   </Style>
  </Styles>
  <Worksheet ss:Name="${escapeXml(sheetName)}">

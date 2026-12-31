@@ -211,7 +211,7 @@ export default async function ReportsPage({
   const KPI_DATA: { label: string; value: string; subtitle?: string; icon: typeof Users; iconBg: string }[] = [
     { label: 'Total vendido', value: formatCurrency(totalSold, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--brand-500)]' },
     { label: 'Recaudado', value: formatCurrency(totalCollected, business.currency), subtitle: 'Pagos recibidos en el período', icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
-    { label: 'Pendiente', value: formatCurrency(totalPending, business.currency), icon: Users, iconBg: 'bg-[var(--warning-500)]' },
+    { label: 'Pendiente', value: formatCurrency(totalPending, business.currency), icon: Users, iconBg: 'bg-[var(--warning-tile)]' },
     { label: 'Vencido', value: formatCurrency(totalOverdue, business.currency), icon: AlertTriangle, iconBg: 'bg-[var(--danger-500)]' },
     { label: 'Ganancia', value: profit.countedSales === 0 && profit.incompleteSales > 0 ? '—' : formatCurrency(profit.profit, business.currency), subtitle: profitNote.join('. '), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
   ]
@@ -243,7 +243,7 @@ export default async function ReportsPage({
             id={`report-period-${p.value}`}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${
               period === p.value
-                ? 'bg-[var(--brand-500)] text-white shadow-sm'
+                ? 'bg-plum text-white shadow-sm'
                 : 'text-[var(--text-primary)] hover:text-[var(--brand-700)] hover:bg-white'
             }`}
           >

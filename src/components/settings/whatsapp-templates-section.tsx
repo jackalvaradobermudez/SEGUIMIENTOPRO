@@ -108,24 +108,24 @@ export function WhatsAppTemplatesSection() {
                 key={template.id}
                 className="flex items-start gap-5 rounded-2xl border border-slate-100 bg-slate-50/50 p-5 px-6 transition-all hover:border-slate-200 hover:bg-slate-50 duration-150"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/20">
-                  <Icon size={16} className="text-violet-300" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/20">
+                  <Icon size={16} className="text-purple-700" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">{template.name}</p>
                     {typeConfig && (
-                      <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+                      <span className="rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-700">
                         {typeConfig.label}
                       </span>
                     )}
                     {template.is_default && !modified && (
-                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
                         Por defecto
                       </span>
                     )}
                     {modified && (
-                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-800">
                         Personalizada
                       </span>
                     )}

@@ -83,8 +83,8 @@ export function NotificationsDropdown() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer focus:outline-none",
-          isOpen && "text-white bg-white/10"
+          "relative flex h-9 w-9 items-center justify-center rounded-lg text-plum hover:bg-slate-100 transition-all cursor-pointer focus:outline-none",
+          isOpen && "bg-slate-100"
         )}
         aria-label="Ver notificaciones"
       >

@@ -66,7 +66,7 @@ export function Pagination({ current, total, pageSize, onChange }: PaginationPro
               className={cn(
                 btnClass,
                 item === current
-                  ? 'bg-[var(--brand-500)] text-white shadow-sm'
+                  ? 'bg-plum text-white shadow-sm'
                   : 'border border-transparent bg-transparent text-[var(--text-primary)] hover:border-slate-200 hover:bg-slate-50',
               )}
             >

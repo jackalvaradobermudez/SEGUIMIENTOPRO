@@ -49,7 +49,7 @@ export function Chip({ pressed, className, ...props }: { pressed?: boolean } & R
       aria-pressed={pressed}
       className={cn(
         'h-11 shrink-0 whitespace-nowrap rounded-full border px-4 text-[15px] font-medium transition-colors',
-        pressed ? 'border-primary bg-primary text-primary-foreground' : 'border-[var(--border-strong)] bg-white text-[var(--text)] hover:bg-slate-50',
+        pressed ? 'border-plum bg-plum text-white' : 'border-[var(--border-strong)] bg-white text-[var(--text)] hover:bg-slate-50',
         className,
       )}
       {...props}

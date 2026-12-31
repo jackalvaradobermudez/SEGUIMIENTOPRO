@@ -2,12 +2,12 @@ import { COLLECTION_RESULTS, type CollectionResultKey } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 const RESULT_COLOR_MAP: Record<CollectionResultKey, string> = {
-  paid: 'bg-green-500/20 text-green-400',
-  promised: 'bg-blue-500/20 text-blue-400',
-  partial_payment: 'bg-amber-500/20 text-amber-400',
-  rescheduled: 'bg-orange-500/20 text-orange-400',
-  no_answer: 'bg-gray-500/20 text-gray-400',
-  refused: 'bg-red-500/20 text-red-400',
+  paid: 'bg-green-500/20 text-green-700',
+  promised: 'bg-purple-100 text-purple-700',
+  partial_payment: 'bg-amber-500/20 text-amber-800',
+  rescheduled: 'bg-orange-500/20 text-orange-800',
+  no_answer: 'bg-gray-500/20 text-gray-700',
+  refused: 'bg-red-500/20 text-red-700',
   other: 'bg-[var(--border)] text-muted-foreground',
 }
 

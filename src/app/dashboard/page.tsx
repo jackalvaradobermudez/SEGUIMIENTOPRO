@@ -18,6 +18,7 @@ import { DueRepurchases } from '@/components/dashboard/due-repurchases'
 import { OpenQuotes } from '@/components/dashboard/open-quotes'
 import { StatusCard } from '@/components/career/career-cards'
 import { MonthCard } from '@/components/career/month-card'
+import { GoalBanner } from '@/components/orders/goal-banner'
 import { QuarterCard } from '@/components/orders/quarter-card'
 import { loadRepurchases } from '@/lib/repurchase/load'
 import { getCareer } from '@/lib/supabase/get-career'
@@ -95,6 +96,9 @@ export default async function DashboardPage() {
       </div>
     )
   }
+
+  const { data: { user } } = await supabase.auth.getUser()
+  const firstName = String(user?.user_metadata?.full_name ?? '').trim().split(/\s+/)[0]
 
   const now = new Date()
   const todayISO = todayInTz(business.timezone)
@@ -356,7 +360,7 @@ export default async function DashboardPage() {
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Inicio</h1>
+          <h1 className="page-title">{firstName ? `Hola, ${firstName}` : 'Inicio'}</h1>
           <p className="page-subtitle">
             {new Intl.DateTimeFormat('es-CO', { timeZone: business.timezone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now)}
           </p>
@@ -386,6 +390,8 @@ export default async function DashboardPage() {
         currency={business.currency}
       />
 
+      {currentQuarter && <GoalBanner current={currentQuarter} />}
+
       <KpiCards data={kpiData} currency={business.currency} />
 
       <div className="mt-10 mb-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
@@ -405,7 +411,7 @@ export default async function DashboardPage() {
               clients={reachable.map((r) => ({ id: r.client.id, name: r.client.name, products: r.items.map((i) => i.name) }))}
             />
           )}
-          {quarters.length > 0 && <QuarterCard current={currentQuarter} latest={quarters[0]} />}
+          {!currentQuarter && quarters.length > 0 && <QuarterCard current={currentQuarter} latest={quarters[0]} />}
           {career && <MonthCard career={career} currency={business.currency} />}
           {career && <StatusCard career={career} linkToProfile />}
           {monthProfit && <MonthlyProfit data={summarizeProfit(monthProfit)} currency={business.currency} />}

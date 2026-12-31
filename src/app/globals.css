@@ -3,15 +3,75 @@
 
 /* ================================================================
    SeguimientoPro — Premium Corporate Fintech Light Design System
-   Exact spec — Brand Blue #2563FF, Dark #0F172A
+   Magenta #BE3171, ciruela #5F4E74, coral #E27772, rosa #E38CB5
    ================================================================ */
 
 @theme {
-  --color-brand-500: #2563FF;
-  --color-brand-600: #1E4CAF;
-  --color-brand-700: #17367B;
-  --color-app: #F8FAFC;
-  --color-canvas: #F1F5F9;
+  --color-brand-500: #BE3171;
+  --color-brand-600: #A3265F;
+  --color-brand-700: #7F1C4A;
+  --color-plum: #5F4E74;
+  --color-coral: #E27772;
+  --color-rosa: #E38CB5;
+  --color-app: #FFFAF8;
+  --color-canvas: #F6EFF2;
+  /* Las escalas de Tailwind que ya usan las pantallas toman la gama de la marca:
+     azules y violetas en magenta, púrpura en ciruela, y grises con un toque ciruela. */
+  --color-blue-50: #FDF1F6;
+  --color-blue-100: #FBE1EC;
+  --color-blue-200: #F5C3D8;
+  --color-blue-300: #ECA0C0;
+  --color-blue-400: #D4568C;
+  --color-blue-500: #BE3171;
+  --color-blue-600: #BE3171;
+  --color-blue-700: #9A2259;
+  --color-blue-800: #7A1B47;
+  --color-blue-900: #5C1536;
+  --color-blue-950: #3D0C23;
+  --color-indigo-50: #FDF1F6;
+  --color-indigo-100: #FBE1EC;
+  --color-indigo-200: #F5C3D8;
+  --color-indigo-300: #ECA0C0;
+  --color-indigo-400: #D4568C;
+  --color-indigo-500: #BE3171;
+  --color-indigo-600: #BE3171;
+  --color-indigo-700: #9A2259;
+  --color-indigo-800: #7A1B47;
+  --color-indigo-900: #5C1536;
+  --color-indigo-950: #3D0C23;
+  --color-violet-50: #FDF1F6;
+  --color-violet-100: #FBE1EC;
+  --color-violet-200: #F5C3D8;
+  --color-violet-300: #ECA0C0;
+  --color-violet-400: #D4568C;
+  --color-violet-500: #BE3171;
+  --color-violet-600: #BE3171;
+  --color-violet-700: #9A2259;
+  --color-violet-800: #7A1B47;
+  --color-violet-900: #5C1536;
+  --color-violet-950: #3D0C23;
+  --color-purple-50: #F6F3F9;
+  --color-purple-100: #ECE6F2;
+  --color-purple-200: #DAD0E4;
+  --color-purple-300: #BFB0CD;
+  --color-purple-400: #8F7CA6;
+  --color-purple-500: #6F5C87;
+  --color-purple-600: #5F4E74;
+  --color-purple-700: #4C3D5F;
+  --color-purple-800: #3D3050;
+  --color-purple-900: #2C2038;
+  --color-purple-950: #1E1528;
+  --color-slate-50: #FBF7F8;
+  --color-slate-100: #F6EFF2;
+  --color-slate-200: #EBE1E6;
+  --color-slate-300: #D9CBD3;
+  --color-slate-400: #756372;
+  --color-slate-500: #6F5F70;
+  --color-slate-600: #594A61;
+  --color-slate-700: #48394F;
+  --color-slate-800: #382B42;
+  --color-slate-900: #2C2038;
+  --color-slate-950: #1E1528;
   --color-shell: #FFFFFF;
   --font-inter: 'Inter', system-ui, sans-serif;
 }
@@ -47,46 +107,52 @@
 
 :root {
   /* ── Brand colors ─── */
-  --brand-500: #2563FF;
-  --brand-600: #1E4CAF;
-  --brand-700: #17367B;
-  --brand-soft: #EFF4FF;
-  --brand-soft-2: rgba(37, 99, 255, 0.15);
-  --brand-border: rgba(37, 99, 255, 0.20);
-  --brand-glow: rgba(37, 99, 255, 0.24);
+  --brand-500: #BE3171;
+  --brand-600: #A3265F;
+  --brand-700: #7F1C4A;
+  --plum: #5F4E74;
+  --plum-deep: #4C3D5F;
+  /* Solo para fichas con ícono: como texto no contrasta lo suficiente. */
+  --warning-tile: #D97706;
+  --coral: #E27772;
+  --rosa: #E38CB5;
+  --brand-soft: #FDF1F6;
+  --brand-soft-2: rgba(190, 49, 113, 0.15);
+  --brand-border: rgba(190, 49, 113, 0.20);
+  --brand-glow: rgba(190, 49, 113, 0.24);
 
   /* ── Base / surfaces (Light Mode) ──────────────────────── */
-  --bg-app: #F8FAFC;
-  --bg-canvas: #F1F5F9;
+  --bg-app: #FFFAF8;
+  --bg-canvas: #F6EFF2;
   --bg-shell: #FFFFFF;
   --surface-1: #FFFFFF;
-  --surface-2: #F8FAFC;
-  --surface-3: #F1F5F9;
+  --surface-2: #FBF7F8;
+  --surface-3: #F6EFF2;
 
-  --border-subtle: rgba(15, 23, 42, 0.04);
-  --border-medium: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.12);
+  --border-subtle: rgba(76, 61, 95, 0.04);
+  --border-medium: rgba(76, 61, 95, 0.08);
+  --border-strong: rgba(76, 61, 95, 0.12);
 
-  --text-primary: #0F172A;
-  --text-secondary: #64748B;
-  --text-muted: #94A3B8;
+  --text-primary: #2C2038;
+  --text-secondary: #6F5F70;
+  --text-muted: #756372;
 
   /* ── Semantic tokens ───────────────────────────────────── */
-  --info-500: #0284C7;
-  --info-soft: rgba(2, 132, 199, 0.16);
-  --info-border: rgba(2, 132, 199, 0.28);
+  --info-500: #5F4E74;
+  --info-soft: rgba(95, 78, 116, 0.16);
+  --info-border: rgba(95, 78, 116, 0.28);
 
-  --success-500: #22C55E;
-  --success-soft: rgba(34, 197, 94, 0.16);
-  --success-border: rgba(34, 197, 94, 0.28);
+  --success-500: #176B43;
+  --success-soft: rgba(23, 107, 67, 0.16);
+  --success-border: rgba(23, 107, 67, 0.28);
 
-  --warning-500: #F59E0B;
-  --warning-soft: rgba(245, 158, 11, 0.16);
-  --warning-border: rgba(245, 158, 11, 0.28);
+  --warning-500: #995000;
+  --warning-soft: rgba(214, 132, 20, 0.16);
+  --warning-border: rgba(214, 132, 20, 0.28);
 
-  --danger-500: #EF4444;
-  --danger-soft: rgba(239, 68, 68, 0.16);
-  --danger-border: rgba(239, 68, 68, 0.28);
+  --danger-500: #B3261E;
+  --danger-soft: rgba(179, 38, 30, 0.16);
+  --danger-border: rgba(179, 38, 30, 0.28);
 
   /* ── Mapas retrocompatibles ────────────────────────────── */
   --bg:             var(--bg-app);
@@ -101,7 +167,7 @@
   --accent-soft:     var(--brand-soft);
   --accent-ring:     var(--brand-border);
   --accent-glow:     var(--brand-glow);
-  --text-accent:     var(--brand-600);
+  --text-accent:     var(--plum);
   --cyan:            var(--info-500);
   --cyan-soft:       var(--info-soft);
   --cyan-border:     var(--info-border);
@@ -145,10 +211,10 @@
   --radius-full: 9999px;
 
   /* ── Sombras Light Mode / Claymorphism ─────────────────── */
-  --shadow-card:    10px 10px 20px rgba(166, 171, 189, 0.4), -10px -10px 20px #FFFFFF;
-  --shadow-inner:   inset 2px 2px 5px rgba(166, 171, 189, 0.3), inset -3px -3px 7px #FFFFFF;
+  --shadow-card:    10px 10px 20px rgba(95, 78, 116, 0.14), -10px -10px 20px #FFFFFF;
+  --shadow-inner:   inset 2px 2px 5px rgba(95, 78, 116, 0.12), inset -3px -3px 7px #FFFFFF;
   --shadow-glow:    var(--brand-glow);
-  --shadow-glow-lg: 0 12px 28px rgba(124, 92, 255, 0.24);
+  --shadow-glow-lg: 0 12px 28px rgba(190, 49, 113, 0.24);
 
   /* ── Easings ────────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -191,10 +257,10 @@
   --shadow-sm: var(--shadow-card);
   --shadow-md: var(--shadow-card);
   --shadow-lg: var(--shadow-card);
-  --shadow-accent: 0 10px 20px rgba(37, 99, 255, 0.3);
+  --shadow-accent: 0 10px 20px rgba(190, 49, 113, 0.3);
   --shadow-glow-violet: var(--shadow-accent);
-  --shadow-glow-cyan: 0 10px 20px rgba(2, 132, 199, 0.15);
-  --shadow-card-hover: 15px 15px 30px rgba(166, 171, 189, 0.5), -15px -15px 30px #FFFFFF;
+  --shadow-glow-cyan: 0 10px 20px rgba(95, 78, 116, 0.15);
+  --shadow-card-hover: 15px 15px 30px rgba(95, 78, 116, 0.20), -15px -15px 30px #FFFFFF;
   --z-base: 1;
   --z-dropdown: 50;
   --z-overlay: 100;
@@ -220,7 +286,7 @@
   }
   a { color: var(--text-accent); text-decoration: none; transition: color 150ms var(--ease-out); }
   a:hover { color: var(--accent); }
-  ::selection { background: rgba(124, 92, 255, 0.30); color: var(--text); }
+  ::selection { background: rgba(190, 49, 113, 0.30); color: var(--text); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 }
 
@@ -250,7 +316,7 @@
 .aging-current { color: var(--success); }
 .aging-1-30 { color: var(--cyan); }
 .aging-31-60 { color: var(--warning); }
-.aging-61-90 { color: #fb923c; }
+.aging-61-90 { color: #C2410C; }
 .aging-90-plus { color: var(--danger); }
 
 /* ── Dashboard Layout ────────────────────────────────────── */
@@ -274,7 +340,7 @@
 
 /* ── Page Header ─────────────────────────────────────────── */
 .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:var(--space-8); gap:var(--space-6); }
-.page-title { font-size:44px; font-weight:600; line-height:1.05; letter-spacing:-0.03em; color:var(--brand-700); }
+.page-title { font-size:44px; font-weight:600; line-height:1.05; letter-spacing:-0.03em; color:var(--plum); }
 .page-subtitle { font-size:18px; color:var(--text-primary); font-weight:400; }
 .header-quick-links { display:flex; gap:var(--space-3); align-items:center; flex-shrink:0; flex-wrap:wrap; }
 
@@ -301,8 +367,8 @@
 /* ── Empty state ─────────────────────────────────────────── */
 .empty-placeholder { background:var(--surface); border:2px dashed var(--border-medium); border-radius:var(--radius-xl); padding:var(--space-12); text-align:center; display:flex; flex-direction:column; align-items:center; gap:var(--space-4); box-shadow: inset 5px 5px 15px rgba(0,0,0,0.03); }
 .empty-placeholder p { color:var(--text-muted); font-size:var(--text-sm); }
-.placeholder-cta { display:inline-flex; align-items:center; gap:var(--space-2); padding:var(--space-3) var(--space-6); background:var(--accent); color:white!important; border-radius:var(--radius-lg); font-size:var(--text-sm); font-weight:600; transition:all var(--transition-fast); box-shadow: 0 4px 14px rgba(124, 92, 255, 0.4); }
-.placeholder-cta:hover { background:var(--accent-2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124, 92, 255, 0.5); }
+.placeholder-cta { display:inline-flex; align-items:center; gap:var(--space-2); padding:var(--space-3) var(--space-6); background:var(--accent); color:white!important; border-radius:var(--radius-lg); font-size:var(--text-sm); font-weight:600; transition:all var(--transition-fast); box-shadow: 0 4px 14px rgba(190, 49, 113, 0.4); }
+.placeholder-cta:hover { background:var(--accent-2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(190, 49, 113, 0.5); }
 .placeholder-cta:active { transform: scale(0.95); box-shadow: var(--shadow-inner); }
 
 /* ── Cards legacy ────────────────────────────────────────── */
@@ -369,7 +435,7 @@
   justify-content: center;
   background: var(--surface-1);
   border-radius: var(--radius-xl);
-  box-shadow: 6px 6px 12px rgba(166, 171, 189, 0.4), -6px -6px 12px #FFFFFF;
+  box-shadow: 6px 6px 12px rgba(95, 78, 116, 0.14), -6px -6px 12px #FFFFFF;
   color: var(--text-primary);
   font-weight: 600;
   border: 1px solid rgba(255,255,255,0.8);
@@ -377,13 +443,13 @@
   cursor: pointer;
 }
 .clay-btn:active {
-  box-shadow: inset 4px 4px 8px rgba(166, 171, 189, 0.4), inset -4px -4px 8px #FFFFFF;
+  box-shadow: inset 4px 4px 8px rgba(95, 78, 116, 0.14), inset -4px -4px 8px #FFFFFF;
   transform: scale(0.96);
 }
 .clay-btn-primary {
   background: var(--brand-500);
   color: white;
-  box-shadow: 6px 6px 16px rgba(124, 92, 255, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.8), inset 2px 2px 4px rgba(255,255,255,0.4);
+  box-shadow: 6px 6px 16px rgba(190, 49, 113, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.8), inset 2px 2px 4px rgba(255,255,255,0.4);
   border: none;
 }
 .clay-btn-primary:active {
@@ -611,7 +677,7 @@ table td, table th {
 [cmdk-root] {
   background: var(--surface-1) !important;
   border: 1px solid rgba(255, 255, 255, 0.7) !important;
-  box-shadow: 0 20px 60px rgba(166, 171, 189, 0.4) !important;
+  box-shadow: 0 20px 60px rgba(95, 78, 116, 0.14) !important;
   border-radius: 20px !important;
   padding: 10px !important;
 }

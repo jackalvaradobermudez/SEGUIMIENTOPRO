@@ -46,10 +46,10 @@ export default function CommercialPlayer() {
   }
 
   return (
-    <div className="fixed inset-0 bg-[#0B1120] text-white overflow-hidden font-display flex flex-col z-[100]">
+    <div className="fixed inset-0 bg-[#2C2038] text-white overflow-hidden font-display flex flex-col z-[100]">
       {/* Viewport (16:9 Aspect Ratio container centered) */}
       <div className="flex-1 relative w-full h-full flex items-center justify-center bg-black">
-        <div className="relative w-full max-w-[1920px] aspect-video bg-[#0B1120] overflow-hidden shadow-2xl">
+        <div className="relative w-full max-w-[1920px] aspect-video bg-[#2C2038] overflow-hidden shadow-2xl">
           
           {/* Scene 1: El Gancho (0 - 8s) */}
           <div className={`absolute inset-0 transition-opacity duration-1000 ${currentScene === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
@@ -68,7 +68,7 @@ export default function CommercialPlayer() {
           </div>
 
           {/* Scene 2: El Dolor (8 - 20s) */}
-          <div className={`absolute inset-0 bg-[#0B1120] transition-opacity duration-1000 ${currentScene === 1 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
+          <div className={`absolute inset-0 bg-[#2C2038] transition-opacity duration-1000 ${currentScene === 1 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
             <div className="absolute inset-0 flex items-center justify-center opacity-20">
                <div className="w-96 h-96 bg-red-500/20 rounded-full blur-3xl absolute top-1/4 left-1/4 animate-pulse" />
                <div className="w-96 h-96 bg-blue-500/20 rounded-full blur-3xl absolute bottom-1/4 right-1/4 animate-pulse" />
@@ -118,7 +118,7 @@ export default function CommercialPlayer() {
           </div>
 
           {/* Scene 4: Beneficios (35 - 55s) */}
-          <div className={`absolute inset-0 bg-[#0B1120] transition-opacity duration-1000 ${currentScene === 3 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
+          <div className={`absolute inset-0 bg-[#2C2038] transition-opacity duration-1000 ${currentScene === 3 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
             <div className="absolute inset-0 flex flex-col items-center justify-center p-12">
               <h2 className={`text-5xl font-bold mb-16 text-center transition-all duration-1000 transform ${currentScene === 3 && currentTime > 36 ? 'translate-y-0 opacity-100' : '-translate-y-10 opacity-0'}`}>
                 Sin Excel. Sin Cuadernos.<br/><span className="text-blue-500">Sin depender de la memoria.</span>
@@ -140,7 +140,7 @@ export default function CommercialPlayer() {
           {/* Scene 5: El Resultado (55 - 75s) */}
           <div className={`absolute inset-0 transition-opacity duration-1000 ${currentScene === 4 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
             <Image src="/commercial/scene5.png" alt="Empresario tranquilo" fill className="object-cover opacity-50 scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-[#0B1120]/50 to-transparent opacity-90" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#2C2038] via-[#2C2038]/50 to-transparent opacity-90" />
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12">
               <h2 className={`text-5xl md:text-6xl font-bold mb-8 transition-all duration-1000 transform ${currentScene === 4 && currentTime > 56 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
                 Lo mejor no es el software.
@@ -160,9 +160,9 @@ export default function CommercialPlayer() {
           </div>
 
           {/* Scene 6: ¿Por qué la versión PRO? (75 - 95s) */}
-          <div className={`absolute inset-0 bg-[#0B1120] transition-opacity duration-1000 ${currentScene === 5 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
+          <div className={`absolute inset-0 bg-[#2C2038] transition-opacity duration-1000 ${currentScene === 5 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
             <div className="absolute inset-0 flex flex-col items-center justify-center p-12">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/20 via-[#0B1120] to-[#0B1120]" />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/20 via-[#2C2038] to-[#2C2038]" />
               
               <h2 className={`text-5xl font-bold mb-4 relative z-10 transition-all duration-1000 transform ${currentScene === 5 && currentTime > 76 ? 'translate-y-0 opacity-100' : '-translate-y-10 opacity-0'}`}>
                 Diseñado para negocios que venden a crédito <span className="text-blue-500">todos los días.</span>
