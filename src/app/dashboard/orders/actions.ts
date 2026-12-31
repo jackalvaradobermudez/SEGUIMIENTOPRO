@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
-import { adjustmentSchema, orderSchema, periodSchema } from '@/lib/validations/order'
+import { adjustmentSchema, importOrderSchema, orderSchema, periodSchema } from '@/lib/validations/order'
+import { planLimitMessage } from '@/lib/plan-limits'
 import { todayISO } from '@/lib/time'
 
 const uuid = z.string().uuid()
@@ -50,6 +51,46 @@ export async function saveOrderAction(orderId: string, input: unknown, received:
 
   revalidatePath('/dashboard', 'layout')
   redirect(`/dashboard/orders/${orderId}`)
+}
+
+/** Guarda la orden leída del PDF: crea lo que falte y, si ya llegó, suma las existencias. Todo o nada. */
+export async function importOrderAction(orderId: string, input: unknown, received: boolean) {
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const parsed = importOrderSchema.safeParse(input)
+  if (!parsed.success || !uuid.safeParse(orderId).success) {
+    return { error: parsed.error?.issues[0]?.message ?? 'Datos inválidos' }
+  }
+
+  const { data } = parsed
+  const today = todayISO(business.timezone)
+  if (data.order_date > today) return { error: 'La fecha de la orden no puede ser futura.' }
+
+  const { error } = await supabase.rpc('import_supplier_order', {
+    p_business_id: business.id,
+    p_order_id: orderId,
+    p_company_number: data.company_number,
+    p_order_date: data.order_date,
+    p_discount_percent: data.discount_percent,
+    p_notes: data.notes,
+    p_items: data.items,
+    p_received_date: received ? today : null,
+  })
+  if (error) {
+    if (error.message.includes('order_already_imported')) {
+      return { error: `La orden ${data.company_number} ya está cargada. Búscala en Pedidos.` }
+    }
+    const known = Object.keys(SAVE_ERRORS).find((code) => error.message.includes(code))
+    return {
+      error:
+        planLimitMessage(error) ??
+        (known ? SAVE_ERRORS[known] : 'No se pudo cargar el pedido. No cambió nada; intenta de nuevo.'),
+    }
+  }
+
+  revalidatePath('/dashboard', 'layout')
+  return { success: true }
 }
 
 export async function receiveOrderAction(orderId: string) {

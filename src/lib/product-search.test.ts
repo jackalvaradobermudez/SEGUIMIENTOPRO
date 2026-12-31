@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { searchProducts } from './product-search'
+import { highlightMatches, searchProducts } from './product-search'
 
 const products = [
   { name: 'Base TimeWise 3D Luminosa Beige C 130', sku: null, category: 'Maquillaje' },
@@ -60,5 +60,54 @@ describe('searchProducts', () => {
     expect(find('labail mate')).toEqual(['Labial Mate Mary Kay Red Roma'])
     expect(find('locon')).toHaveLength(1)
     expect(find('zapatos')).toEqual([])
+  })
+
+  it('entiende palabras pegadas que en el nombre van separadas', () => {
+    expect(find('base c130')).toEqual(['Base TimeWise 3D Luminosa Beige C 130'])
+    expect(find('semishine')).toEqual(['Labial Gel Semi-Shine Mary Kay Scarlet Red Shine'])
+  })
+
+  it('encuentra el código de la caja, que es el SKU sin el 10 inicial', () => {
+    expect(find('114292')).toEqual(['Labial Mate Mary Kay Red Roma'])
+  })
+
+  it('si nada coincide, busca dentro de las palabras y perdona errores a medio escribir', () => {
+    expect(find('wise')).toHaveLength(2)
+    expect(find('lumimo')).toEqual(['Base TimeWise 3D Luminosa Beige C 130'])
+  })
+
+  it('con tres palabras o más, una que sobra no deja la lista vacía', () => {
+    expect(find('labial mate roma cremoso')).toEqual(['Labial Mate Mary Kay Red Roma'])
+    expect(find('zapatos rojos')).toEqual([])
+  })
+})
+
+describe('highlightMatches', () => {
+  const marks = (text: string, query: string) =>
+    highlightMatches(text, query)
+      .filter((part) => part.match)
+      .map((part) => part.text)
+
+  it('no pierde ni cambia el texto', () => {
+    const text = 'Cepillo para Pestañina (15 Unidades)'
+    expect(highlightMatches(text, 'pestan 15').map((p) => p.text).join('')).toBe(text)
+    expect(marks(text, '')).toEqual([])
+  })
+
+  it('resalta lo escrito sin importar tildes, orden ni mayúsculas', () => {
+    expect(marks('Cepillo para Pestañina', 'pestan cep')).toEqual(['Cep', 'Pestañ'])
+    expect(marks('Loción de Lavanda', 'locion')).toEqual(['Loción'])
+  })
+
+  it('resalta sinónimos, errores, códigos y palabras pegadas', () => {
+    expect(marks('Labial Scarlet Red', 'rojo')).toEqual(['Scarlet', 'Red'])
+    expect(marks('Labial Mate', 'labail')).toEqual(['Labial'])
+    expect(marks('10114292', '114292')).toEqual(['114292'])
+    expect(marks('Beige C 130', 'c13')).toEqual(['C', '13'])
+    expect(marks('Base TimeWise', 'wise')).toEqual(['Wise'])
+  })
+
+  it('no resalta palabras de enlace', () => {
+    expect(marks('Crema de Manos', 'crema de manos')).toEqual(['Crema', 'Manos'])
   })
 })

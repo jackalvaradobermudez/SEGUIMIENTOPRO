@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { GroupForm } from '@/components/forms/group-form'
 import type { Metadata } from 'next'
+import { BackNav } from '@/components/layout/back-nav'
 
 export const metadata: Metadata = {
   title: 'Editar grupo — SeguimientoPro',
@@ -29,6 +30,7 @@ export default async function EditGroupPage({
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/clients/groups" label="Grupos de clientes" confirmLeave />
       <div className="page-header">
         <div>
           <h1 className="page-title">Editar grupo</h1>

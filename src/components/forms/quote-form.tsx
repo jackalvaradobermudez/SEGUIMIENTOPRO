@@ -1,48 +1,78 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { useFieldArray, useForm, useWatch, type Control, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { saveQuoteAction } from '@/app/dashboard/quotes/actions'
 import { ClientCombobox, type ClientOption } from '@/components/forms/client-combobox'
+import { DraftBoundary, DraftSaver, RemovedNotice, type DraftSession } from '@/components/forms/form-draft'
 import { SaleItemRow, type ProductOption } from '@/components/forms/sale-item-row'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { reviveItems, type Draft } from '@/lib/form-draft'
 import { takeCart } from '@/lib/use-catalog-cart'
 import { formatCurrency } from '@/lib/utils'
 import { quoteSchema, type QuoteFormData } from '@/lib/validations/quote'
 import type { SaleFormData } from '@/lib/validations/sale'
 
-export function QuoteForm({
-  quoteId,
-  cartBusinessId,
-  clients,
-  products,
-  today,
-  currency,
-  defaultValues,
-}: {
+const BLANK_ITEM: QuoteFormData['items'][number] = { description: '', quantity: 1, unit_price: 0 }
+
+type QuoteFormProps = {
+  /** Vacío es una cotización nueva: esas se conservan aunque se salga sin guardar. */
   quoteId: string | null
-  /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
-  cartBusinessId?: string
+  businessId: string
+  /** Selección del catálogo que llegó en la dirección: al guardar se vacía. */
+  cart?: string
   clients: ClientOption[]
   products: ProductOption[]
   today: string
   currency: string
   defaultValues: QuoteFormData
-}) {
+}
+
+function startingQuote({ products, clients, today, cart, defaultValues }: QuoteFormProps, draft: Draft<QuoteFormData> | null) {
+  if (!draft) return { values: defaultValues, groupPercent: 0, removed: 0 }
+  const saved = draft.values
+  const { items, removed } = reviveItems(
+    saved.items,
+    new Set(products.map((p) => p.id)),
+    cart && draft.cart !== cart ? defaultValues.items : [],
+    BLANK_ITEM,
+  )
+  const client = clients.find((c) => c.id === saved.client_id)
+  const values = { ...defaultValues, ...saved, items, client_id: client?.id ?? '' }
+  if (saved.valid_until < today) values.valid_until = defaultValues.valid_until
+  return { values, groupPercent: draft.autoDiscount ? (client?.discount_percent ?? 0) : 0, removed }
+}
+
+export function QuoteForm(props: QuoteFormProps) {
+  return (
+    <DraftBoundary<QuoteFormData>
+      storageKey={props.quoteId ? null : `cotizacion-en-curso:${props.businessId}`}
+      label="la cotización"
+    >
+      {(session) => <QuoteFormFields {...props} session={session} />}
+    </DraftBoundary>
+  )
+}
+
+function QuoteFormFields({ session, ...props }: QuoteFormProps & { session: DraftSession<QuoteFormData> }) {
+  const { quoteId, businessId, clients, products, today, currency } = props
+  const cart = props.cart ?? session.draft?.cart
+  const [initial] = useState(() => startingQuote(props, session.draft))
   const [saving, startSaving] = useTransition()
   // Descuento del grupo del cliente: sigue al subtotal hasta que se escribe otro a mano.
-  const [groupPercent, setGroupPercent] = useState(0)
+  const [groupPercent, setGroupPercent] = useState(initial.groupPercent)
 
   const form = useForm<QuoteFormData>({
     // z.coerce separa el tipo de entrada del de salida; en ejecución es el mismo formulario.
     resolver: zodResolver(quoteSchema) as Resolver<QuoteFormData>,
-    defaultValues,
+    defaultValues: initial.values,
   })
   const { isSubmitted } = form.formState
   const { fields, append, remove, update } = useFieldArray({ control: form.control, name: 'items' })
@@ -75,10 +105,16 @@ export function QuoteForm({
 
   function onSubmit(values: QuoteFormData) {
     startSaving(async () => {
-      const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined
-      const result = await saveQuoteAction(quoteId, { ...values, discount: effectiveDiscount })
+      const restoreCart = cart ? takeCart(businessId) : undefined
+      const restoreDraft = session.take()
+      const result = await saveQuoteAction(quoteId, { ...values, discount: effectiveDiscount }).catch((error) => {
+        // Al guardar bien, la acción lleva a la cotización: eso no es un fallo.
+        unstable_rethrow(error)
+        return { error: 'No se pudo confirmar. Revisa tu conexión y mira en Cotizaciones si quedó guardada.' }
+      })
       if (result?.error) {
         restoreCart?.()
+        restoreDraft()
         toast.error(result.error)
       }
     })
@@ -86,7 +122,10 @@ export function QuoteForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex max-w-2xl flex-col gap-6" id="quote-form">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex max-w-4xl flex-col gap-6" id="quote-form">
+        <DraftSaver control={form.control} session={session} today={today} autoDiscount={groupPercent > 0} cart={cart} />
+        <RemovedNotice count={initial.removed} />
+
         <FormField
           control={form.control}
           name="client_id"
@@ -136,7 +175,7 @@ export function QuoteForm({
             size="sm"
             className="self-start"
             id="add-quote-item"
-            onClick={() => append({ description: '', quantity: 1, unit_price: 0 })}
+            onClick={() => append(BLANK_ITEM)}
           >
             <Plus className="size-4" />
             Agregar línea

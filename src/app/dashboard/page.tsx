@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Users, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { TrialNotice } from '@/components/billing/trial-notice'
+import { trialState } from '@/lib/trial'
 import { todayISO as todayInTz, startOfMonthISO, startOfPrevMonthISO, currentYearMonth } from '@/lib/time'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { loadBrokenPromises } from '@/lib/promises'
@@ -366,6 +368,8 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      <TrialNotice trial={trialState(business)} />
 
       <CriticalAlerts
         data={{

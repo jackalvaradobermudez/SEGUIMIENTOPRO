@@ -14,6 +14,7 @@ const BUSINESS_TABLES = {
   product_barcodes: 'code',
   inventory_movements: 'id',
   sales: 'id',
+  sale_drafts: 'id',
   payments: 'id',
   collection_actions: 'id',
   quotes: 'id',

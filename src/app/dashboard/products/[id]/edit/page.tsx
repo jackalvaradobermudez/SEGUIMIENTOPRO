@@ -4,6 +4,7 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ProductForm } from '@/components/forms/product-form'
 import { usesPoints } from '@/lib/supabase/get-quarter'
 import type { Metadata } from 'next'
+import { BackNav } from '@/components/layout/back-nav'
 
 export const metadata: Metadata = { title: 'Editar producto — SeguimientoPro' }
 
@@ -29,6 +30,7 @@ export default async function EditProductPage({
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/products" label="Productos" confirmLeave />
       <div className="page-header">
         <div>
           <h1 className="page-title">Editar producto</h1>

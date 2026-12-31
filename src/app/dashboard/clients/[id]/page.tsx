@@ -81,7 +81,7 @@ export default async function ClientDetailPage({
       supabase
         .from('collection_actions')
         .select('*')
-        .eq('client_id', client.id)
+        .in('sale_id', saleIds.length > 0 ? saleIds : ['00000000-0000-0000-0000-000000000000'])
         .eq('business_id', business.id)
         .order('action_date', { ascending: false }),
       supabase

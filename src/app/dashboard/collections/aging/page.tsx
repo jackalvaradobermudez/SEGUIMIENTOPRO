@@ -7,6 +7,7 @@ import { AgingChart } from '@/components/collections/aging-chart'
 import { AgingTable } from '@/components/collections/aging-table'
 import { todayISO } from '@/lib/time'
 import type { Database } from '@/types/database'
+import { BackNav } from '@/components/layout/back-nav'
 
 type AgingRow = Database['public']['Views']['v_aging_report']['Row']
 
@@ -28,6 +29,7 @@ export default async function AgingReportPage() {
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/collections" label="Cobros" />
       <div className="page-header">
         <div>
           <h1 className="page-title">Cartera por edades</h1>

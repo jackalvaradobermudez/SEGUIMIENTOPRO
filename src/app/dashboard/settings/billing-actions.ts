@@ -2,9 +2,11 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
-import { WOMPI_PUBLIC_KEY, PRO_PLAN_PRICE_COP, buildIntegritySignature } from '@/lib/wompi/config'
+import { hasPaidAnnual, isProPeriod, proPrice, type ProPeriod } from '@/lib/pro-plans'
+import { WOMPI_PUBLIC_KEY, buildIntegritySignature } from '@/lib/wompi/config'
 
-export async function createCheckoutSessionAction() {
+export async function createCheckoutSessionAction(period: ProPeriod) {
+  if (!isProPeriod(period)) return { error: 'Elige si quieres pagar por mes o por año.' }
   if (!WOMPI_PUBLIC_KEY) {
     return { error: 'Los pagos no están configurados todavía. Contacta al administrador.' }
   }
@@ -12,7 +14,14 @@ export async function createCheckoutSessionAction() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
-  const amountInCents = PRO_PLAN_PRICE_COP * 100
+  let paidAnnualBefore: boolean
+  try {
+    paidAnnualBefore = await hasPaidAnnual(supabase, business.id)
+  } catch {
+    return { error: 'No se pudo iniciar el pago. Intenta de nuevo.' }
+  }
+
+  const amountInCents = proPrice(period, paidAnnualBefore) * 100
   const currency = 'COP'
   const reference = `pro-${business.id}-${Date.now()}`
 

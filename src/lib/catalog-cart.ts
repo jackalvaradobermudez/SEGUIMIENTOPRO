@@ -26,6 +26,9 @@ export function parseCart(raw: string): Cart {
   }
 }
 
+/** Marca las líneas que llegaron de Recompras: guardar esa venta no vacía lo elegido en el catálogo. */
+export const REPURCHASE_CART = 'recompra:'
+
 export const formatCartLines = (lines: CartLine[]) => lines.map((l) => `${l.productId}:${l.quantity}`).join(',')
 
 /** Lee `?items=` de la dirección. Un producto repetido se suma en una sola línea. */
