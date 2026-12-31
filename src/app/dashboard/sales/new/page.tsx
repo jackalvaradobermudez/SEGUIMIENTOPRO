@@ -5,6 +5,10 @@ import { CartNotice } from '@/components/catalog/cart-notice'
 import { formatCartLines, matchCartLines, parseCartLines } from '@/lib/catalog-cart'
 import { SaleForm } from '@/components/forms/sale-form'
 import { todayISO } from '@/lib/time'
+import { isDraft, type Draft } from '@/lib/form-draft'
+import type { SaleFormData } from '@/lib/validations/sale'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -12,12 +16,20 @@ export const metadata: Metadata = {
 }
 
 export default async function NewSalePage({ searchParams }: PageProps<'/dashboard/sales/new'>) {
-  const { items, client_id: clientId } = await searchParams
+  const { items, client_id: clientId, borrador } = await searchParams
   const lines = parseCartLines(items)
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
   const { clients, products } = await getSaleFormOptions(supabase, business.id)
+  const draftId = z.uuid().safeParse(borrador).data
+  const { data: draftRow } = draftId
+    ? await supabase.from('sale_drafts').select('data').eq('id', draftId).eq('business_id', business.id).maybeSingle()
+    : { data: null }
+  // Ya se registró o se eliminó, quizá desde otro equipo.
+  if (borrador && !isDraft(draftRow?.data)) redirect('/dashboard/sales?ver=borradores')
+  const openedDraft = isDraft(draftRow?.data) ? (draftRow.data as Draft<SaleFormData>) : undefined
+
   const { found, missing } = matchCartLines(lines, products)
 
   return (
@@ -32,6 +44,8 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
       <div className="max-w-4xl">
         <CartNotice found={found.length} missing={missing} />
         <SaleForm
+          key={openedDraft?.id ?? 'nueva'}
+          openedDraft={openedDraft}
           clients={clients}
           products={products}
           initialClient={clients.find((client) => client.id === clientId)}
