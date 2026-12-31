@@ -16,7 +16,7 @@ export type InstallmentStatus = 'paid' | 'partial' | 'pending' | 'overdue'
 
 const pad2 = (n: number): string => String(n).padStart(2, '0')
 
-function dueDateAt(first: string, index: number, frequency: InstallmentFrequency): string {
+export function dueDateAt(first: string, index: number, frequency: InstallmentFrequency): string {
   const [year, month, day] = first.split('-').map(Number)
   if (frequency === 'monthly') {
     const months = month - 1 + index

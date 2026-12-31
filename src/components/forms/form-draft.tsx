@@ -205,22 +205,23 @@ export function DraftSaver<V extends DraftValues & FieldValues>({
   session,
   today,
   autoDiscount,
+  discountPercent,
   cart,
   total,
   attempt,
 }: {
   control: Control<V>
   session: DraftSession<V>
-} & Pick<Draft<V>, 'today' | 'autoDiscount' | 'cart' | 'total' | 'attempt'>) {
+} & Pick<Draft<V>, 'today' | 'autoDiscount' | 'discountPercent' | 'cart' | 'total' | 'attempt'>) {
   const values = useWatch({ control }) as V
-  const current = JSON.stringify([values, autoDiscount, attempt])
+  const current = JSON.stringify([values, autoDiscount, discountPercent, attempt])
   // Abrir el formulario sin tocar nada no deja un borrador; retomarlo o traer productos del catálogo, sí.
   const saved = useRef(cart || session.draft ? '' : current)
 
   useEffect(() => {
     if (saved.current === current) return
     saved.current = current
-    session.save({ values, today, autoDiscount, cart, total, attempt })
+    session.save({ values, today, autoDiscount, discountPercent, cart, total, attempt })
   })
 
   return null

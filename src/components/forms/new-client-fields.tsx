@@ -56,7 +56,7 @@ export function NewClientFields<Client extends Pick<ClientOption, 'id' | 'name' 
       return
     }
 
-    toast.success(`${client.name} ya está en tus clientes`)
+    toast.success(`${client.name} ya está en tus clientes`, { position: 'top-center' })
     onCreated({ id: result.id, name: client.name, phone: client.phone || null, discount_percent: 0, credit_days: 0, shipping_cost: 0 })
   }
 
