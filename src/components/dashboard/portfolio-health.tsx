@@ -17,10 +17,10 @@ export function PortfolioHealth({ data }: { data: HealthData }) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Salud del portafolio</CardTitle>
+          <CardTitle >Cómo van tus cobros</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Registra ventas para ver la salud de tu portafolio.</p>
+          <p className="text-sm text-muted-foreground">Nadie te debe en este momento.</p>
         </CardContent>
       </Card>
     )
@@ -32,7 +32,7 @@ export function PortfolioHealth({ data }: { data: HealthData }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Salud del portafolio</CardTitle>
+        <CardTitle >Cómo van tus cobros</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-4">

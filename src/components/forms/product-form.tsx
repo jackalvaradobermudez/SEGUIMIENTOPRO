@@ -185,7 +185,7 @@ export function ProductForm({
               <FormItem>
                 <FormLabel>Categoría</FormLabel>
                 <FormControl>
-                  <Input placeholder="Ej: Bebidas" {...field} />
+                  <Input placeholder="Ej: Labios" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -406,7 +406,7 @@ export function ProductForm({
           </div>
         )}
 
-        <Button type="submit" id="product-form-submit" disabled={submitting} className="self-start">
+        <Button type="submit" id="product-form-submit" disabled={submitting} size="lg" className="w-full sm:w-auto sm:self-start">
           {submitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear producto'}
         </Button>
       </form>

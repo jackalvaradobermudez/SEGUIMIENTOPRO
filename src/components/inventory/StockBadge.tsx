@@ -1,10 +1,10 @@
 import { cn } from '@/lib/utils'
 
 const VARIANT_CLASS: Record<string, string> = {
-  critical: 'bg-red-500/20 text-red-800',
-  warning: 'bg-amber-500/20 text-amber-800',
-  ok: 'bg-green-500/20 text-green-800',
-  out: 'bg-gray-500/20 text-gray-700',
+  critical: 'bg-[var(--danger-soft)] text-[var(--danger)]',
+  warning: 'bg-[var(--warning-soft)] text-[var(--warning)]',
+  ok: 'bg-[var(--success-soft)] text-[var(--success)]',
+  out: 'bg-slate-200 text-slate-700',
 }
 
 export function StockBadge({
@@ -28,19 +28,19 @@ export function StockBadge({
     label = 'Agotado'
   } else if (stock <= minimum) {
     variant = 'critical'
-    label = 'Stock crítico'
+    label = `Quedan ${stock}`
   } else if (stock <= minimum * 2) {
     variant = 'warning'
-    label = 'Stock bajo'
+    label = `Quedan ${stock}`
   } else {
     variant = 'ok'
-    label = `${stock}`
+    label = `Tienes ${stock}`
   }
 
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold',
         VARIANT_CLASS[variant],
         className,
       )}

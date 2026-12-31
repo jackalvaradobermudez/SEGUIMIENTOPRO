@@ -11,13 +11,6 @@ import { useCatalog } from './catalog-provider'
 import { QuantityStepper } from './quantity-stepper'
 import { StockLabel, stockText } from './stock-label'
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Maquillaje: 'bg-pink-100 text-pink-700',
-  'Cuidado de la Piel': 'bg-emerald-100 text-emerald-600',
-  Fragancias: 'bg-purple-100 text-purple-700',
-  'Cuidado del Cuerpo': 'bg-sky-100 text-sky-600',
-}
-
 const PLURAL: Record<OptionKind, string> = { tono: 'tonos', aroma: 'aromas', 'tipo de piel': 'tipos de piel' }
 
 /** Un producto del catálogo, con todos sus tonos en la misma ficha. */
@@ -35,48 +28,42 @@ export function LineCard({ line }: { line: ProductLine<CatalogItem> }) {
   const fullName = line.kind ? `${line.title} ${label}` : line.title
 
   return (
-    <article
-      className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
-        isSelected ? 'border-[var(--brand-500)] ring-1 ring-[var(--brand-500)]' : 'border-slate-100'
-      }`}
-    >
-      <Link href={`/dashboard/catalog/${item.id}`} className="flex flex-1 flex-col text-inherit" prefetch={false}>
-        <div className="relative aspect-square w-full overflow-hidden bg-white">
-          <ProductPhoto src={item.photo} className="h-full w-full" iconSize={40} />
-          {item.category && (
-            <span
-              className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                CATEGORY_COLORS[item.category] ?? 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {item.category}
-            </span>
-          )}
+    <article className="flex min-w-0 flex-col">
+      <Link
+        href={`/dashboard/catalog/${item.id}`}
+        className="flex flex-1 flex-col text-[var(--text)] hover:text-[var(--text)]"
+        prefetch={false}
+      >
+        <div
+          className={`relative aspect-[1/1.05] w-full overflow-hidden rounded-3xl bg-[var(--surface-3)] ${
+            isSelected ? 'outline-[3px] outline-solid outline-primary' : ''
+          }`}
+        >
+          <ProductPhoto src={item.photo} className="h-full w-full bg-transparent object-cover" iconSize={40} />
           {line.kind && (
-            <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm">
+            <span className="absolute bottom-2 right-2 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-[var(--text)]">
               {line.options.length} {PLURAL[line.kind]}
             </span>
           )}
         </div>
-        <div className="flex flex-1 flex-col gap-1 px-3 pt-3">
-          <p className="line-clamp-3 text-sm font-semibold leading-tight text-[var(--text-primary)]" title={line.title}>
-            {line.title}
-          </p>
-          <p className="text-xs text-[var(--text-secondary)]">
-            {item.points != null && `${formatPoints(item.points)} puntos · `}
-            <StockLabel item={item} />
-          </p>
-          {item.isCurrent === false && <p className="text-xs text-[var(--text-secondary)]">Fuera de la lista actual</p>}
-        </div>
+        <p className="mt-2 line-clamp-2 px-1 text-[15px] font-medium leading-snug" title={line.title}>
+          {line.title}
+        </p>
+        <p className="mt-0.5 px-1 text-base font-bold tabular-nums">{formatCurrency(item.price, currency)}</p>
+        <p className="px-1 text-sm text-[var(--text-secondary)]">
+          {item.points != null && `${formatPoints(item.points)} puntos · `}
+          <StockLabel item={item} />
+        </p>
+        {item.isCurrent === false && <p className="px-1 text-sm text-[var(--text-secondary)]">Fuera de la lista actual</p>}
       </Link>
 
-      <div className="flex flex-col gap-2 p-3 pt-2">
+      <div className="flex flex-col gap-2 pt-2">
         {line.kind && (
           <select
             value={item.id}
             onChange={(e) => setChosenId(e.target.value)}
             aria-label={`Elegir ${line.kind} de ${line.title}`}
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white !px-2 !py-0 text-sm"
+            className="h-11 w-full bg-white! py-0!"
           >
             {line.options.map((o) => (
               <option key={o.item.id} value={o.item.id}>
@@ -87,7 +74,6 @@ export function LineCard({ line }: { line: ProductLine<CatalogItem> }) {
             ))}
           </select>
         )}
-        <p className="text-sm font-bold tabular-nums text-[var(--text-primary)]">{formatCurrency(item.price, currency)}</p>
         <QuantityStepper item={item} name={fullName} className="w-full" />
       </div>
     </article>

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { FileUp, Package, ScanBarcode, Search, Share2 } from 'lucide-react'
+import { FileUp, Package, ScanBarcode, Share2 } from 'lucide-react'
+import { SearchField } from '@/components/ui/kit'
 import { useCatalog } from '@/components/catalog/catalog-provider'
 import { FiltersPanel } from '@/components/catalog/filters-panel'
 import { LineCard } from '@/components/catalog/line-card'
@@ -34,7 +35,7 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
       <div className="page-header">
         <div>
           <h1 className="page-title">Catálogo</h1>
-          <p className="page-subtitle">Elige productos y cantidades para pedir, vender o cotizar</p>
+          <p className="page-subtitle">Toca lo que quieras pedir, vender o cotizar</p>
         </div>
         <div className="header-quick-links">
           <Link href="/dashboard/settings/catalog-link" id="share-catalog" className="quick-link">
@@ -52,25 +53,21 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
 
       <div className="mb-6 flex flex-col gap-3">
         <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1 sm:max-w-md">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
-            <input
-              type="text"
-              value={filters.query}
-              onChange={(e) => setFilters({ query: e.target.value })}
-              placeholder="Buscar producto, tono o SKU…"
-              aria-label="Buscar en el catálogo"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm outline-none transition-colors focus:border-[var(--brand-500)]"
-            />
-          </div>
+          <SearchField
+            id="catalog-search"
+            label="Buscar en el catálogo"
+            placeholder="Busca un producto o tono"
+            value={filters.query}
+            onChange={(query) => setFilters({ query })}
+          />
           <button
             type="button"
             onClick={() => setScanning(true)}
             id="scan-button"
             aria-label="Escanear código de barras"
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium hover:bg-slate-50"
+            className="quick-link shrink-0 cursor-pointer"
           >
-            <ScanBarcode size={16} />
+            <ScanBarcode size={20} />
             <span className="hidden sm:inline">Escanear</span>
           </button>
           <FiltersPanel />
@@ -88,7 +85,7 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5">
         {lines.slice(0, visible).map((line) => (
           <LineCard key={line.key} line={line} />
         ))}
@@ -111,7 +108,7 @@ export default function CatalogClient({ canUpdateList }: { canUpdateList: boolea
       {lines.length > visible && (
         <div className="mt-6 text-center">
           <button type="button" onClick={showMore} className="quick-link cursor-pointer">
-            Cargar más ({lines.length - visible} restantes)
+            Ver más ({lines.length - visible})
           </button>
         </div>
       )}

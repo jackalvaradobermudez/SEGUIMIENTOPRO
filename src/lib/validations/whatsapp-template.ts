@@ -15,14 +15,14 @@ export type WhatsAppTemplateFormData = z.infer<typeof whatsappTemplateSchema>
 
 export const TEMPLATE_VARIABLES = {
   nombre: 'Nombre del cliente',
-  monto: 'Saldo pendiente de la venta (formateado con moneda)',
-  monto_pagado: 'Monto del último pago registrado',
-  saldo_pendiente: 'Saldo restante después del pago',
-  saldo_total: 'Deuda total del cliente (todas las ventas)',
-  fecha_vencimiento: 'Fecha de vencimiento de la venta',
-  numero_venta: 'Número de la venta (#001, #002...)',
-  dias_vencido: 'Días transcurridos desde el vencimiento',
-  nombre_negocio: 'Nombre del negocio del emprendedor',
+  monto: 'Lo que debe de la venta',
+  monto_pagado: 'Lo que acaba de pagar',
+  saldo_pendiente: 'Lo que le falta',
+  saldo_total: 'Todo lo que debe',
+  fecha_vencimiento: 'Fecha de pago',
+  numero_venta: 'Número de la venta',
+  dias_vencido: 'Días de atraso',
+  nombre_negocio: 'Nombre de tu negocio',
 } as const
 
 export type TemplateVariable = keyof typeof TEMPLATE_VARIABLES

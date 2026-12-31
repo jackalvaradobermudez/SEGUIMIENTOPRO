@@ -210,7 +210,7 @@ export function PeriodForm({ periodId, official, defaultValues }: PeriodFormProp
           />
         )}
 
-        <Button type="submit" disabled={saving} className="h-11 self-start" id="save-period">
+        <Button type="submit" disabled={saving} size="lg" className="w-full sm:w-auto sm:self-start" id="save-period">
           {saving ? 'Guardando...' : 'Guardar meta'}
         </Button>
         <p className="text-xs text-[var(--text-secondary)]">

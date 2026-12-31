@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Bell, Calendar, AlertTriangle, ThumbsUp, FileText, Edit, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { WhatsAppTemplateForm } from '@/components/forms/whatsapp-template-form'
 import { getWhatsAppTemplates, resetWhatsAppTemplate } from '@/app/dashboard/settings/template-actions'
-import { DEFAULT_TEMPLATE_MESSAGES, WHATSAPP_TEMPLATE_TYPES } from '@/lib/constants'
+import { DEFAULT_TEMPLATE_MESSAGES } from '@/lib/constants'
 
 const TYPE_ICONS: Record<string, typeof Bell> = {
   reminder_soft: Bell,
@@ -59,7 +60,7 @@ export function WhatsAppTemplatesSection() {
     if (result?.error) {
       toast.error(typeof result.error === 'string' ? result.error : 'Error al restaurar.')
     } else {
-      toast.success('Plantilla restaurada')
+      toast.success('Volvió el mensaje original')
       loadTemplates()
     }
     setResettingId(null)
@@ -68,109 +69,66 @@ export function WhatsAppTemplatesSection() {
   const isModified = (t: Template) =>
     t.message_body !== (DEFAULT_TEMPLATE_MESSAGES[t.template_type] ?? '')
 
-  if (loading) {
-    return (
-      <div className="sp-card">
-        <div className="sp-card-content">
-          <p className="text-sm text-slate-400">Cargando plantillas...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (templates.length === 0) {
-    return (
-      <div className="sp-card">
-        <div className="sp-card-content">
-          <p className="text-sm text-slate-400">No se encontraron plantillas. Esto no debería pasar — contacta soporte.</p>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <>
-      <div className="sp-card">
-        <div className="sp-card-header flex flex-col gap-1 !pb-4">
-          <h3 className="text-base font-bold text-[var(--text-primary)]">Plantillas de WhatsApp</h3>
-          <p className="text-[13px] text-slate-400">
-            Personaliza los mensajes que envías a tus clientes. Usa las variables entre llaves para datos dinámicos.
-          </p>
-        </div>
-
-        <div className="sp-card-content flex flex-col gap-3">
-          {templates.map((template) => {
-            const Icon = TYPE_ICONS[template.template_type] ?? Bell
-            const typeConfig = WHATSAPP_TEMPLATE_TYPES[template.template_type as keyof typeof WHATSAPP_TEMPLATE_TYPES]
-            const modified = isModified(template)
-            return (
-              <div
-                key={template.id}
-                className="flex items-start gap-5 rounded-2xl border border-slate-100 bg-slate-50/50 p-5 px-6 transition-all hover:border-slate-200 hover:bg-slate-50 duration-150"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/20">
-                  <Icon size={16} className="text-purple-700" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">{template.name}</p>
-                    {typeConfig && (
-                      <span className="rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-medium text-purple-700">
-                        {typeConfig.label}
+      <Card id="whatsapp-templates">
+        <CardHeader>
+          <CardTitle>Tus mensajes de WhatsApp</CardTitle>
+          <CardDescription>Escríbelos como hablas tú: son los que salen al tocar «WhatsApp».</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading || templates.length === 0 ? (
+            <p className="text-[15px] text-[var(--text-secondary)]">
+              {loading ? 'Cargando tus mensajes…' : 'No pudimos cargar tus mensajes. Intenta de nuevo en unos minutos.'}
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--border)]">
+              {templates.map((template) => {
+                const Icon = TYPE_ICONS[template.template_type] ?? Bell
+                const modified = isModified(template)
+                return (
+                  <li key={template.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-600)]">
+                        <Icon size={20} />
                       </span>
-                    )}
-                    {template.is_default && !modified && (
-                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
-                        Por defecto
-                      </span>
-                    )}
-                    {modified && (
-                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                        Personalizada
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[13px] text-slate-400 line-clamp-2">{template.message_body}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditingTemplate(template)}
-                    className="h-9 cursor-pointer"
-                  >
-                    <Edit size={14} className="mr-1" />
-                    Editar
-                  </Button>
-                  {modified && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleReset(template)}
-                      disabled={resettingId === template.id}
-                      className="h-9 cursor-pointer"
-                    >
-                      <RotateCcw size={14} className="mr-1" />
-                      Restaurar
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
+                      <div className="min-w-0">
+                        <p className="text-base font-semibold">{template.name}</p>
+                        <p className="line-clamp-2 text-sm text-[var(--text-secondary)]">{template.message_body}</p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 gap-2 pl-14 sm:pl-0">
+                      <Button variant="outline" onClick={() => setEditingTemplate(template)} aria-label={`Editar ${template.name}`}>
+                        <Edit /> Editar
+                      </Button>
+                      {modified && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => handleReset(template)}
+                          disabled={resettingId === template.id}
+                          aria-label={`Volver al mensaje original de ${template.name}`}
+                        >
+                          <RotateCcw /> Original
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <Dialog open={!!editingTemplate} onOpenChange={(open) => !open && setEditingTemplate(null)}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Editar plantilla</DialogTitle>
-            <DialogDescription>Personaliza el mensaje que se enviará a tus clientes.</DialogDescription>
+            <DialogTitle>Editar mensaje</DialogTitle>
+            <DialogDescription>Así les llegará a tus clientes.</DialogDescription>
           </DialogHeader>
           {editingTemplate && (
             <WhatsAppTemplateForm
               templateId={editingTemplate.id}
-              templateType={editingTemplate.template_type}
               name={editingTemplate.name}
               messageBody={editingTemplate.message_body}
               onSuccess={() => {

@@ -3,10 +3,11 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { ClipboardCheck, FileUp, Package, ScanBarcode, Search, X } from 'lucide-react'
+import { ClipboardCheck, FileUp, Package, ScanBarcode } from 'lucide-react'
 import { FindByCodeDialog } from '@/components/inventory/find-by-code-dialog'
 import { InventoryRow } from '@/components/inventory/inventory-row'
 import { StockHistory } from '@/components/inventory/stock-history'
+import { RowList, SearchField, Stat, Stats } from '@/components/ui/kit'
 import { FilterChips } from '@/components/products/filter-chips'
 import type { BarcodeLink } from '@/lib/barcodes'
 import {
@@ -26,7 +27,7 @@ import type { StockEvent } from '@/lib/supabase/get-inventory'
 import { formatCurrency } from '@/lib/utils'
 
 const PAGE = 30
-const SELECT = 'h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white !px-3 !py-0 text-sm'
+const SELECT = 'h-11 min-w-0 flex-1 bg-white! py-0!'
 /** Los filtros van en la dirección: al volver de un producto la lista sigue igual. */
 const PARAMS = { query: 'buscar', state: 'estado', category: 'categoria', sort: 'orden' } as const
 
@@ -81,7 +82,7 @@ export default function InventoryClient({
       <div className="page-header">
         <div>
           <h1 className="page-title">Inventario</h1>
-          <p className="page-subtitle">Busca un producto para ver cuánto tienes, cómo se mueve y qué te falta</p>
+          <p className="page-subtitle">Lo que tienes, lo que se está moviendo y lo que falta</p>
         </div>
         <div className="header-quick-links">
           <Link href="/dashboard/orders/import" className="quick-link" id="import-order-button">
@@ -96,47 +97,30 @@ export default function InventoryClient({
       </div>
 
       <div className="mb-5 flex gap-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-xl">
-          <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
-          <input
-            id="inventory-search"
-            type="text"
-            enterKeyHint="search"
-            autoComplete="off"
-            value={filters.query}
-            onChange={(e) => setFilters({ query: e.target.value })}
-            placeholder="Buscar producto, tono o SKU…"
-            aria-label="Buscar en el inventario"
-            className="h-12 w-full rounded-xl border border-slate-200 bg-white !pr-12 !pl-11 text-base outline-none focus:border-[var(--brand-500)]"
-          />
-          {filters.query && (
-            <button
-              type="button"
-              onClick={() => setFilters({ query: '' })}
-              aria-label="Borrar la búsqueda"
-              className="absolute top-1/2 right-1.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
+        <SearchField
+          id="inventory-search"
+          label="Buscar en el inventario"
+          placeholder="Busca un producto o tono"
+          value={filters.query}
+          onChange={(query) => setFilters({ query })}
+        />
         <button
           type="button"
           id="scan-inventory"
           onClick={() => setScanning(true)}
           aria-label="Buscar con el código de barras"
-          className="inline-flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium hover:bg-slate-50"
+          className="quick-link shrink-0 cursor-pointer"
         >
-          <ScanBarcode size={18} />
+          <ScanBarcode size={20} />
           <span className="hidden sm:inline">Escanear</span>
         </button>
       </div>
 
       {!filters.query.trim() && (
-        <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" id="inventory-summary">
-          <Tile label="Unidades" value={formatUnits(summary.units)} detail={`De ${summary.stocked} ${summary.stocked === 1 ? 'producto' : 'productos'}`} />
-          <Tile
-            label="Valor a precio de venta"
+        <Stats id="inventory-summary">
+          <Stat label="Unidades" value={formatUnits(summary.units)} detail={`De ${summary.stocked} ${summary.stocked === 1 ? 'producto' : 'productos'}`} />
+          <Stat
+            label="Si lo vendes todo"
             value={formatCurrency(summary.saleValue, currency)}
             detail={
               summary.withoutCost === 0
@@ -144,9 +128,9 @@ export default function InventoryClient({
                 : `Falta el costo de ${summary.withoutCost} ${summary.withoutCost === 1 ? 'producto' : 'productos'}`
             }
           />
-          <Tile label="Por reponer" value={String(summary.restock)} detail="Llegaron al mínimo o alcanzan para menos de 30 días" />
-          <Tile label="Agotados" value={String(summary.empty)} detail={`De ${items.length} productos en total`} />
-        </dl>
+          <Stat label="Por reponer" value={String(summary.restock)} detail="Alcanzan para menos de 30 días" />
+          <Stat label="Agotados" value={String(summary.empty)} detail={`De ${items.length} productos en total`} />
+        </Stats>
       )}
 
       <div className="mb-4 flex flex-col gap-3">
@@ -156,7 +140,7 @@ export default function InventoryClient({
           value={filters.state}
           onChange={(state) => setFilters({ state })}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] text-[var(--text-secondary)]">
           <p aria-live="polite" id="inventory-found">
             {found.length === 1 ? '1 producto' : `${found.length} productos`}
           </p>
@@ -206,16 +190,16 @@ export default function InventoryClient({
           )}
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)] bg-white" id="inventory-list">
+        <RowList id="inventory-list">
           {found.slice(0, visible).map((item) => (
             <InventoryRow key={item.id} item={item} currency={currency} today={today} />
           ))}
-        </ul>
+        </RowList>
       )}
       {found.length > visible && (
         <div className="mt-4 text-center">
           <button type="button" onClick={() => setVisible(visible + PAGE)} className="quick-link cursor-pointer">
-            Cargar más ({found.length - visible} restantes)
+            Ver más ({found.length - visible})
           </button>
         </div>
       )}
@@ -228,16 +212,6 @@ export default function InventoryClient({
       </section>
 
       {scanning && <FindByCodeDialog items={items} barcodes={barcodes} onClose={() => setScanning(false)} />}
-    </div>
-  )
-}
-
-function Tile({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-[var(--border)] bg-white p-4">
-      <dt className="text-sm text-[var(--text-secondary)]">{label}</dt>
-      <dd className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
-      <dd className="mt-1 text-xs text-[var(--text-secondary)]">{detail}</dd>
     </div>
   )
 }

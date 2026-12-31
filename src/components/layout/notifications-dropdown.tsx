@@ -83,14 +83,14 @@ export function NotificationsDropdown() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "relative flex h-9 w-9 items-center justify-center rounded-lg text-plum hover:bg-slate-100 transition-all cursor-pointer focus:outline-none",
+          "relative flex size-11 items-center justify-center rounded-2xl text-plum hover:bg-slate-100 transition-all cursor-pointer focus:outline-none",
           isOpen && "bg-slate-100"
         )}
         aria-label="Ver notificaciones"
       >
-        <Bell size={18} className={cn("transition-transform", isOpen && "scale-110")} />
+        <Bell size={20} className={cn("transition-transform", isOpen && "scale-110")} />
         {pendingCount > 0 && (
-          <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-violet-600 text-[10px] font-bold text-white ring-2 ring-white animate-pulse">
+          <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-violet-600 px-1 text-[11px] font-bold text-white ring-2 ring-white">
             {pendingCount}
           </span>
         )}
@@ -98,12 +98,12 @@ export function NotificationsDropdown() {
 
       {/* Menú Desplegable Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2.5 w-80 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-md shadow-2xl z-50 overflow-hidden animate-fade-in origin-top-right">
+        <div className="absolute right-0 mt-2.5 w-[min(22rem,calc(100vw-2rem))] rounded-3xl border border-slate-200 bg-white/95 backdrop-blur-md shadow-2xl z-50 overflow-hidden animate-fade-in origin-top-right">
           {/* Header */}
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-            <span className="text-xs font-bold text-[var(--text-primary)]">Recordatorios Pendientes</span>
+            <span className="text-[15px] font-bold text-[var(--text-primary)]">Recordatorios Pendientes</span>
             {pendingCount > 0 && (
-              <span className="text-[10px] bg-[var(--brand-soft)] text-[var(--brand-700)] font-semibold px-2 py-0.5 rounded-full">
+              <span className="text-sm bg-[var(--brand-soft)] text-[var(--brand-700)] font-semibold px-2 py-0.5 rounded-full">
                 {pendingCount} hoy
               </span>
             )}
@@ -112,7 +112,7 @@ export function NotificationsDropdown() {
           {/* Listado */}
           <div className="max-h-64 overflow-y-auto pr-0.5">
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-500 text-xs">
+              <div className="flex flex-col items-center justify-center py-8 gap-2 text-slate-500 text-[15px]">
                 <Loader2 className="h-4 w-4 animate-spin text-violet-500" />
                 Cargando alertas...
               </div>
@@ -121,8 +121,8 @@ export function NotificationsDropdown() {
                 <div className="h-10 w-10 rounded-full bg-[var(--brand-soft)] flex items-center justify-center text-[var(--brand-600)] mb-1">
                   <Bell size={18} className="text-[var(--brand-600)]" />
                 </div>
-                <p className="text-xs font-bold text-[var(--text-primary)]">¡Todo al día!</p>
-                <p className="text-[10px] text-slate-500 max-w-[200px]">No tienes cobros ni tareas programadas pendientes de gestión.</p>
+                <p className="text-[15px] font-bold text-[var(--text-primary)]">¡Todo al día!</p>
+                <p className="text-sm text-slate-500 max-w-[200px]">No tienes cobros ni recordatorios para hoy.</p>
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -136,15 +136,15 @@ export function NotificationsDropdown() {
                         {getIcon(reminder.reminder_type)}
                       </div>
                       <div className="space-y-0.5">
-                        <p className="text-xs font-bold text-[var(--text-primary)] leading-tight">
+                        <p className="text-[15px] font-bold text-[var(--text-primary)] leading-tight">
                           {reminder.title}
                         </p>
                         {reminder.description && (
-                          <p className="text-[10px] text-slate-500 line-clamp-2">
+                          <p className="text-sm text-slate-500 line-clamp-2">
                             {reminder.description}
                           </p>
                         )}
-                        <p className="text-[9px] text-slate-400">
+                        <p className="text-sm text-slate-400">
                           {formatDateShort(reminder.remind_at.slice(0, 10))}
                         </p>
                       </div>
@@ -153,10 +153,10 @@ export function NotificationsDropdown() {
                     {/* Botón Completar (Check) */}
                     <button
                       onClick={() => handleComplete(reminder.id)}
-                      className="opacity-0 group-hover:opacity-100 flex-shrink-0 h-6 w-6 rounded-full bg-[var(--success-soft)] hover:bg-[var(--success-500)] text-[var(--success-500)] hover:text-white flex items-center justify-center transition-all cursor-pointer border border-[var(--success-border)]"
+                      className="flex-shrink-0 size-11 rounded-full bg-[var(--success-soft)] hover:bg-[var(--success-500)] text-[var(--success-500)] hover:text-white flex items-center justify-center transition-all cursor-pointer border border-[var(--success-border)]"
                       title="Marcar como completado"
                     >
-                      <Check size={12} />
+                      <Check size={18} />
                     </button>
                   </div>
                 ))}

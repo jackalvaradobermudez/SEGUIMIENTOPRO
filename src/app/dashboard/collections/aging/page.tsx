@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
+import { PartyPopper } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getBusinessTemplates } from '@/lib/whatsapp/get-message'
 import { AgingSummary } from '@/components/collections/aging-summary'
-import { AgingChart } from '@/components/collections/aging-chart'
 import { AgingTable } from '@/components/collections/aging-table'
 import { todayISO } from '@/lib/time'
 import type { Database } from '@/types/database'
@@ -11,7 +11,7 @@ import type { Database } from '@/types/database'
 type AgingRow = Database['public']['Views']['v_aging_report']['Row']
 
 export const metadata: Metadata = {
-  title: 'Cartera por edades — SeguimientoPro',
+  title: 'Cobros por antigüedad — SeguimientoPro',
 }
 
 export default async function AgingReportPage() {
@@ -31,15 +31,21 @@ export default async function AgingReportPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Cobros por antigüedad</h1>
-          <p className="page-subtitle">Análisis de tu cartera pendiente segmentada por antigüedad de vencimiento</p>
+          <p className="page-subtitle">Hace cuánto se venció lo que te deben</p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-8">
-        <AgingSummary rows={(rows ?? []) as AgingRow[]} currency={business.currency} />
-        <AgingChart rows={(rows ?? []) as AgingRow[]} currency={business.currency} />
-        <AgingTable rows={(rows ?? []) as AgingRow[]} currency={business.currency} today={todayISO(business.timezone)} templates={templates} />
-      </div>
+      {rows?.length ? (
+        <>
+          <AgingSummary rows={rows as AgingRow[]} currency={business.currency} />
+          <AgingTable rows={rows as AgingRow[]} currency={business.currency} today={todayISO(business.timezone)} templates={templates} />
+        </>
+      ) : (
+        <div className="empty-placeholder">
+          <PartyPopper size={32} className="text-[var(--text-secondary)]" />
+          <p>Nadie te debe. ¡Todo cobrado!</p>
+        </div>
+      )}
     </div>
   )
 }

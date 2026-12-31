@@ -64,13 +64,15 @@ export default async function ProductsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Precios y costos</h1>
-          <p className="page-subtitle">Edita tus productos: nombre, foto, precio, costo y puntos</p>
+          <p className="page-subtitle">Toca un producto para cambiar su foto, precio o costo</p>
         </div>
 
-        <Link href="/dashboard/products/new" id="new-product-button" className="quick-link">
-          <PackagePlus size={16} />
-          Nuevo producto
-        </Link>
+        <div className="header-quick-links">
+          <Link href="/dashboard/products/new" id="new-product-button" className="quick-link is-primary">
+            <PackagePlus size={18} />
+            Nuevo producto
+          </Link>
+        </div>
       </div>
 
       {!!newPrices && (
@@ -94,7 +96,7 @@ export default async function ProductsPage() {
 
 function Notice({ href, id, action, children }: { href: string; id: string; action: string; children: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--warning-soft)] p-4 text-sm">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[var(--warning-soft)] p-4 text-[15px] sm:px-5">
       <p className="min-w-0 flex-1 basis-60">{children}</p>
       <Link href={href} id={id} className="quick-link">
         {action}

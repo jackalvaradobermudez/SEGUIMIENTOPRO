@@ -192,7 +192,7 @@ export function ConvertForm({
       </QuoteCard>
 
       <div className="flex flex-col gap-2">
-        <Button type="submit" className="h-11 w-full" disabled={saving || !validCount} id="convert-quote-submit">
+        <Button type="submit" size="lg" className="w-full" disabled={saving || !validCount} id="convert-quote-submit">
           {saving ? 'Registrando...' : hasWarnings ? 'Registrar venta de todos modos' : 'Registrar venta'}
         </Button>
         <p className="text-center text-sm text-[var(--text-secondary)]">

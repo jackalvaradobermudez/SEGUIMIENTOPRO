@@ -167,7 +167,7 @@ export function PaymentForm({
           )}
         />
 
-        <Button type="submit" id="payment-form-submit" disabled={submitting} className="w-full">
+        <Button type="submit" id="payment-form-submit" size="lg" disabled={submitting} className="w-full">
           {submitting ? 'Registrando...' : 'Registrar abono'}
         </Button>
       </form>

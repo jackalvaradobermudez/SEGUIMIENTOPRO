@@ -117,7 +117,7 @@ export function GroupForm({ groupId, defaultValues }: GroupFormProps) {
           )}
         />
 
-        <Button type="submit" id="group-form-submit" disabled={submitting} className="self-start">
+        <Button type="submit" id="group-form-submit" disabled={submitting} size="lg" className="w-full sm:w-auto sm:self-start">
           {submitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear grupo'}
         </Button>
       </form>

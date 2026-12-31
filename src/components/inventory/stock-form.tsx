@@ -107,7 +107,7 @@ export function StockForm({ productId, stock }: { productId: string; stock: numb
             ? `Solo tienes ${formatUnits(stock)}.`
             : `Pasas de ${formatUnits(stock)} a ${formatUnits(after)}.`}
       </p>
-      <Button type="submit" className="h-11" disabled={saving || !valid || notEnough}>
+      <Button type="submit" size="lg" disabled={saving || !valid || notEnough}>
         {saving ? 'Guardando…' : mode === 'conteo' ? 'Ajustar' : `Registrar ${mode}`}
       </Button>
     </form>

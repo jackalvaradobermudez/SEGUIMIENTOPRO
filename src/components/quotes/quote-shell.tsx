@@ -13,7 +13,8 @@ export function QuoteShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="dashboard-page animate-fade-in">
+    // Sin la animación de entrada: su transform impediría fijar la barra de «Revisar» abajo.
+    <div className="dashboard-page">
       <BackNav {...back} />
       <div className="page-header">
         <div>
@@ -40,9 +41,9 @@ export function QuoteCard({
   return (
     <section
       id={id}
-      className={`flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 text-sm ${className}`}
+      className={`flex h-fit flex-col gap-3 rounded-3xl border border-[var(--border)] bg-white p-5 text-[15px] ${className}`}
     >
-      {title && <h2 className="text-base font-semibold">{title}</h2>}
+      {title && <h2 className="text-lg font-bold">{title}</h2>}
       {children}
     </section>
   )

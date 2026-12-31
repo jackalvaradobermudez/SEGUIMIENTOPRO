@@ -31,7 +31,7 @@ export function ExportDataDropdown({ data, currency, filename = 'reporte-ventas'
 
   const STATUS_MAP: Record<string, string> = {
     paid: 'Pagada',
-    partial: 'Parcial',
+    partial: 'Con abono',
     pending: 'Pendiente',
     overdue: 'Vencida',
     cancelled: 'Cancelada',
@@ -126,34 +126,34 @@ export function ExportDataDropdown({ data, currency, filename = 'reporte-ventas'
   }
 
   return (
-    <div className="relative inline-block" ref={dropdownRef} id={id}>
+    <div className="relative" ref={dropdownRef} id={id}>
       <Button
         variant="outline"
-        size="sm"
         disabled={data.length === 0}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 border-slate-200 bg-white text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] rounded-lg cursor-pointer"
+        aria-expanded={isOpen}
+        className="w-full cursor-pointer"
       >
         <Download size={15} />
-        <span>Exportar Datos</span>
+        <span>Descargar</span>
         <ChevronDown size={12} className={`opacity-80 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </Button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-1.5 w-48 origin-top-right rounded-xl border border-slate-200 bg-white/95 p-1 shadow-2xl backdrop-blur-md z-40 animate-fade-in">
+        <div className="absolute right-0 mt-1.5 w-60 origin-top-right rounded-xl border border-slate-200 bg-white/95 p-1 shadow-2xl backdrop-blur-md z-40 animate-fade-in">
           <button
             onClick={handleExportExcel}
-            className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors cursor-pointer text-left font-medium"
+            className="w-full flex items-center min-h-11 gap-2.5 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors cursor-pointer text-left font-medium"
           >
             <FileSpreadsheet size={14} className="text-emerald-500" />
-            <span>Descargar Excel (.xls)</span>
+            <span>En Excel</span>
           </button>
           <button
             onClick={handleExportCSV}
-            className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors cursor-pointer text-left font-medium"
+            className="w-full flex items-center min-h-11 gap-2.5 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors cursor-pointer text-left font-medium"
           >
             <FileText size={14} className="text-blue-500" />
-            <span>Descargar CSV (.csv)</span>
+            <span>En CSV</span>
           </button>
         </div>
       )}

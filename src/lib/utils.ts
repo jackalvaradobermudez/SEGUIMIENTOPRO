@@ -37,10 +37,16 @@ export function formatDateShort(date: string | Date): string {
   }).format(new Date(date))
 }
 
+/** En las listas: el año solo aparece cuando la fecha está lejos. */
+export function formatDateNear(date: string | Date): string {
+  const days = Math.abs(Date.now() - new Date(date).getTime()) / 86_400_000
+  return days < 180 ? formatDateShort(date) : formatDate(date)
+}
+
 export function getStatusLabel(status: string): string {
   const labels: Record<string, string> = {
     paid: 'Pagada',
-    partial: 'Parcial',
+    partial: 'Con abono',
     pending: 'Pendiente',
     overdue: 'Vencida',
     cancelled: 'Cancelada',

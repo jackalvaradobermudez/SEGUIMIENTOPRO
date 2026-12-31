@@ -9,23 +9,20 @@ import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { loadBrokenPromises } from '@/lib/promises'
 import { groupReceivablesBySale } from '@/lib/receivables'
 import { KpiCards, type KpiData } from '@/components/dashboard/kpi-cards'
-import { CriticalAlerts } from '@/components/dashboard/critical-alerts'
 import { CollectionFocus } from '@/components/dashboard/collection-focus'
 import { PortfolioHealth } from '@/components/dashboard/portfolio-health'
 import { MonthlyProgress } from '@/components/dashboard/monthly-progress'
 import { MonthlyProfit } from '@/components/dashboard/monthly-profit'
 import { DueRepurchases } from '@/components/dashboard/due-repurchases'
 import { OpenQuotes } from '@/components/dashboard/open-quotes'
-import { StatusCard } from '@/components/career/career-cards'
-import { MonthCard } from '@/components/career/month-card'
 import { GoalBanner } from '@/components/orders/goal-banner'
 import { QuarterCard } from '@/components/orders/quarter-card'
 import { loadRepurchases } from '@/lib/repurchase/load'
-import { getCareer } from '@/lib/supabase/get-career'
 import { getQuarters } from '@/lib/supabase/get-quarter'
 import { summarizeProfit } from '@/lib/profit'
 import { UpcomingCollections } from '@/components/dashboard/upcoming-collections'
 import { RecentSales, type RecentSale } from '@/components/dashboard/recent-sales'
+import { SectionTitle } from '@/components/ui/kit'
 import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard'
 import type { Metadata } from 'next'
 
@@ -81,15 +78,15 @@ export default async function DashboardPage() {
             Todo listo para arrancar
           </h2>
           <p className="text-neutral-500 text-[15px] max-w-[420px] text-center leading-relaxed mb-10">
-            Tu panel está vacío porque tu cuenta es nueva. Registra tu primer cliente o venta y observa cómo tus métricas de cobranza cobran vida de forma automática.
+            Crea tu primer cliente y regístrale una venta. Aquí verás a quién cobrarle, a quién escribirle y cómo va tu mes.
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             <Link 
               href="/dashboard/clients/new" 
-              className="flex items-center justify-center h-12 px-8 rounded-full bg-neutral-900 text-white font-semibold text-[15px] transition-all hover:scale-105 shadow-[0_4_14px_0_rgb(0,0,0,0.1)] hover:shadow-[0_6_20px_rgba(0,0,0,0.15)] hover:bg-neutral-800"
+              className="placeholder-cta"
             >
-              Crear mi primer Cliente
+              Crear mi primer cliente
             </Link>
           </div>
         </div>
@@ -219,9 +216,8 @@ export default async function DashboardPage() {
     .order('status', { ascending: true })
     .order('valid_until', { ascending: true })
 
-  const [{ quarters, current: currentQuarter }, career, repurchases] = await Promise.all([
+  const [{ quarters, current: currentQuarter }, repurchases] = await Promise.all([
     getQuarters(supabase, business.id, todayISO),
-    getCareer(supabase, business.id, todayISO),
     // Sin esta tarjeta el resto del panel sigue sirviendo.
     loadRepurchases(supabase, business).catch((error: unknown) => {
       console.error('[repurchases]', error instanceof Error ? error.message : error)
@@ -248,7 +244,6 @@ export default async function DashboardPage() {
   const pendingBalance = portfolio?.total_pending ?? 0
   const overdueSales = groupReceivablesBySale(overdueReceivables ?? [])
   const overdueBalance = overdueSales.reduce((sum, s) => sum + s.balance, 0)
-  const overduePercentage = pendingBalance > 0 ? Math.round((overdueBalance / pendingBalance) * 100) : 0
 
   // Días promedio de cobro reales: días desde la venta hasta su último pago
   // (o hasta hoy si la venta sigue con saldo pendiente).
@@ -276,20 +271,10 @@ export default async function DashboardPage() {
     monthTotal,
     monthSalesCount: monthSales?.length ?? 0,
     monthCollected,
+    collectedToday: (todayPayments ?? []).reduce((sum, p) => sum + p.amount, 0),
     prevMonthTotal,
     prevMonthCollected,
-    overduePercentage,
-    avgCollectionDays,
   }
-
-  // Alert data
-  const brokenCount = new Set(brokenPromises.map((b) => b.clientId)).size
-
-  // balance es GENERATED en el schema — nullable en el tipo TS aunque siempre tiene valor en DB
-  const todayDueCount = todayDueRaw?.length ?? 0
-  const todayDueAmount = (todayDueRaw ?? []).reduce((sum, s) => sum + (s.balance ?? 0), 0)
-  const todayPaymentsCount = todayPayments?.length ?? 0
-  const todayPaymentsAmount = (todayPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
 
   // Focus data
   let brokenFocus = brokenPromises.slice(0, 5).map(({ saleId, clientId, balance }) => ({ saleId, clientId, clientName: '', balance }))
@@ -366,7 +351,7 @@ export default async function DashboardPage() {
           </p>
         </div>
         <div className="header-quick-links">
-          <Link href="/dashboard/sales/new" className="quick-link" id="dash-new-sale">
+          <Link href="/dashboard/sales/new" className="quick-link is-primary" id="dash-new-sale">
             <ShoppingBag size={16} />
             Nueva venta
           </Link>
@@ -379,69 +364,45 @@ export default async function DashboardPage() {
 
       <TrialNotice trial={trialState(business)} />
 
-      <CriticalAlerts
-        data={{
-          brokenPromisesCount: brokenCount,
-          todayDueCount,
-          todayDueAmount,
-          todayPaymentsCount,
-          todayPaymentsAmount,
-        }}
+      <CollectionFocus
+        data={{ broken: brokenFocus, overdue: overdueFocus, dueToday: dueTodayFocus }}
         currency={business.currency}
+        today={todayISO}
       />
 
+      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+        {reachable.length > 0 && (
+          <DueRepurchases
+            clients={reachable.map((r) => ({ id: r.client.id, name: r.client.name, products: r.items.map((i) => i.name) }))}
+          />
+        )}
+        {openQuotes && openQuotes.length > 0 && (
+          <OpenQuotes quotes={openQuotes} today={todayISO} currency={business.currency} />
+        )}
+      </div>
+
+      <SectionTitle>Cómo vas</SectionTitle>
       {currentQuarter && <GoalBanner current={currentQuarter} />}
-
       <KpiCards data={kpiData} currency={business.currency} />
-
-      <div className="mt-10 mb-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <CollectionFocus
-          data={{
-            broken: brokenFocus,
-            overdue60: overdueFocus,
-            dueToday: dueTodayFocus,
-          }}
-          currency={business.currency}
-          today={todayISO}
-        />
-
-        <div className="flex flex-col gap-8">
-          {reachable.length > 0 && (
-            <DueRepurchases
-              clients={reachable.map((r) => ({ id: r.client.id, name: r.client.name, products: r.items.map((i) => i.name) }))}
-            />
-          )}
-          {!currentQuarter && quarters.length > 0 && <QuarterCard current={currentQuarter} latest={quarters[0]} />}
-          {career && <MonthCard career={career} currency={business.currency} />}
-          {career && <StatusCard career={career} linkToProfile />}
-          {monthProfit && <MonthlyProfit data={summarizeProfit(monthProfit)} currency={business.currency} />}
-          {openQuotes && openQuotes.length > 0 && (
-            <OpenQuotes quotes={openQuotes} today={todayISO} currency={business.currency} />
-          )}
-          <PortfolioHealth data={healthData} />
-          <MonthlyProgress data={goalData} currency={business.currency} />
-        </div>
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-3">
+        {!currentQuarter && quarters.length > 0 && <QuarterCard current={currentQuarter} latest={quarters[0]} />}
+        {monthProfit && <MonthlyProfit data={summarizeProfit(monthProfit)} currency={business.currency} />}
+        <MonthlyProgress data={goalData} currency={business.currency} />
+        <PortfolioHealth data={healthData} />
       </div>
 
-      <div className="section-header mt-12">
-        <h2 className="section-title">Próximos cobros (7 días)</h2>
-        <Link href="/dashboard/collections" className="section-link" id="dash-see-all-collections">
-          Ver todos →
-        </Link>
+      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+        <section>
+          <SectionTitle>Próximos 7 días</SectionTitle>
+          <UpcomingCollections collections={(upcomingCollections ?? []).slice(0, 5)} currency={business.currency} />
+        </section>
+        <section>
+          <SectionTitle href="/dashboard/sales" linkLabel="Ver ventas" id="dash-see-all-sales">
+            Últimas ventas
+          </SectionTitle>
+          <RecentSales sales={recentSalesForView} currency={business.currency} />
+        </section>
       </div>
-
-      <div className="mb-12">
-        <UpcomingCollections collections={upcomingCollections ?? []} currency={business.currency} />
-      </div>
-
-      <div className="section-header mt-12">
-        <h2 className="section-title">Ventas recientes</h2>
-        <Link href="/dashboard/sales" className="section-link" id="dash-see-all-sales">
-          Ver todas →
-        </Link>
-      </div>
-
-      <RecentSales sales={recentSalesForView} currency={business.currency} />
     </div>
   )
 }

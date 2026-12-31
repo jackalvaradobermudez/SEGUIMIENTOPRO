@@ -48,7 +48,7 @@ export async function AuditLogSection() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
+        <CardTitle className="flex items-center gap-2">
           <History size={16} className="text-slate-400" />
           Historial de cambios
         </CardTitle>

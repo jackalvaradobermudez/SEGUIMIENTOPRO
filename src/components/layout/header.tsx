@@ -41,7 +41,7 @@ export default function Header({ user, isLeader }: HeaderProps) {
       <div className="flex items-center gap-4">
         <button
           onClick={toggleMobileSidebar}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-plum hover:bg-slate-50 md:hidden"
+          className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-plum hover:bg-slate-50 md:hidden"
           aria-label="Abrir menú"
         >
           <Menu size={18} />
@@ -63,7 +63,7 @@ export default function Header({ user, isLeader }: HeaderProps) {
         <div className="relative" ref={quickMenuRef}>
           <button
             onClick={() => setIsQuickMenuOpen(!isQuickMenuOpen)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--brand-500)] px-3 text-sm font-medium text-white shadow-sm transition-all hover:bg-[var(--brand-600)] cursor-pointer sm:px-4"
+            className="inline-flex h-11 items-center gap-2 rounded-2xl bg-[var(--brand-soft)] px-3 text-[15px] font-semibold text-[var(--brand-600)] transition-colors hover:bg-[#FBE1EC] cursor-pointer sm:px-4"
           >
             <Plus size={16} />
             <span>Crear</span>
@@ -71,45 +71,45 @@ export default function Header({ user, isLeader }: HeaderProps) {
           </button>
 
           {isQuickMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md z-50">
+            <div className="absolute right-0 mt-2 w-64 origin-top-right rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md z-50">
               <Link
                 href="/dashboard/sales/new"
                 onClick={() => setIsQuickMenuOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
               >
-                <ShoppingCart size={15} className="text-[#BE3171]" />
+                <ShoppingCart size={18} className="text-plum" />
                 <span>Nueva venta</span>
               </Link>
               <Link
                 href="/dashboard/quotes/new"
                 onClick={() => setIsQuickMenuOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
               >
-                <ClipboardList size={15} className="text-violet-500" />
+                <ClipboardList size={18} className="text-plum" />
                 <span>Nueva cotización</span>
               </Link>
               <Link
                 href="/dashboard/clients/new"
                 onClick={() => setIsQuickMenuOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
               >
-                <Users size={15} className="text-emerald-400" />
+                <Users size={18} className="text-plum" />
                 <span>Nuevo cliente</span>
               </Link>
               <Link
                 href="/dashboard/products/new"
                 onClick={() => setIsQuickMenuOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
               >
-                <Plus size={15} className="text-sky-400" />
+                <Plus size={18} className="text-plum" />
                 <span>Nuevo producto</span>
               </Link>
               <Link
                 href="/dashboard/orders/new"
                 onClick={() => setIsQuickMenuOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
+                className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[15px] text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
               >
-                <Truck size={15} className="text-amber-500" />
+                <Truck size={18} className="text-plum" />
                 <span>Nuevo pedido a la compañía</span>
               </Link>
             </div>

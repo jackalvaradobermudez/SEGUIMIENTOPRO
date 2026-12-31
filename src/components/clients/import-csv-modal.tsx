@@ -199,7 +199,7 @@ export function ImportCsvModal() {
 
   function applyMapping() {
     if (mapping.name === -1) {
-      toast.error('Debes mapear obligatoriamente la columna del Nombre.')
+      toast.error('Elige cuál columna tiene el nombre.')
       return
     }
 
@@ -291,18 +291,17 @@ export function ImportCsvModal() {
 
   return (
     <Dialog open={open} onOpenChange={(val) => { setOpen(val); if (!val) resetState() }}>
-      <DialogTrigger className="inline-flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-all cursor-pointer gap-1.5">
-        <Upload size={14} />
-        Importar CSV
+      <DialogTrigger className="quick-link cursor-pointer">
+        <Upload size={16} />
+        Subir una lista
       </DialogTrigger>
       <DialogContent className="sm:max-w-5xl max-h-[85vh] flex flex-col p-6 bg-white border border-slate-200 text-[var(--text-primary)] rounded-xl shadow-2xl overflow-hidden">
         <DialogHeader className="mb-4">
-          <DialogTitle className="text-xl font-bold flex items-center gap-2">
-            <FileText className="text-violet-400" />
-            Importación Masiva de Clientes
+          <DialogTitle className="text-xl font-bold">
+            Subir tu lista de clientes
           </DialogTitle>
           <DialogDescription className="text-slate-500 text-sm">
-            Carga y mapea tu archivo CSV de clientes en solo 3 pasos.
+            Guarda tu lista de Excel como archivo CSV y súbela aquí.
           </DialogDescription>
         </DialogHeader>
 
@@ -319,14 +318,14 @@ export function ImportCsvModal() {
             <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
               step >= 2 ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-400'
             }`}>2</span>
-            <span className={`text-xs font-semibold ${step >= 2 ? 'text-[var(--text-primary)]' : 'text-slate-400'}`}>Mapear columnas</span>
+            <span className={`text-xs font-semibold ${step >= 2 ? 'text-[var(--text-primary)]' : 'text-slate-400'}`}>Elegir columnas</span>
           </div>
           <ArrowRight size={14} className="text-slate-600" />
           <div className="flex items-center gap-2">
             <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
               step >= 3 ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-400'
             }`}>3</span>
-            <span className={`text-xs font-semibold ${step >= 3 ? 'text-[var(--text-primary)]' : 'text-slate-400'}`}>Corregir y Guardar</span>
+            <span className={`text-xs font-semibold ${step >= 3 ? 'text-[var(--text-primary)]' : 'text-slate-400'}`}>Revisar y guardar</span>
           </div>
         </div>
 
@@ -347,9 +346,9 @@ export function ImportCsvModal() {
               <div className="h-14 w-14 rounded-full bg-violet-500/10 flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform shadow-[0_0_24px_rgba(190,49,113,0.1)] mb-4">
                 <Upload size={24} />
               </div>
-              <p className="text-sm font-bold text-[var(--text-primary)] mb-1.5">Arrastra y suelta tu archivo aquí</p>
-              <p className="text-xs text-slate-400">Solo se admiten archivos .csv estructurados con delimitador coma o punto y coma.</p>
-              <Button size="sm" className="mt-4 bg-violet-600 hover:bg-violet-500 font-semibold cursor-pointer">
+              <p className="text-sm font-bold text-[var(--text-primary)] mb-1.5">Elige tu archivo</p>
+              <p className="text-xs text-slate-400">Debe ser un archivo CSV.</p>
+              <Button className="mt-4">
                 Seleccionar archivo
               </Button>
             </div>
@@ -366,7 +365,7 @@ export function ImportCsvModal() {
               </div>
 
               <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-5">
-                <h3 className="text-sm font-bold mb-4 text-[var(--text-primary)]">Asociar columnas del CSV</h3>
+                <h3 className="text-sm font-bold mb-4 text-[var(--text-primary)]">¿Qué hay en cada columna?</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
                     { key: 'name', label: 'Nombre Completo *', required: true },
@@ -388,11 +387,11 @@ export function ImportCsvModal() {
                         className="w-full bg-white border border-slate-200 rounded-lg text-sm text-[var(--text-primary)] px-3 py-2 focus:border-violet-500 focus:outline-none transition-colors"
                       >
                         <option value={-1}>
-                          {field.required ? '— Selecciona una columna (Requerido) —' : '— Omitir campo —'}
+                          {field.required ? '— Elige una columna —' : '— No está en mi lista —'}
                         </option>
                         {csvHeaders.map((header, colIdx) => (
                           <option key={colIdx} value={colIdx}>
-                            CSV: {header}
+                            {header}
                           </option>
                         ))}
                       </select>
@@ -526,7 +525,7 @@ export function ImportCsvModal() {
                   <AlertTriangle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">Se encontraron errores de validación</p>
-                    <p className="mt-0.5">Corrige los campos indicados en rojo (con tooltip de error) antes de continuar con la importación.</p>
+                    <p className="mt-0.5">Corrige los campos indicados en rojo antes de continuar con la importación.</p>
                   </div>
                 </div>
               )}
@@ -562,7 +561,7 @@ export function ImportCsvModal() {
           {uploading ? (
             <div className="w-full max-w-[240px] space-y-1.5">
               <div className="flex justify-between text-xs font-semibold text-slate-400">
-                <span>Guardando en base de datos...</span>
+                <span>Guardando…</span>
                 <span>{progress}%</span>
               </div>
               <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -577,13 +576,13 @@ export function ImportCsvModal() {
               {step === 2 && (
                 <Button
                   onClick={applyMapping}
-                  className="bg-violet-600 hover:bg-violet-500 font-semibold cursor-pointer"
+                  
                 >
-                  Confirmar Mapping
+                  Continuar
                 </Button>
               )}
               {summary && (
-                <Button onClick={() => { setOpen(false); resetState() }} className="bg-violet-600 hover:bg-violet-500 font-semibold cursor-pointer">
+                <Button onClick={() => { setOpen(false); resetState() }} >
                   Listo
                 </Button>
               )}
@@ -591,10 +590,10 @@ export function ImportCsvModal() {
                 <Button
                   onClick={submitImport}
                   disabled={parsedItems.length === 0}
-                  className="bg-violet-600 hover:bg-violet-500 font-semibold cursor-pointer"
+                  
                 >
                   <CheckCircle2 size={16} className="mr-1.5" />
-                  Importar {parsedItems.length} Clientes
+                  Guardar {parsedItems.length} clientes
                 </Button>
               )}
             </>

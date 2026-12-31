@@ -1,71 +1,43 @@
-'use client'
-
-import { useMemo } from 'react'
 import { AGING_BUCKETS } from '@/lib/constants'
 import { formatCurrency } from '@/lib/utils'
 import type { Database } from '@/types/database'
 
 type AgingRow = Database['public']['Views']['v_aging_report']['Row']
 
-type BucketSummary = {
-  bucket: string
-  label: string
-  color: string
-  total: number
-  count: number
+const BAR: Record<keyof typeof AGING_BUCKETS, string> = {
+  current: 'var(--success)',
+  '1_30': 'var(--warning-tile)',
+  '31_60': 'var(--warning)',
+  '61_90': 'var(--danger)',
+  '90_plus': 'var(--danger)',
 }
 
-function summarize(rows: AgingRow[]): BucketSummary[] {
-  const map = new Map<string, { total: number; sales: Set<string | null> }>()
-
-  for (const row of rows) {
-    // Las views de Supabase marcan todas las columnas nullable; aging_bucket y balance
-    // siempre tienen valor según el schema de la view
-    const key = row.aging_bucket ?? 'current'
-    const balance = row.balance ?? 0
-    const entry = map.get(key) ?? { total: 0, sales: new Set() }
-    entry.total += balance
-    entry.sales.add(row.sale_id)
-    map.set(key, entry)
-  }
-
-  return Object.entries(AGING_BUCKETS).map(([key, config]) => {
-    const entry = map.get(key)
-    return {
-      bucket: key,
-      label: config.label,
-      color: config.color,
-      total: entry?.total ?? 0,
-      count: entry?.sales.size ?? 0,
-    }
-  })
-}
-
-export function AgingSummary({ rows, currency }: { rows: AgingRow[]; currency: string }) {
-  const buckets = useMemo(() => summarize(rows), [rows])
-
-  if (rows.length === 0) {
-    return (
-      <div className="empty-placeholder">
-        <p>No tienes cartera pendiente. ¡Todo cobrado!</p>
-      </div>
-    )
-  }
+/** Cuánto te deben según hace cuánto se venció. */
+export function AgingSummary({ rows, currency }: { rows: Pick<AgingRow, 'aging_bucket' | 'balance' | 'sale_id'>[]; currency: string }) {
+  const total = rows.reduce((sum, row) => sum + (row.balance ?? 0), 0)
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      {buckets.map((bucket) => (
-        <div
-          key={bucket.bucket}
-          className={`${bucket.color} rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 transition-shadow hover:shadow-lg`}
-        >
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{bucket.label}</p>
-          <p className="mt-1 font-display text-xl font-bold">{formatCurrency(bucket.total, currency)}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {bucket.count} {bucket.count === 1 ? 'venta' : 'ventas'}
-          </p>
-        </div>
-      ))}
-    </div>
+    <ul className="flex flex-col gap-5 rounded-3xl border border-[var(--border)] bg-white p-5 sm:p-6" id="aging-summary">
+      {(Object.keys(AGING_BUCKETS) as (keyof typeof AGING_BUCKETS)[]).map((key) => {
+        const inBucket = rows.filter((row) => (row.aging_bucket ?? 'current') === key)
+        const amount = inBucket.reduce((sum, row) => sum + (row.balance ?? 0), 0)
+        const sales = new Set(inBucket.map((row) => row.sale_id)).size
+        const percent = total > 0 ? Math.round((amount / total) * 100) : 0
+        return (
+          <li key={key}>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-base font-semibold">{key === 'current' ? 'Al día' : `Venció hace ${AGING_BUCKETS[key].label.toLowerCase()}`}</span>
+              <span className="text-base font-bold tabular-nums">{formatCurrency(amount, currency)}</span>
+            </div>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+              <div className="h-full rounded-full" style={{ width: `${percent}%`, background: BAR[key] }} />
+            </div>
+            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+              {sales === 0 ? 'Ninguna venta' : `${sales === 1 ? '1 venta' : `${sales} ventas`} · ${percent} % del total`}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

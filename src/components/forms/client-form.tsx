@@ -102,7 +102,7 @@ export function ClientForm({ clientId, defaultValues, groups = [], onSuccess }: 
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Teléfono</FormLabel>
+                <FormLabel>Celular</FormLabel>
                 <FormControl>
                   <Input placeholder="Ej: 3001234567" {...field} />
                 </FormControl>
@@ -116,9 +116,9 @@ export function ClientForm({ clientId, defaultValues, groups = [], onSuccess }: 
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>Correo</FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="cliente@email.com" {...field} />
+                  <Input type="email" placeholder="nombre@correo.com" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -227,7 +227,7 @@ export function ClientForm({ clientId, defaultValues, groups = [], onSuccess }: 
           )}
         />
 
-        <Button type="submit" id="client-form-submit" disabled={submitting} className="self-start">
+        <Button type="submit" id="client-form-submit" disabled={submitting} size="lg" className="w-full sm:w-auto sm:self-start">
           {submitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear cliente'}
         </Button>
       </form>

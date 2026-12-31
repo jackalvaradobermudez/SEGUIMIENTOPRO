@@ -13,7 +13,6 @@ import {
   DollarSign,
   Cake,
   Bell,
-  Star,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,14 +23,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Row, RowList, SectionTitle, Stat, Stats } from '@/components/ui/kit'
+import { SaleStatusBadge } from '@/components/sales/sale-status-badge'
 import { ConsentCard, type ConsentStatus } from '@/components/clients/consent-card'
 import { ClientForm, type GroupOption } from '@/components/forms/client-form'
 import { StatementPDFButton } from '@/components/shared/pdf-download-button'
@@ -43,7 +36,7 @@ import {
   getClientScore,
   getClientScoreLabel,
 } from '@/lib/utils'
-import { SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
+import { COLLECTION_TYPES, type CollectionTypeKey } from '@/lib/constants'
 import type { ClientFormData } from '@/lib/validations/client'
 import type { Database } from '@/types/database'
 import { BackNav } from '@/components/layout/back-nav'
@@ -90,14 +83,6 @@ const TIMELINE_ICONS: Record<TimelineIcon, typeof ShoppingCart> = {
   birthday: Cake,
 }
 
-// Mapeo de color semántico del score a variable CSS del design system
-const SCORE_COLOR_VAR: Record<string, string> = {
-  green: 'var(--success)',
-  amber: 'var(--warning)',
-  orange: 'var(--warning)',
-  red: 'var(--danger)',
-}
-
 const MAX_TIMELINE_EVENTS = 30
 
 type ClientDetailProps = {
@@ -109,7 +94,9 @@ type ClientDetailProps = {
   totalDebt: number
   totalPurchased: number
   onTimePaymentsRatio: number
+  /** Promedio de días después de la fecha acordada. */
   avgPaymentDays: number
+  hasPaymentHistory: boolean
   daysSinceLastSale: number
   currency: string
   businessName: string
@@ -129,6 +116,7 @@ export function ClientDetail({
   totalPurchased,
   onTimePaymentsRatio,
   avgPaymentDays,
+  hasPaymentHistory,
   daysSinceLastSale,
   currency,
   businessName,
@@ -164,7 +152,6 @@ export function ClientDetail({
   )
 
   const scoreLabel = useMemo(() => getClientScoreLabel(clientScore), [clientScore])
-  const scoreColorVar = SCORE_COLOR_VAR[scoreLabel.color] ?? 'var(--muted-foreground)'
 
   const timeline = useMemo<TimelineEvent[]>(() => {
     const events: TimelineEvent[] = []
@@ -186,7 +173,7 @@ export function ClientDetail({
         id: `payment-${payment.id}`,
         date: payment.payment_date,
         type: 'payment',
-        title: 'Abono a venta',
+        title: 'Te pagó',
         amount: payment.amount,
         link: `/dashboard/sales/${payment.sale_id}`,
         icon: 'payment',
@@ -198,7 +185,7 @@ export function ClientDetail({
         id: `collection-${action.id}`,
         date: action.action_date,
         type: 'collection',
-        title: `Gestión: ${action.action_type}`,
+        title: `Le cobraste: ${COLLECTION_TYPES[action.action_type as CollectionTypeKey]?.label ?? 'otro medio'}`,
         description: action.notes ?? undefined,
         amount: action.promised_amount ?? undefined,
         link: `/dashboard/sales/${action.sale_id}`,
@@ -282,6 +269,30 @@ export function ClientDetail({
         </div>
 
         <div className="header-quick-links">
+          <Link
+            href={`/dashboard/sales/new?client_id=${client.id}`}
+            id="new-sale-for-client"
+            className="quick-link is-primary"
+          >
+            <ShoppingCart size={18} />
+            Nueva venta
+          </Link>
+          {client.phone && (
+            <a
+              href={buildWhatsAppUrl(client.phone, whatsAppMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              id="client-whatsapp-button"
+              className="quick-link"
+            >
+              <MessageCircle size={18} />
+              WhatsApp
+            </a>
+          )}
+          <Button variant="outline" onClick={() => setEditing(true)} id="edit-client-button">
+            <Pencil />
+            Editar
+          </Button>
           <StatementPDFButton
             id="client-statement-pdf"
             client={{ name: client.name, phone: client.phone, email: client.email }}
@@ -302,223 +313,99 @@ export function ClientDetail({
             }))}
             business={{ name: businessName, currency }}
           />
-          {client.phone && (
-            <a
-              href={buildWhatsAppUrl(client.phone, whatsAppMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              id="client-whatsapp-button"
-              className="quick-link"
-              aria-label="Escribir por WhatsApp"
-            >
-              <MessageCircle size={16} />
-              WhatsApp
-            </a>
-          )}
-          <Link
-            href={`/dashboard/sales/new?client_id=${client.id}`}
-            id="new-sale-for-client"
-            className="quick-link"
-          >
-            <ShoppingCart size={16} />
-            Nueva venta
-          </Link>
-          <Button
-            variant="outline"
-            onClick={() => setEditing(true)}
-            id="edit-client-button"
-          >
-            <Pencil size={16} />
-            Editar
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-            id="delete-client-button"
-            aria-label="Eliminar cliente"
-          >
-            <Trash2 size={16} />
-          </Button>
         </div>
       </div>
 
-      {/* Score card */}
-      <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 text-center">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Score</p>
-          <div className="mt-1 inline-flex items-center gap-1.5">
-            <Star size={16} style={{ color: scoreColorVar }} />
-            <span className="font-display text-2xl font-bold">{clientScore}</span>
-          </div>
-          <p
-            className="mt-0.5 text-xs font-medium"
-            style={{ color: scoreColorVar }}
-          >
-            {scoreLabel.label}
-          </p>
-        </div>
+      <Stats>
+        <Stat
+          label="Te debe"
+          value={formatCurrency(totalDebt, currency)}
+          tone={totalDebt > 0 ? 'warning' : 'success'}
+          detail={totalDebt > 0 ? undefined : 'Está al día'}
+        />
+        <Stat label="Te ha comprado" value={formatCurrency(totalPurchased, currency)} />
+        <Stat
+          label="Última compra"
+          value={sales.length === 0 ? '—' : daysSinceLastSale === 0 ? 'Hoy' : `Hace ${daysSinceLastSale} ${daysSinceLastSale === 1 ? 'día' : 'días'}`}
+        />
+        <Stat
+          label="Cómo te paga"
+          value={hasPaymentHistory ? scoreLabel.label : 'Aún no se sabe'}
+          detail={
+            !hasPaymentHistory
+              ? 'Todavía no te ha hecho pagos'
+              : onTimePaymentsRatio === 1
+                ? 'Siempre a tiempo'
+                : `${Math.round(onTimePaymentsRatio * 100)} % a tiempo${avgPaymentDays > 0 ? `; ${avgPaymentDays} ${avgPaymentDays === 1 ? 'día' : 'días'} de atraso en promedio` : ''}`
+          }
+        />
+      </Stats>
 
-        <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 text-center">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Total comprado
-          </p>
-          <p className="mt-1 font-display text-xl font-bold">
-            {formatCurrency(totalPurchased, currency)}
-          </p>
-        </div>
-
-        <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 text-center">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Pagos a tiempo
-          </p>
-          <p className="mt-1 font-display text-xl font-bold">
-            {Math.round(onTimePaymentsRatio * 100)}%
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {avgPaymentDays} días promedio
-          </p>
-        </div>
-
-        <div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 text-center">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            Última compra
-          </p>
-          <p className="mt-1 font-display text-xl font-bold">
-            {daysSinceLastSale === 0 ? 'Hoy' : `${daysSinceLastSale}d`}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">atrás</p>
-        </div>
-      </div>
-
-      {/* Deuda pendiente */}
-      <div className="mb-8 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
-        <p className="text-sm text-muted-foreground">Deuda total pendiente</p>
-        <p
-          className="font-display text-3xl font-bold"
-          style={{ color: totalDebt > 0 ? 'var(--warning)' : 'var(--success)' }}
-        >
-          {formatCurrency(totalDebt, currency)}
-        </p>
-      </div>
-
-      <ConsentCard client={client} businessName={businessName} consents={consents} />
-
-      {/* Ventas */}
-      <div className="section-header">
-        <h2 className="section-title">Ventas</h2>
-      </div>
-
+      <SectionTitle>Sus compras</SectionTitle>
       {sales.length === 0 ? (
-        <div className="empty-placeholder">
-          <p>Este cliente no tiene ventas registradas.</p>
-        </div>
+        <p className="text-[15px] text-[var(--text-secondary)]">Aún no te ha comprado.</p>
       ) : (
-        <Table className="data-table mb-8">
-          <TableHeader>
-            <TableRow>
-              <TableHead>#Venta</TableHead>
-              <TableHead>Fecha</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Pagado</TableHead>
-              <TableHead>Saldo</TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sales.map((sale) => (
-              <TableRow key={sale.id}>
-                <TableCell>
-                  <Link
-                    href={`/dashboard/sales/${sale.id}`}
-                    className="text-primary hover:underline"
-                  >
-                    #{sale.sale_number}
-                  </Link>
-                </TableCell>
-                <TableCell>{formatDate(sale.sale_date)}</TableCell>
-                <TableCell>{formatCurrency(sale.total_amount, currency)}</TableCell>
-                <TableCell>{formatCurrency(sale.paid_amount, currency)}</TableCell>
-                <TableCell>{formatCurrency(sale.balance ?? 0, currency)}</TableCell>
-                <TableCell>
-                  <span
-                    className={`${SALE_STATUS_BADGE_CLASS[sale.status]} rounded-full px-2 py-0.5 text-xs font-medium`}
-                  >
-                    {SALE_STATUS_LABEL[sale.status]}
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <RowList id="client-sales">
+          {sales.map((sale) => {
+            const owes = sale.status !== 'cancelled' && (sale.balance ?? 0) > 0
+            return (
+              <Row
+                key={sale.id}
+                href={`/dashboard/sales/${sale.id}`}
+                title={`Venta #${sale.sale_number}`}
+                detail={
+                  <>
+                    <span className="block">{formatDate(sale.sale_date)}</span>
+                    {owes && sale.paid_amount > 0 && <span className="block">Debe {formatCurrency(sale.balance ?? 0, currency)}</span>}
+                  </>
+                }
+                amount={formatCurrency(sale.total_amount, currency)}
+                note={<SaleStatusBadge status={sale.status} />}
+              />
+            )
+          })}
+        </RowList>
       )}
 
       {/* Timeline */}
-      <h2 className="section-title mb-4">Línea de tiempo</h2>
+      <SectionTitle>Historial</SectionTitle>
       {timeline.length === 0 ? (
-        <div className="empty-placeholder">
-          <p>No hay actividad registrada para este cliente.</p>
-        </div>
+        <p className="text-[15px] text-[var(--text-secondary)]">Aquí verás sus compras, pagos y mensajes.</p>
       ) : (
-        <div className="relative ml-4 flex flex-col gap-0 border-l border-[var(--border)] pl-6">
+        <RowList id="client-timeline">
           {timeline.map((event) => {
             const Icon = TIMELINE_ICONS[event.icon]
             return (
-              <div key={event.id} className="relative pb-4">
-                <div className="absolute -left-[27px] top-1 flex size-3.5 items-center justify-center rounded-full bg-[var(--surface)] ring-1 ring-[var(--border)]">
-                  <Icon size={10} className="text-muted-foreground" />
-                </div>
-                <div className="flex flex-wrap items-start gap-2 text-sm">
-                  <span className="text-xs text-muted-foreground">
-                    {formatDate(event.date)}
+              <Row
+                key={event.id}
+                href={event.link}
+                lead={
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-plum">
+                    <Icon className="size-5" aria-hidden />
                   </span>
-                  {event.link ? (
-                    <Link
-                      href={event.link}
-                      className="font-medium text-primary hover:underline"
-                    >
-                      {event.title}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{event.title}</span>
-                  )}
-                  {event.amount != null && (
-                    <span className="font-semibold">
-                      {formatCurrency(event.amount, currency)}
-                    </span>
-                  )}
-                </div>
-                {event.description && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {event.description}
-                  </p>
-                )}
-              </div>
+                }
+                title={event.title}
+                detail={
+                  <>
+                    <span className="block">{formatDate(event.date)}</span>
+                    {event.description && <span className="block">{event.description}</span>}
+                  </>
+                }
+                amount={event.amount != null ? formatCurrency(event.amount, currency) : undefined}
+              />
             )
           })}
-        </div>
+        </RowList>
       )}
 
-      {/* Sticky action bar (mobile) */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 flex gap-2 border-t border-[var(--border)] bg-[var(--surface)] p-3 sm:hidden">
-        {client.phone && (
-          <a
-            href={buildWhatsAppUrl(client.phone, whatsAppMessage)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-green-600 px-3 py-2.5 text-sm font-medium text-white"
-          >
-            <MessageCircle size={16} />
-            WhatsApp
-          </a>
-        )}
-        <Link
-          href={`/dashboard/sales/new?client_id=${client.id}`}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--accent)] px-3 py-2.5 text-sm font-medium text-white"
-        >
-          <ShoppingCart size={16} />
-          Nueva venta
-        </Link>
+      <div className="mt-8">
+        <ConsentCard client={client} businessName={businessName} consents={consents} />
       </div>
+
+      <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)} id="delete-client-button">
+        <Trash2 />
+        Eliminar cliente
+      </Button>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>

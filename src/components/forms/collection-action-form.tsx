@@ -8,17 +8,11 @@ import { CalendarIcon, Phone, MessageCircle, MessageSquare, MapPin, Mail, MoreHo
 import { collectionActionSchema, type CollectionActionFormData } from '@/lib/validations/collection-action'
 import { createCollectionActionAction } from '@/app/dashboard/sales/[id]/collection-actions'
 import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/kit'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import {
   Form,
   FormControl,
@@ -44,7 +38,7 @@ const ACTION_TYPES = [
   { value: 'whatsapp', label: 'WhatsApp' },
   { value: 'sms', label: 'SMS' },
   { value: 'visit', label: 'Visita' },
-  { value: 'email', label: 'Email' },
+  { value: 'email', label: 'Correo' },
   { value: 'other', label: 'Otro' },
 ] as const
 
@@ -77,11 +71,9 @@ export function CollectionActionForm({
     },
   })
 
-  const actionType = useWatch({ control: form.control, name: 'action_type' })
   const result = useWatch({ control: form.control, name: 'result' })
 
   const needsPromise = result === 'promised' || result === 'partial_payment'
-  const TypeIcon = TYPE_ICON_MAP[actionType] ?? Phone
 
   async function onSubmit(values: CollectionActionFormData) {
     setSubmitting(true)
@@ -91,7 +83,7 @@ export function CollectionActionForm({
       setSubmitting(false)
       return
     }
-    toast.success('Gestión registrada')
+    toast.success('Cobro anotado')
     setSubmitting(false)
     onSuccess()
   }
@@ -104,22 +96,20 @@ export function CollectionActionForm({
           name="action_type"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tipo de gestión *</FormLabel>
+              <FormLabel>¿Cómo le cobraste?</FormLabel>
               <div className="flex flex-wrap gap-2">
                 {ACTION_TYPES.map((type) => {
                   const Icon = TYPE_ICON_MAP[type.value]
                   return (
-                    <Button
+                    <Chip
                       key={type.value}
-                      type="button"
-                      variant={field.value === type.value ? 'default' : 'outline'}
-                      size="sm"
+                      pressed={field.value === type.value}
                       onClick={() => field.onChange(type.value)}
                       id={`collection-type-${type.value}`}
                     >
-                      <Icon className="mr-1.5 size-4" />
+                      <Icon className="size-4" aria-hidden />
                       {type.label}
-                    </Button>
+                    </Chip>
                   )
                 })}
               </div>
@@ -133,7 +123,7 @@ export function CollectionActionForm({
           name="action_date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Fecha *</FormLabel>
+              <FormLabel>¿Cuándo?</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
               </FormControl>
@@ -147,25 +137,18 @@ export function CollectionActionForm({
           name="result"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Resultado</FormLabel>
-              <Select
-                items={RESULT_ITEMS}
-                value={field.value ?? ''}
-                onValueChange={(v) => field.onChange(v || undefined)}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona el resultado" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {RESULT_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FormLabel>¿Qué te dijo?</FormLabel>
+              <div role="group" aria-label="Qué te dijo" className="flex flex-wrap gap-2">
+                {RESULT_ITEMS.map((item) => (
+                  <Chip
+                    key={item.value}
+                    pressed={field.value === item.value}
+                    onClick={() => field.onChange(field.value === item.value ? '' : item.value)}
+                  >
+                    {item.label}
+                  </Chip>
+                ))}
+              </div>
               <FormMessage />
             </FormItem>
           )}
@@ -178,7 +161,7 @@ export function CollectionActionForm({
               name="promised_date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Fecha prometida *</FormLabel>
+                  <FormLabel>¿Para cuándo?</FormLabel>
                   <Popover>
                     <PopoverTrigger
                       render={<Button variant="outline" className={cn('w-full justify-start font-normal', !field.value && 'text-muted-foreground')} />}
@@ -204,7 +187,7 @@ export function CollectionActionForm({
               name="promised_amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Monto prometido</FormLabel>
+                  <FormLabel>¿Cuánto?</FormLabel>
                   <FormControl>
                     <Input type="number" min={0} step="0.01" placeholder="0" {...field} value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)} />
                   </FormControl>
@@ -222,20 +205,15 @@ export function CollectionActionForm({
             <FormItem>
               <FormLabel>Notas</FormLabel>
               <FormControl>
-                <Textarea placeholder="¿Qué te dijo el cliente?" rows={3} {...field} />
+                <Textarea placeholder="Algo que quieras recordar" rows={3} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <TypeIcon className="size-4" />
-          <span>Gestión por {ACTION_TYPES.find((t) => t.value === actionType)?.label.toLowerCase()}</span>
-        </div>
-
-        <Button type="submit" id="collection-action-form-submit" disabled={submitting}>
-          {submitting ? 'Guardando...' : 'Guardar gestión'}
+        <Button type="submit" id="collection-action-form-submit" size="lg" className="w-full" disabled={submitting}>
+          {submitting ? 'Guardando...' : 'Guardar cobro'}
         </Button>
       </form>
     </Form>

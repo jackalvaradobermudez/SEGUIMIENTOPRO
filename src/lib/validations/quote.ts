@@ -18,7 +18,7 @@ export const quoteSchema = z
     if (subtotal <= 0) {
       ctx.addIssue({ code: 'custom', message: 'Escribe el precio de los productos', path: ['items', 0, 'unit_price'] })
     } else if (data.discount >= subtotal) {
-      ctx.addIssue({ code: 'custom', message: 'Debe ser menor que el subtotal', path: ['discount'] })
+      ctx.addIssue({ code: 'custom', message: 'El descuento debe ser menor que el subtotal', path: ['discount'] })
     }
   })
 

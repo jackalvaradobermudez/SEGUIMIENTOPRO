@@ -9,7 +9,7 @@ import { toast } from 'sonner'
 import { createSaleAction } from '@/app/dashboard/sales/actions'
 import { useNewClients, type ClientOption } from '@/components/forms/client-combobox'
 import { DraftBoundary, DraftSaver, DraftStatus, RemovedNotice, saleDraftKey, type DraftSession } from '@/components/forms/form-draft'
-import type { ProductOption } from '@/components/forms/sale-item-row'
+import type { ProductOption } from '@/lib/product-option'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { trackEvent } from '@/lib/analytics/gtag'
 import { REPURCHASE_CART } from '@/lib/catalog-cart'
@@ -20,6 +20,7 @@ import {
   TERMS,
   addProduct,
   changeQuantity,
+  clientsByRecency,
   firstInstallment,
   moveDueDate,
   payModeOf,
@@ -175,11 +176,7 @@ function Bag({ session, ...props }: Props & { session: DraftSession<SaleFormData
     const product = productById.get(id)
     return product && quantityOf(items, id) === 0 ? [product] : []
   })
-  // Las recientes primero; quien se acaba de crear, antes que todas.
-  const recent = clients
-    .filter((c) => lastPurchases[c.id] || !props.clients.includes(c))
-    .sort((a, b) => (lastPurchases[b.id]?.date ?? '9').localeCompare(lastPurchases[a.id]?.date ?? '9'))
-  const listed = [...recent, ...clients.filter((c) => !recent.includes(c))]
+  const listed = clientsByRecency(clients, props.clients, lastPurchases)
 
   const units = items.reduce((sum, item) => sum + item.quantity, 0)
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0)

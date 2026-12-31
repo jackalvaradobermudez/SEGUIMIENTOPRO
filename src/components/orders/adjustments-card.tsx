@@ -59,7 +59,7 @@ export function AdjustmentsCard({ adjustments, today }: { adjustments: Adjustmen
           <Label htmlFor="adjustment-reason">Motivo</Label>
           <Input id="adjustment-reason" name="reason" maxLength={100} placeholder="Ej: pedidos de octubre" required />
         </div>
-        <Button type="submit" variant="outline" disabled={saving} className="self-start" id="add-adjustment">
+        <Button type="submit" variant="outline" disabled={saving} className="w-full sm:w-auto sm:self-start" id="add-adjustment">
           {saving ? 'Guardando...' : 'Sumar puntos'}
         </Button>
       </form>

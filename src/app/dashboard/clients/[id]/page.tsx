@@ -111,7 +111,10 @@ export default async function ClientDetailPage({
   if (completedSales.length > 0) {
     let onTimeCount = 0
     for (const sale of completedSales) {
-      if (sale.due_date) {
+      // Lo que se pagó de contado no tiene fecha límite: siempre es a tiempo.
+      if (!sale.due_date) {
+        onTimeCount++
+      } else {
         const lastPayment = (payments ?? [])
           .filter((p) => p.sale_id === sale.id)
           .sort((a, b) => b.payment_date.localeCompare(a.payment_date))[0]
@@ -176,6 +179,7 @@ export default async function ClientDetailPage({
       totalPurchased={totalPurchased}
       onTimePaymentsRatio={onTimePaymentsRatio}
       avgPaymentDays={avgPaymentDays}
+      hasPaymentHistory={completedSales.length > 0}
       daysSinceLastSale={daysSinceLastSale}
       currency={business.currency}
       businessName={business.name}

@@ -202,17 +202,17 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* ── Radios (Aumentados para Claymorphism) ──────────────── */
+  /* ── Radios ─────────────────────────────────────────────── */
   --radius-sm:  16px;
   --radius-md:  20px;
   --radius-lg:  24px;
   --radius-xl:  28px;
-  --radius-2xl: 32px;
+  --radius-2xl: 24px;
   --radius-full: 9999px;
 
-  /* ── Sombras Light Mode / Claymorphism ─────────────────── */
-  --shadow-card:    10px 10px 20px rgba(95, 78, 116, 0.14), -10px -10px 20px #FFFFFF;
-  --shadow-inner:   inset 2px 2px 5px rgba(95, 78, 116, 0.12), inset -3px -3px 7px #FFFFFF;
+  /* ── Superficies planas, con un borde fino, como la pantalla de venta ── */
+  --shadow-card:    none;
+  --shadow-inner:   none;
   --shadow-glow:    var(--brand-glow);
   --shadow-glow-lg: 0 12px 28px rgba(190, 49, 113, 0.24);
 
@@ -260,7 +260,7 @@
   --shadow-accent: 0 10px 20px rgba(190, 49, 113, 0.3);
   --shadow-glow-violet: var(--shadow-accent);
   --shadow-glow-cyan: 0 10px 20px rgba(95, 78, 116, 0.15);
-  --shadow-card-hover: 15px 15px 30px rgba(95, 78, 116, 0.20), -15px -15px 30px #FFFFFF;
+  --shadow-card-hover: none;
   --z-base: 1;
   --z-dropdown: 50;
   --z-overlay: 100;
@@ -340,13 +340,9 @@
 
 /* ── Page Header ─────────────────────────────────────────── */
 .page-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:var(--space-8); gap:var(--space-6); }
-.page-title { font-size:44px; font-weight:600; line-height:1.05; letter-spacing:-0.03em; color:var(--plum); }
-.page-subtitle { font-size:18px; color:var(--text-primary); font-weight:400; }
+.page-title { font-size:32px; font-weight:700; line-height:1.15; letter-spacing:-0.02em; color:var(--plum); }
+.page-subtitle { margin-top:4px; font-size:16px; line-height:1.45; color:var(--text-secondary); font-weight:400; }
 .header-quick-links { display:flex; gap:var(--space-3); align-items:center; flex-shrink:0; flex-wrap:wrap; }
-
-/* ── Quick link button ───────────────────────────────────── */
-.quick-link { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); color:var(--text-secondary); font-size:var(--text-sm); font-weight:500; transition:all var(--transition-fast); box-shadow: var(--shadow-card); }
-.quick-link:hover { border-color:var(--border-strong); color:var(--text); background:var(--surface-2); box-shadow: var(--shadow-inner); transform: scale(0.98); }
 
 /* ── KPI Cards ───────────────────────────────────────────── */
 .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--space-5); margin-bottom:var(--space-8); }
@@ -366,16 +362,15 @@
 
 /* ── Empty state ─────────────────────────────────────────── */
 .empty-placeholder { background:var(--surface); border:2px dashed var(--border-medium); border-radius:var(--radius-xl); padding:var(--space-12); text-align:center; display:flex; flex-direction:column; align-items:center; gap:var(--space-4); box-shadow: inset 5px 5px 15px rgba(0,0,0,0.03); }
-.empty-placeholder p { color:var(--text-muted); font-size:var(--text-sm); }
-.placeholder-cta { display:inline-flex; align-items:center; gap:var(--space-2); padding:var(--space-3) var(--space-6); background:var(--accent); color:white!important; border-radius:var(--radius-lg); font-size:var(--text-sm); font-weight:600; transition:all var(--transition-fast); box-shadow: 0 4px 14px rgba(190, 49, 113, 0.4); }
-.placeholder-cta:hover { background:var(--accent-2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(190, 49, 113, 0.5); }
-.placeholder-cta:active { transform: scale(0.95); box-shadow: var(--shadow-inner); }
+.empty-placeholder p { color:var(--text-secondary); font-size:16px; }
+.placeholder-cta { display:inline-flex; align-items:center; gap:var(--space-2); padding:var(--space-3) var(--space-6); background:var(--accent); color:white!important; min-height:48px; border-radius:16px; font-size:16px; font-weight:600; transition:background var(--transition-fast); }
+.placeholder-cta:hover { background:var(--accent-2); }
 
 /* ── Cards legacy ────────────────────────────────────────── */
 .card-premium { background:var(--surface); border:1px solid transparent; border-radius:var(--radius-xl); box-shadow: var(--shadow-card); }
 
 /* ================================================================
-   CLAYMORPHISM SP CARD SYSTEM
+   TARJETAS
    ================================================================ */
 .sp-card {
   display: flex;
@@ -383,14 +378,11 @@
   overflow: hidden;
   border-radius: var(--radius-2xl);
   background: var(--surface-1);
-  border: 1px solid rgba(255,255,255,0.5);
+  border: 1px solid var(--border);
   color: var(--text);
   font-size: var(--text-sm);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
   box-shadow: var(--shadow-card);
-}
-.sp-card:hover {
-  box-shadow: var(--shadow-card-hover);
 }
 .sp-card-sm .sp-card-header,
 .sp-card-sm .sp-card-content,
@@ -403,10 +395,10 @@
   grid-auto-rows: min-content;
   align-items: start;
   gap: 6px;
-  padding: 28px 28px 0;
+  padding: 24px 24px 0;
 }
 .sp-card-content {
-  padding: 20px 28px 28px;
+  padding: 16px 24px 24px;
 }
 .sp-card-footer {
   display: flex;
@@ -421,7 +413,7 @@
   background: var(--surface-1);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-card);
-  border: 1px solid rgba(255,255,255,0.7);
+  border: 1px solid var(--border);
   transition: all var(--transition-fast);
 }
 .clay-card-inset {
@@ -435,33 +427,27 @@
   justify-content: center;
   background: var(--surface-1);
   border-radius: var(--radius-xl);
-  box-shadow: 6px 6px 12px rgba(95, 78, 116, 0.14), -6px -6px 12px #FFFFFF;
-  color: var(--text-primary);
+    color: var(--text-primary);
   font-weight: 600;
-  border: 1px solid rgba(255,255,255,0.8);
+  border: 1px solid var(--border-strong);
   transition: all var(--transition-fast);
   cursor: pointer;
 }
 .clay-btn:active {
-  box-shadow: inset 4px 4px 8px rgba(95, 78, 116, 0.14), inset -4px -4px 8px #FFFFFF;
   transform: scale(0.96);
 }
 .clay-btn-primary {
   background: var(--brand-500);
   color: white;
-  box-shadow: 6px 6px 16px rgba(190, 49, 113, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.8), inset 2px 2px 4px rgba(255,255,255,0.4);
   border: none;
-}
-.clay-btn-primary:active {
-  box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 /* ── KPI Grid & Cards Premium (Evita colapso de gap/padding) ── */
 .sp-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
 }
 @media (min-width: 640px) {
   .sp-kpi-grid {
@@ -479,20 +465,17 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 152px;
-  padding: 24px 28px;
+  gap: 6px;
+  padding: 16px 20px;
   border-radius: var(--radius-2xl);
-  border: 1px solid rgba(255,255,255,0.7);
+  border: 1px solid var(--border);
   background: var(--surface-1);
   box-shadow: var(--shadow-card);
   transition: all 250ms var(--ease-out);
   text-decoration: none;
   cursor: pointer;
 }
-.sp-kpi-card:hover {
-  box-shadow: var(--shadow-card-hover);
-  transform: translateY(-2px);
-}
+a.sp-kpi-card:hover { background: var(--surface-2); }
 
 /* ── KPI Icon Wrapper ───────────────────────────────────── */
 .kpi-icon-wrapper {
@@ -511,14 +494,15 @@
 
 /* ── Inputs ───────────────────────────────────────────────── */
 input, textarea, select {
-  background: var(--surface-2) !important;
-  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
   color: var(--text) !important;
-  border-radius: var(--radius-lg) !important;
+  border-radius: 16px !important;
   padding: 10px 14px !important;
-  font-size: var(--text-sm) !important;
+  font-size: 16px !important;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [aria-hidden="true"]), select { min-height: 44px; }
 input:focus, textarea:focus, select:focus {
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 3px var(--accent-ring) !important;
@@ -539,8 +523,10 @@ input::placeholder, textarea::placeholder { color: var(--text-muted) !important;
 }
 
 /* ── Section spacing ─────────────────────────────────────── */
-.section-header { margin-top: var(--space-6); margin-bottom: var(--space-5); }
-.section-title { font-size: var(--text-base); font-weight: 600; color: var(--text-secondary); letter-spacing: -0.01em; }
+.section-header { margin-top: var(--space-8); margin-bottom: var(--space-3); gap: var(--space-3); }
+.section-title { font-size: 20px; font-weight: 700; line-height: 1.3; color: var(--text); letter-spacing: -0.01em; }
+.section-link { display: inline-flex; align-items: center; min-height: 44px; flex-shrink: 0; font-size: 15px; font-weight: 600; color: var(--accent); }
+.dashboard-main [data-slot="card-title"] { font-size: 18px; font-weight: 700; color: var(--text); }
 
 /* ── Data Table ─────────────────────────────────────────── */
 .data-table {
@@ -555,18 +541,16 @@ input::placeholder, textarea::placeholder { color: var(--text-muted) !important;
 }
 .data-table thead tr { background: rgba(255, 255, 255, 0.01); }
 .data-table thead th {
-  padding: 16px 24px;
-  font-size: 12px;
+  padding: 14px 20px;
+  font-size: 14px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
 }
 .data-table tbody td {
-  padding: 16px 24px;
-  font-size: var(--text-sm);
+  padding: 14px 20px;
+  font-size: 15px;
   color: var(--text);
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
@@ -597,7 +581,8 @@ table td, table th {
 /* ── Empty state polish ─────────────────────────────────── */
 .empty-placeholder {
   background: var(--surface);
-  border: 1px dashed var(--border);
+  border: 1px solid var(--border);
+  box-shadow: none;
   border-radius: var(--radius-xl);
   padding: var(--space-12) var(--space-8);
   text-align: center;
@@ -611,26 +596,28 @@ table td, table th {
 .dashboard-page { max-width: 1400px; }
 .dashboard-page > .page-header { margin-bottom: var(--space-6); }
 
-/* ── Quick link refinement ──────────────────────────────── */
+/* ── Botones de una pantalla ─────────────────────────────── */
+/* .quick-link es el secundario; con .is-primary, el principal: uno por pantalla. */
 .quick-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 10px 20px;
+  min-height: 44px;
+  padding: 8px 18px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  transition: all var(--transition-fast);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background var(--transition-fast), color var(--transition-fast);
   white-space: nowrap;
 }
-.quick-link:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-  background: var(--surface-2);
-}
+.quick-link:hover { background: var(--surface-2); color: var(--text); }
+.quick-link.is-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.quick-link.is-primary:hover { background: var(--accent-2); color: #fff; }
 
 /* ── Badge status pills ─────────────────────────────────── */
 .badge-paid, .badge-partial, .badge-pending, .badge-overdue, .badge-cancelled {
@@ -658,7 +645,11 @@ table td, table th {
 @media (max-width: 768px) {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .page-header { flex-direction: column; gap: var(--space-4); }
-  .page-title { font-size: var(--text-3xl); }
+  /* El botón principal ocupa el ancho; los demás se reparten debajo. */
+  .page-header .header-quick-links { width: 100%; gap: var(--space-2); }
+  .page-header .header-quick-links > * { flex: 1 1 auto; }
+  .page-header .header-quick-links > .is-primary { order: -1; flex-basis: 100%; min-height: 56px; border-radius: 16px; font-size: 18px; }
+  .page-title { font-size: 28px; }
   .sp-card-header { padding: 20px 20px 0; }
   .sp-card-content { padding: 12px 20px 20px; }
   .sp-card-footer { padding: 12px 20px; }

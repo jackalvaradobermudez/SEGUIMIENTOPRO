@@ -244,7 +244,7 @@ function OrderFormFields({ session, ...props }: OrderFormProps & { session: Draf
           )}
 
           <div className="flex flex-col gap-3">
-            <Button type="submit" className="h-11 w-full" disabled={saving} id="save-received-order">
+            <Button type="submit" size="lg" className="w-full" disabled={saving} id="save-received-order">
               {saving ? 'Guardando...' : 'Guardar pedido recibido'}
             </Button>
             <Button type="button" variant="outline" className="h-11 w-full" disabled={saving} onClick={submit(false)} id="save-pending-order">

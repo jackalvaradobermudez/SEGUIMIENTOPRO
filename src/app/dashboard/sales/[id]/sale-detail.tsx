@@ -15,14 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Row, RowList } from '@/components/ui/kit'
+import { SaleStatusBadge } from '@/components/sales/sale-status-badge'
 import { PaymentForm } from '@/components/forms/payment-form'
 import { PaymentsTable, type PaymentRow } from '@/components/tables/payments-table'
 import { CollectionActionForm } from '@/components/forms/collection-action-form'
@@ -30,8 +24,7 @@ import { CollectionActionsTable } from '@/components/tables/collection-actions-t
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cancelSaleAction, deleteSaleAction } from '@/app/dashboard/sales/actions'
-import { formatCurrency, formatDate, getStatusLabel, buildWhatsAppUrl } from '@/lib/utils'
-import { SALE_STATUS_BADGE_CLASS } from '@/lib/constants'
+import { formatCurrency, formatDate, buildWhatsAppUrl } from '@/lib/utils'
 import type { Installment, InstallmentStatus } from '@/lib/installments'
 import { SaleProfitCard } from '@/components/sales/sale-profit-card'
 import type { SaleProfit } from '@/lib/profit'
@@ -117,6 +110,7 @@ export function SaleDetail({
 
   const canCancel = sale.status !== 'cancelled' && sale.status !== 'paid'
   const pendingBalance = sale.total_amount - sale.paid_amount
+  const canPay = sale.status !== 'cancelled' && pendingBalance > 0
 
   return (
     <div className="dashboard-page animate-fade-in">
@@ -126,13 +120,11 @@ export function SaleDetail({
           <h1 className="page-title">Venta #{sale.sale_number}</h1>
           <p className="page-subtitle">
             {formatDate(sale.sale_date)} ·{' '}
-            <Link href={`/dashboard/clients/${sale.client_id}`} className="text-primary">
+            <Link href={`/dashboard/clients/${sale.client_id}`} className="font-semibold text-primary">
               {clientName}
             </Link>{' '}
             ·{' '}
-            <span className={`${SALE_STATUS_BADGE_CLASS[sale.status]} rounded-full px-2 py-0.5 text-xs font-medium`}>
-              {getStatusLabel(sale.status)}
-            </span>
+            <SaleStatusBadge status={sale.status} />
           </p>
           {quote && (
             <p className="page-subtitle">
@@ -145,6 +137,12 @@ export function SaleDetail({
         </div>
 
         <div className="header-quick-links">
+          {canPay && (
+            <Button onClick={() => setPaymentOpen(true)} id="register-payment-button" className="is-primary">
+              <Plus />
+              Registrar abono
+            </Button>
+          )}
           <SalePDFButton
             id="sale-pdf-download"
             sale={{
@@ -181,118 +179,60 @@ export function SaleDetail({
               WhatsApp
             </a>
           )}
-          {canCancel && (
-            <Button variant="destructive" onClick={() => setCancelOpen(true)} id="cancel-sale-button">
-              <Ban size={16} />
-              Cancelar venta
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            onClick={() => {
-              setTypedNumber('')
-              setDeleteOpen(true)
-            }}
-            id="delete-sale-button"
-          >
-            <Trash2 size={16} />
-            Eliminar venta
-          </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px] xl:grid-rows-[auto_1fr]">
-        <div className="flex flex-col gap-8 xl:row-span-2">
+        <div className="flex min-w-0 flex-col gap-8 xl:row-span-2">
           <div>
-            <h2 className="section-title mb-4">Productos</h2>
-            <Table className="data-table max-sm:[&_:is(td,th)]:px-3!">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Producto</TableHead>
-                  <TableHead className="hidden sm:table-cell">Cantidad</TableHead>
-                  <TableHead className="hidden sm:table-cell">Precio unitario</TableHead>
-                  <TableHead>Subtotal</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="whitespace-normal sm:min-w-[180px]">
-                      {item.description}
-                      <span className="block text-xs text-muted-foreground sm:hidden">
-                        {item.quantity} × {formatCurrency(item.unit_price, currency)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">{item.quantity}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{formatCurrency(item.unit_price, currency)}</TableCell>
-                    <TableCell>{formatCurrency(item.subtotal ?? 0, currency)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <h2 className="section-title mb-3">Productos</h2>
+            <RowList id="sale-items">
+              {items.map((item) => (
+                <Row
+                  key={item.id}
+                  title={item.description}
+                  detail={`${item.quantity} × ${formatCurrency(item.unit_price, currency)}`}
+                  amount={formatCurrency(item.subtotal ?? 0, currency)}
+                />
+              ))}
+            </RowList>
           </div>
 
           {installments.length > 0 && (
             <div id="sale-installments">
-              <h2 className="section-title mb-4">Plan de cuotas</h2>
-              <Table className="data-table max-sm:[&_:is(td,th)]:px-3!">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Cuota</TableHead>
-                    <TableHead className="hidden sm:table-cell">Vence</TableHead>
-                    <TableHead className="hidden sm:table-cell">Valor</TableHead>
-                    <TableHead>Pendiente</TableHead>
-                    <TableHead>Estado</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {installments.map((item) => {
-                    const status = sale.status === 'cancelled' ? 'cancelled' : item.status
-                    return (
-                      <TableRow key={item.number}>
-                        <TableCell>
-                          {item.number} de {installments.length}
-                          <span className="block text-xs text-muted-foreground sm:hidden">
-                            {formatDate(item.due_date)}
-                            <br />
-                            Valor {formatCurrency(item.amount, currency)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="hidden sm:table-cell">{formatDate(item.due_date)}</TableCell>
-                        <TableCell className="hidden sm:table-cell">{formatCurrency(item.amount, currency)}</TableCell>
-                        <TableCell>{formatCurrency(item.pending, currency)}</TableCell>
-                        <TableCell>
-                          <span className={`${SALE_STATUS_BADGE_CLASS[status]} rounded-full px-2 py-0.5 text-xs font-medium`}>
-                            {getStatusLabel(status)}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+              <h2 className="section-title mb-3">Plan de cuotas</h2>
+              <RowList>
+                {installments.map((item) => (
+                  <Row
+                    key={item.number}
+                    title={`Cuota ${item.number} de ${installments.length}`}
+                    detail={
+                      <>
+                        <span className="block">{formatDate(item.due_date)}</span>
+                        {item.pending > 0 && item.pending < item.amount && (
+                          <span className="block">Falta {formatCurrency(item.pending, currency)}</span>
+                        )}
+                      </>
+                    }
+                    amount={formatCurrency(item.amount, currency)}
+                    note={<SaleStatusBadge status={sale.status === 'cancelled' ? 'cancelled' : item.status} />}
+                  />
+                ))}
+              </RowList>
             </div>
           )}
 
           <div>
-            <div className="section-header">
-              <h2 className="section-title">Pagos</h2>
-              {sale.status !== 'cancelled' && pendingBalance > 0 && (
-                <Button size="sm" onClick={() => setPaymentOpen(true)} id="register-payment-button">
-                  <Plus size={16} />
-                  Registrar abono
-                </Button>
-              )}
-            </div>
+            <h2 className="section-title mb-3">Pagos</h2>
             <PaymentsTable saleId={sale.id} payments={payments} currency={currency} />
           </div>
 
           <div>
-            <div className="section-header">
-              <h2 className="section-title">Gestiones de cobro</h2>
-              <Button size="sm" onClick={() => setCollectionOpen(true)} id="register-collection-button">
-                <Plus size={16} />
-                Registrar gestión
+            <div className="section-header mt-0!">
+              <h2 className="section-title">Cobros que le hiciste</h2>
+              <Button variant="outline" onClick={() => setCollectionOpen(true)} id="register-collection-button">
+                <Plus />
+                Anotar cobro
               </Button>
             </div>
             <CollectionActionsTable saleId={sale.id} actions={collectionActions} currency={currency} />
@@ -300,25 +240,25 @@ export function SaleDetail({
         </div>
 
         <div className="order-first xl:order-none">
-          <div className="flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
-            <div className="flex items-center justify-between text-sm">
+          <div className="flex h-fit flex-col gap-2 rounded-3xl border border-[var(--border)] bg-white p-5">
+            <div className="flex items-center justify-between text-base">
               <span className="text-muted-foreground">Total</span>
               <span className="font-semibold">{formatCurrency(sale.total_amount, currency)}</span>
             </div>
             {Number(sale.shipping_cost ?? 0) > 0 && (
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex items-center justify-between text-base">
                 <span className="text-muted-foreground">Envío</span>
                 <span>{formatCurrency(Number(sale.shipping_cost), currency)}</span>
               </div>
             )}
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center justify-between text-base">
               <span className="text-muted-foreground">Pagado</span>
               <span className="font-semibold">{formatCurrency(sale.paid_amount, currency)}</span>
             </div>
-            <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-sm">
-              <span className="text-muted-foreground">Pendiente</span>
+            <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-base">
+              <span className="text-muted-foreground">Te debe</span>
               <span
-                className="font-display text-lg font-bold"
+                className="text-2xl font-bold tracking-tight tabular-nums"
                 style={{ color: pendingBalance > 0 ? 'var(--warning)' : 'var(--success)' }}
               >
                 {formatCurrency(pendingBalance, currency)}
@@ -338,10 +278,31 @@ export function SaleDetail({
         )}
       </div>
 
+      <div className="mt-8 flex flex-wrap gap-2" id="sale-danger">
+        {canCancel && (
+          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setCancelOpen(true)} id="cancel-sale-button">
+            <Ban size={16} />
+            Cancelar venta
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          className="text-destructive hover:text-destructive"
+          onClick={() => {
+            setTypedNumber('')
+            setDeleteOpen(true)
+          }}
+          id="delete-sale-button"
+        >
+          <Trash2 size={16} />
+          Eliminar venta
+        </Button>
+      </div>
+
       <Dialog open={collectionOpen} onOpenChange={setCollectionOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Registrar gestión de cobro</DialogTitle>
+            <DialogTitle>¿Qué pasó con este cobro?</DialogTitle>
             <DialogDescription>Venta #{sale.sale_number} &middot; {clientName}</DialogDescription>
           </DialogHeader>
           <CollectionActionForm

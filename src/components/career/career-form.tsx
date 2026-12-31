@@ -301,7 +301,7 @@ export function CareerForm({ defaultValues, today }: { defaultValues: CareerForm
           </>
         )}
 
-        <Button type="submit" disabled={saving} className="h-11 self-start" id="save-career">
+        <Button type="submit" disabled={saving} size="lg" className="w-full sm:w-auto sm:self-start" id="save-career">
           {saving ? 'Guardando...' : 'Guardar perfil'}
         </Button>
         <p className="text-xs text-[var(--text-secondary)]">

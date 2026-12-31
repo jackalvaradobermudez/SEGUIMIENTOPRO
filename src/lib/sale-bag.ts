@@ -109,3 +109,11 @@ export function moveDueDate(
   const days = daysUntil(due, sale.sale_date)
   return days > 0 && [...TERMS, creditDays].includes(days) ? addDaysISO(saleDate, days) : due
 }
+
+/** Las que compraron hace poco primero; quien se acaba de crear, antes que todas. */
+export function clientsByRecency<T extends { id: string }>(clients: T[], existing: T[], purchases: Record<string, LastPurchase>) {
+  const recent = clients
+    .filter((c) => purchases[c.id] || !existing.includes(c))
+    .sort((a, b) => (purchases[b.id]?.date ?? '9').localeCompare(purchases[a.id]?.date ?? '9'))
+  return [...recent, ...clients.filter((c) => !recent.includes(c))]
+}

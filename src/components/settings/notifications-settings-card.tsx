@@ -1,10 +1,14 @@
 'use client'
 
-import React, { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
-import { Mail, Bell, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { saveEmailPreferencesAction } from '@/app/dashboard/settings/actions'
+
+const noSubscription = () => () => {}
+const readPermission = (): NotificationPermission => ('Notification' in window ? Notification.permission : 'default')
 
 export function NotificationsSettingsCard({
   emailPreferences,
@@ -16,34 +20,31 @@ export function NotificationsSettingsCard({
   const [emailAlerts, setEmailAlerts] = useState(emailPreferences.clientAlerts)
   const [emailSummary, setEmailSummary] = useState(emailPreferences.weeklySummary)
   const [savingEmail, setSavingEmail] = useState(false)
-  const [pushPermission, setPushPermission] = useState<NotificationPermission>(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      return Notification.permission
-    }
-    return 'default'
-  })
+  // El permiso solo lo sabe el navegador: el servidor dibuja como si no se hubiera pedido.
+  const [answered, setAnswered] = useState<NotificationPermission | null>(null)
+  const stored = useSyncExternalStore(noSubscription, readPermission, () => 'default' as const)
+  const pushPermission = answered ?? stored
   const [requesting, setRequesting] = useState(false)
 
   async function requestPushPermission() {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      toast.error('Este navegador no soporta notificaciones push.')
+      toast.error('Este navegador no permite avisos.')
       return
     }
 
     setRequesting(true)
     try {
       const permission = await Notification.requestPermission()
-      setPushPermission(permission)
+      setAnswered(permission)
 
       if (permission === 'granted') {
-        toast.success('¡Notificaciones del navegador activadas!')
-        // Lanzar una notificación push real de demostración de alto nivel
+        toast.success('Avisos activados')
         new Notification('SeguimientoPro', {
-          body: 'Notificaciones activadas. Te alertaremos sobre cobros vencidos y cumpleaños.',
+          body: 'Listo: te avisaremos de cobros vencidos y cumpleaños.',
           icon: '/favicon.ico',
         })
       } else if (permission === 'denied') {
-        toast.error('Has bloqueado las notificaciones. Habilítalas desde la configuración del navegador.')
+        toast.error('Tu navegador bloqueó los avisos. Permítelos en sus ajustes.')
       }
     } catch (err) {
       console.error(err)
@@ -73,112 +74,90 @@ export function NotificationsSettingsCard({
   }
 
   return (
-    <div className="sp-card">
-      <div className="sp-card-header flex flex-row items-center gap-3 !pb-3">
-        <div className="h-8 w-8 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-400">
-          <Bell size={18} />
-        </div>
-        <div>
-          <h3 className="text-base font-bold text-[var(--text-primary)]">Preferencias de Alertas</h3>
-          <p className="text-xs text-slate-400">Configura cómo deseas recibir avisos de cobro y resúmenes operativos.</p>
-        </div>
-      </div>
-      <div className="sp-card-content space-y-6">
-        {/* Sección: Notificaciones de Navegador */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-6">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-[var(--text-primary)]">Notificaciones de Escritorio (Push)</span>
-              {pushPermission === 'granted' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400 border border-emerald-500/20">
-                  <CheckCircle2 size={10} /> Activo
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400 max-w-md">
-              Recibe alertas instantáneas en tu pantalla sobre cobros programados para hoy, promesas de pago rotas y alertas de stock mínimo.
+    <Card>
+      <CardHeader>
+        <CardTitle>Avisos</CardTitle>
+        <CardDescription>Para que no se te pase ningún cobro.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h3 className="font-semibold">En este equipo</h3>
+            <p className="text-sm text-[var(--text-secondary)]">Cobros de hoy, promesas sin cumplir y productos que se acaban.</p>
+          </div>
+          {pushPermission === 'granted' ? (
+            <p className="flex shrink-0 items-center gap-2 text-[15px] font-semibold text-[var(--success)]">
+              <CheckCircle2 size={18} aria-hidden /> Activados
             </p>
-          </div>
-
-          <div>
-            {pushPermission === 'granted' ? (
-              <Button
-                variant="outline"
-                disabled
-                className="border-emerald-500/20 bg-emerald-500/5 text-emerald-400 font-semibold cursor-default"
-              >
-                Notificaciones Habilitadas
-              </Button>
-            ) : pushPermission === 'denied' ? (
-              <div className="flex items-center gap-2 text-xs text-rose-400 font-medium">
-                <AlertCircle size={14} />
-                <span>Bloqueado en el navegador</span>
-              </div>
-            ) : (
-              <Button
-                onClick={requestPushPermission}
-                disabled={requesting}
-                className="bg-violet-600 hover:bg-violet-500 text-white font-semibold cursor-pointer shadow-lg hover:shadow-violet-600/20"
-              >
-                {requesting ? 'Activando...' : 'Activar en este Navegador'}
-              </Button>
-            )}
-          </div>
+          ) : pushPermission === 'denied' ? (
+            <p className="flex items-start gap-2 text-sm text-[var(--danger)] sm:max-w-56">
+              <AlertCircle size={18} className="shrink-0" aria-hidden /> Tu navegador los tiene bloqueados. Permítelos en sus ajustes.
+            </p>
+          ) : (
+            <Button variant="outline" onClick={requestPushPermission} disabled={requesting} className="h-12 w-full sm:w-auto">
+              {requesting ? 'Activando…' : 'Activar avisos'}
+            </Button>
+          )}
         </div>
 
-        {/* Sección: Correo electrónico */}
-        <div className="space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Mail size={16} className="text-violet-400" />
-            Alertas de Correo Electrónico
-          </h3>
-
+        <div className="flex flex-col gap-4 border-t border-[var(--border)] pt-6">
+          <h3 className="font-semibold">Por correo</h3>
           {!emailEnabled && (
-            <p id="email-not-enabled" className="flex items-start gap-2 text-xs font-medium text-[var(--warning-500)]">
-              <AlertCircle size={14} className="mt-0.5 shrink-0" />
-              El envío de correos aún no está activo. Puedes guardar tus preferencias, pero todavía no se enviará nada.
+            <p id="email-not-enabled" className="flex items-start gap-2 text-sm text-[var(--warning)]">
+              <AlertCircle size={18} className="shrink-0" aria-hidden />
+              El envío de correos aún no está activo. Puedes guardar lo que elijas, pero todavía no se enviará nada.
             </p>
           )}
-
-          <div className="space-y-3.5">
-            <label className="flex items-start gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
-                checked={emailAlerts}
-                onChange={(e) => setEmailAlerts(e.target.checked)}
-                className="mt-1 rounded bg-white border border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
-              />
-              <div>
-                <p className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-600)] transition-colors">Enviar alertas automáticas a clientes</p>
-                <p className="text-[10px] text-slate-400">Les escribimos 3 días antes, el día del vencimiento, y 3 y 10 días después, a las 9 a. m. (hora de Colombia), sin domingos ni festivos. Solo a quienes autorizaron el correo desde su enlace, que encuentras en la ficha de cada cliente. Sus respuestas llegan al correo de tu cuenta.</p>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
-                checked={emailSummary}
-                onChange={(e) => setEmailSummary(e.target.checked)}
-                className="mt-1 rounded bg-white border border-slate-300 text-violet-600 focus:ring-violet-500 cursor-pointer"
-              />
-              <div>
-                <p className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-600)] transition-colors">Recibir resumen semanal de cartera</p>
-                <p className="text-[10px] text-slate-400">Te enviaremos un informe los lunes por la mañana con lo que vence en la semana y lo que ya está vencido.</p>
-              </div>
-            </label>
-          </div>
-
+          <EmailOption
+            title="Recordarles a mis clientes sus pagos"
+            text="Les escribimos 3 días antes, el día del vencimiento, y 3 y 10 días después, a las 9 a. m. (hora de Colombia), sin domingos ni festivos. Solo a quienes autorizaron el correo desde su enlace, que encuentras en la ficha de cada cliente. Sus respuestas llegan al correo de tu cuenta."
+            checked={emailAlerts}
+            onChange={setEmailAlerts}
+          />
+          <EmailOption
+            title="Recibir mi resumen de la semana"
+            text="Los lunes por la mañana: lo que vence en la semana y lo que ya está vencido."
+            checked={emailSummary}
+            onChange={setEmailSummary}
+          />
           <Button
-            size="sm"
+            variant="outline"
             onClick={handleSaveEmailSettings}
             disabled={savingEmail}
             id="save-email-preferences"
-            className="bg-slate-100 border border-slate-200 hover:bg-slate-200 text-[var(--text-primary)] font-semibold cursor-pointer mt-2"
+            className="h-12 w-full sm:w-auto sm:self-start"
           >
-            {savingEmail ? 'Guardando...' : 'Guardar preferencias de correo'}
+            {savingEmail ? 'Guardando…' : 'Guardar avisos por correo'}
           </Button>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function EmailOption({
+  title,
+  text,
+  checked,
+  onChange,
+}: {
+  title: string
+  text: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--brand)]"
+      />
+      <span>
+        <span className="block text-[15px] font-medium">{title}</span>
+        <span className="block text-sm text-[var(--text-secondary)]">{text}</span>
+      </span>
+    </label>
   )
 }

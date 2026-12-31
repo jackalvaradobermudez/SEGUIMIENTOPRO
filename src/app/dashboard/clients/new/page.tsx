@@ -25,7 +25,7 @@ export default async function NewClientPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Nuevo cliente</h1>
-          <p className="page-subtitle">Completa los datos del cliente</p>
+          <p className="page-subtitle">Con el nombre basta; lo demás puedes agregarlo después</p>
         </div>
       </div>
 

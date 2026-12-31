@@ -47,9 +47,9 @@ export function ConsentCard({
   return (
     <section
       id="client-consents"
-      className="mb-8 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 text-sm"
+      className="mb-4 rounded-3xl border border-[var(--border)] bg-white p-5 text-[15px]"
     >
-      <h2 className="text-base font-bold">Autorización para escribirle</h2>
+      <h2 className="text-lg font-bold">Autorización para escribirle</h2>
       <p className="mt-1 text-muted-foreground">El cliente decide desde su enlace. Sin su autorización no se le envían recordatorios ni avisos.</p>
       <ul className="my-4 flex flex-col gap-2">
         {OPTIONS.map(({ purpose, channel, label }) => {

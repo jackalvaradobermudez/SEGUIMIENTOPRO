@@ -43,14 +43,13 @@ export function SalePDFButton({ sale, client, items, business, installments, id 
   return (
     <Button
       variant="outline"
-      size="sm"
       onClick={handleDownload}
       disabled={loading}
       id={id ?? 'download-sale-pdf'}
       aria-label="Descargar recibo PDF"
     >
       {loading ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
-      {loading ? 'Generando…' : 'Descargar PDF'}
+      {loading ? 'Generando…' : 'Recibo PDF'}
     </Button>
   )
 }
@@ -84,14 +83,13 @@ export function StatementPDFButton({ client, sales, business, payments, id }: St
   return (
     <Button
       variant="outline"
-      size="sm"
       onClick={handleDownload}
       disabled={loading}
       id={id ?? 'download-statement-pdf'}
       aria-label="Descargar estado de cuenta PDF"
     >
       {loading ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
-      {loading ? 'Generando…' : 'Estado de cuenta PDF'}
+      {loading ? 'Generando…' : 'Estado de cuenta'}
     </Button>
   )
 }

@@ -39,15 +39,12 @@ export default async function NewQuotePage({ searchParams }: PageProps<'/dashboa
           discount: 0,
           shipping_cost: 0,
           notes: '',
-          items:
-            found.length > 0
-              ? found.map(({ product, quantity }) => ({
-                  product_id: product.id,
-                  description: product.name,
-                  quantity,
-                  unit_price: product.default_price,
-                }))
-              : [{ description: '', quantity: 1, unit_price: 0 }],
+          items: found.map(({ product, quantity }) => ({
+            product_id: product.id,
+            description: product.name,
+            quantity,
+            unit_price: product.default_price,
+          })),
         }}
       />
     </QuoteShell>
