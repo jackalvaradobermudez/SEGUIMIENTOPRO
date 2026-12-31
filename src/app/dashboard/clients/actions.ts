@@ -117,7 +117,8 @@ export async function updateClientAction(clientId: string, formData: FormData) {
 
   revalidatePath('/dashboard/clients')
   revalidatePath(`/dashboard/clients/${clientId}`)
-  redirect(`/dashboard/clients/${clientId}`)
+  // Sin redirect: el formulario ya está en esta misma ruta y no se desmontaría.
+  return { success: true }
 }
 
 export async function deleteClientAction(clientId: string) {

@@ -78,7 +78,8 @@ export async function updateGroupAction(groupId: string, formData: FormData) {
   revalidatePath('/dashboard/clients/groups')
   revalidatePath(`/dashboard/clients/groups/${groupId}`)
   revalidatePath('/dashboard/clients')
-  redirect(`/dashboard/clients/groups/${groupId}`)
+  // Sin redirect: el formulario ya está en esta misma ruta y no se desmontaría.
+  return { success: true }
 }
 
 export async function deleteGroupAction(groupId: string) {

@@ -55,6 +55,7 @@ export function GroupForm({ groupId, defaultValues }: GroupFormProps) {
     }
 
     toast.success(isEditing ? 'Grupo actualizado' : 'Grupo creado')
+    setSubmitting(false)
   }
 
   return (

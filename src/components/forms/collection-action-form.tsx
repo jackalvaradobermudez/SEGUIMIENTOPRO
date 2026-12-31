@@ -48,6 +48,8 @@ const ACTION_TYPES = [
   { value: 'other', label: 'Otro' },
 ] as const
 
+const RESULT_ITEMS = Object.entries(COLLECTION_RESULTS).map(([value, { label }]) => ({ value, label }))
+
 export function CollectionActionForm({
   saleId,
   clientId,
@@ -146,16 +148,20 @@ export function CollectionActionForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Resultado</FormLabel>
-              <Select value={field.value ?? ''} onValueChange={(v) => field.onChange(v || undefined)}>
+              <Select
+                items={RESULT_ITEMS}
+                value={field.value ?? ''}
+                onValueChange={(v) => field.onChange(v || undefined)}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecciona el resultado" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {Object.entries(COLLECTION_RESULTS).map(([key, config]) => (
-                    <SelectItem key={key} value={key}>
-                      {config.label}
+                  {RESULT_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

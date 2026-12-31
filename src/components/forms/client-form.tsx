@@ -31,11 +31,16 @@ type ClientFormProps = {
   clientId?: string
   defaultValues?: Partial<ClientFormData>
   groups?: GroupOption[]
+  onSuccess?: () => void
 }
 
-export function ClientForm({ clientId, defaultValues, groups = [] }: ClientFormProps) {
+export function ClientForm({ clientId, defaultValues, groups = [], onSuccess }: ClientFormProps) {
   const [submitting, setSubmitting] = useState(false)
   const isEditing = !!clientId
+  const groupItems = [
+    { value: 'none', label: 'Sin grupo' },
+    ...groups.map((group) => ({ value: group.id, label: group.name })),
+  ]
 
   const form = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
@@ -70,6 +75,8 @@ export function ClientForm({ clientId, defaultValues, groups = [] }: ClientFormP
     }
 
     toast.success(isEditing ? 'Cliente actualizado' : 'Cliente creado')
+    setSubmitting(false)
+    onSuccess?.()
   }
 
   return (
@@ -183,17 +190,20 @@ export function ClientForm({ clientId, defaultValues, groups = [] }: ClientFormP
           render={({ field }) => (
             <FormItem>
               <FormLabel>Grupo de clientes</FormLabel>
-              <Select value={field.value || 'none'} onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}>
+              <Select
+                items={groupItems}
+                value={field.value || 'none'}
+                onValueChange={(v) => field.onChange(v === 'none' ? '' : v)}
+              >
                 <FormControl>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="none">Sin grupo</SelectItem>
-                  {groups.map((group) => (
-                    <SelectItem key={group.id} value={group.id}>
-                      {group.name}
+                  {groupItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
