@@ -9,7 +9,7 @@ export async function getActiveBusiness() {
 
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, description, currency, timezone, plan, plan_expires_at')
+    .select('id, name, description, currency, timezone, plan, plan_expires_at, trial_ends_at')
     .eq('user_id', user.id)
     .is('deleted_at', null)
     .single()

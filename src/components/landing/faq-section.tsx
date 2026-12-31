@@ -4,7 +4,8 @@ const FAQS = [
   { q: '¿Necesito conocimientos contables?', a: 'No. La plataforma está diseñada para que puedas usarla sin ser contador ni especialista en software.' },
   { q: '¿Puedo registrar ventas de contado y a crédito?', a: 'Sí. Puedes registrar ambos tipos de venta y llevar control del historial de cada cliente.' },
   { q: '¿Qué pasa si hoy llevo mis cobros en Excel?', a: 'Puedes empezar con SeguimientoPro y migrar tu operación poco a poco. La idea es que dejes de depender de actualizaciones manuales para saber qué debes cobrar.' },
-  { q: '¿Necesito tarjeta para empezar?', a: 'No. Puedes crear tu cuenta gratis sin tarjeta de crédito.' },
+  { q: '¿Necesito tarjeta para empezar?', a: 'No. Creas tu cuenta sin tarjeta y tienes 30 días de PRO gratis.' },
+  { q: '¿Qué pasa cuando terminan los 30 días de prueba?', a: 'No se cobra nada solo. Si no pagas, tu cuenta pasa al plan Gratis, con sus límites, y conservas todo lo que registraste.' },
   { q: '¿Puedo cancelar cuando quiera?', a: 'Sí. No hay contratos de permanencia.' },
 ]
 

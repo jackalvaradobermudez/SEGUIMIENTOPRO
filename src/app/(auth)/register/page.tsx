@@ -123,7 +123,7 @@ export default function RegisterPage() {
               Crea tu cuenta gratis
             </h1>
             <p className="text-slate-500 text-lg">
-              Empieza a automatizar tu cartera hoy mismo. Sin tarjeta de crédito.
+              30 días de PRO gratis para ordenar tu cartera. Sin tarjeta de crédito.
             </p>
           </div>
 
