@@ -7,7 +7,7 @@ import { todayISO } from '@/lib/time'
 import { formatCurrency, formatDate, buildWhatsAppUrl } from '@/lib/utils'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = { title: 'Pipeline — SeguimientoPro' }
+export const metadata: Metadata = { title: 'Cobros por etapa — SeguimientoPro' }
 
 const COLUMNS = [
   { key: 'pending', label: 'Pendiente', top: 'border-t-blue-400', badge: 'bg-blue-100 text-blue-700' },
@@ -54,7 +54,7 @@ export default async function PipelinePage() {
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Pipeline</h1>
+          <h1 className="page-title">Cobros por etapa</h1>
           <p className="page-subtitle">Tus ventas y cobros por etapa</p>
         </div>
       </div>

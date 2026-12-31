@@ -10,7 +10,7 @@ import { withPhoto } from '@/lib/product-photo'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Productos — SeguimientoPro',
+  title: 'Precios y costos — SeguimientoPro',
 }
 
 export default async function ProductsPage() {
@@ -63,8 +63,8 @@ export default async function ProductsPage() {
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Productos</h1>
-          <p className="page-subtitle">Gestiona tu catálogo de productos y servicios</p>
+          <h1 className="page-title">Precios y costos</h1>
+          <p className="page-subtitle">Edita tus productos: nombre, foto, precio, costo y puntos</p>
         </div>
 
         <Link href="/dashboard/products/new" id="new-product-button" className="quick-link">

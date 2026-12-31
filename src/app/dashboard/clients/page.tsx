@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { UserPlus, Users } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ClientsTable, type ClientRow } from '@/components/tables/clients-table'
@@ -66,10 +66,6 @@ export default async function ClientsPage() {
 
         <div className="header-quick-links">
           <ImportCsvModal />
-          <Link href="/dashboard/clients/groups" id="client-groups-link" className="quick-link">
-            <Users size={16} />
-            Grupos
-          </Link>
           <Link href="/dashboard/clients/new" id="new-client-button" className="quick-link">
             <UserPlus size={16} />
             Nuevo cliente

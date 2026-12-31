@@ -15,7 +15,7 @@ export default async function NewPricesPage() {
     <QuoteShell
       title="Precios nuevos"
       subtitle="La compañía cambió su lista. Tú decides qué precios usas"
-      back={{ href: '/dashboard/products', label: 'Productos' }}
+      back={{ href: '/dashboard/products', label: 'Precios y costos' }}
     >
       {error ? (
         <p>No se pudieron leer los precios. Recarga la página.</p>

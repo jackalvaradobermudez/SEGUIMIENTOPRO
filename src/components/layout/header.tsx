@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Plus, Settings, ShoppingCart, ClipboardList, Truck, Users, CreditCard, LayoutDashboard, Menu } from 'lucide-react'
+import { ChevronDown, Plus, ShoppingCart, ClipboardList, Truck, Users, Menu } from 'lucide-react'
 import Link from 'next/link'
 import { useState, useRef, useEffect } from 'react'
 import { User } from '@supabase/supabase-js'
@@ -10,9 +10,10 @@ import { useSidebar } from '@/components/layout/sidebar-provider'
 
 interface HeaderProps {
   user: User | null
+  isLeader: boolean
 }
 
-export default function Header({ user }: HeaderProps) {
+export default function Header({ user, isLeader }: HeaderProps) {
   const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false)
   const quickMenuRef = useRef<HTMLDivElement>(null)
   const { toggleMobileSidebar } = useSidebar()
@@ -35,8 +36,8 @@ export default function Header({ user }: HeaderProps) {
   }, [])
 
   return (
-    <header className="dashboard-header flex h-[88px] items-center justify-between px-9 bg-[#0B1120]/90 border-b border-white/5">
-      {/* Left: Menú móvil + Avatar + Name + Enlaces Rápidos (Iconos) */}
+    <header className="dashboard-header flex h-16 items-center justify-between gap-3 px-4 md:h-[88px] md:px-9 bg-[#0B1120]/90 border-b border-white/5">
+      {/* Left: Menú móvil + Avatar + Name */}
       <div className="flex items-center gap-4">
         <button
           onClick={toggleMobileSidebar}
@@ -45,56 +46,24 @@ export default function Header({ user }: HeaderProps) {
         >
           <Menu size={18} />
         </button>
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sm font-bold text-white shadow-sm flex-shrink-0">
+        <div className="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sm font-bold text-white shadow-sm flex-shrink-0 md:flex">
           {initials}
         </div>
-        <div className="flex items-center">
+        <div className="hidden items-center md:flex">
           <span className="text-[15px] font-semibold text-white tracking-tight">{userName}</span>
-        </div>
-
-        {/* Enlaces de acceso rápido con iconos estilizados */}
-        <div className="hidden xl:flex items-center gap-1 ml-6 pl-6 relative before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-6 before:w-px before:bg-white/10">
-          <Link
-            href="/dashboard"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-all"
-            title="Dashboard"
-          >
-            <LayoutDashboard size={18} />
-          </Link>
-          <Link
-            href="/dashboard/clients"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-all"
-            title="Clientes"
-          >
-            <Users size={18} />
-          </Link>
-          <Link
-            href="/dashboard/sales"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-all"
-            title="Ventas"
-          >
-            <ShoppingCart size={18} />
-          </Link>
-          <Link
-            href="/dashboard/collections"
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--brand-500)] text-white shadow-sm transition-all hover:bg-[var(--brand-600)]"
-            title="Cobros (Core)"
-          >
-            <CreditCard size={18} />
-          </Link>
         </div>
       </div>
 
       {/* Center: Search */}
-      <GlobalSearch />
+      <GlobalSearch isLeader={isLeader} />
 
-      {/* Right: CTA Creación Rápida + Configuración + Notificaciones + Avatar */}
-      <div className="flex items-center gap-4">
+      {/* Right: CTA Creación Rápida + Notificaciones */}
+      <div className="flex items-center gap-2 md:gap-4">
         {/* Menú de Creación Rápida */}
         <div className="relative" ref={quickMenuRef}>
           <button
             onClick={() => setIsQuickMenuOpen(!isQuickMenuOpen)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--brand-500)] px-4 text-sm font-medium text-white shadow-sm transition-all hover:bg-[var(--brand-600)] cursor-pointer"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--brand-500)] px-3 text-sm font-medium text-white shadow-sm transition-all hover:bg-[var(--brand-600)] cursor-pointer sm:px-4"
           >
             <Plus size={16} />
             <span>Crear</span>
@@ -143,37 +112,12 @@ export default function Header({ user }: HeaderProps) {
                 <Truck size={15} className="text-amber-500" />
                 <span>Nuevo pedido a la compañía</span>
               </Link>
-              <div className="my-1 border-t border-slate-100" />
-              <Link
-                href="/dashboard/collections"
-                onClick={() => setIsQuickMenuOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] transition-colors"
-              >
-                <CreditCard size={15} className="text-[#2563FF]" />
-                <span>Ver Cobros (Core)</span>
-              </Link>
             </div>
           )}
         </div>
 
-        <div className="h-11 w-px bg-white/10" />
-
-        {/* Configuración Rápida */}
-        <Link
-          href="/dashboard/settings"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-all duration-200 hover:bg-white/10 hover:text-white"
-          title="Configuración"
-        >
-          <Settings size={18} />
-        </Link>
-
         {/* Notificaciones */}
         <NotificationsDropdown />
-
-        {/* Avatar y Perfil */}
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/10 text-[11px] font-bold tracking-wider text-white shadow-sm ml-1">
-          {initials}
-        </div>
       </div>
     </header>
   )

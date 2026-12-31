@@ -34,7 +34,7 @@ export default async function CompleteProductsPage() {
     <QuoteShell
       title="Completar datos"
       subtitle="Con el costo y los puntos de cada producto, tu ganancia y tu meta salen completas"
-      back={{ href: '/dashboard/products', label: 'Productos', confirmLeave: true }}
+      back={{ href: '/dashboard/products', label: 'Precios y costos', confirmLeave: true }}
     >
       {error ? (
         <p>No se pudieron leer tus productos. Recarga la página.</p>
