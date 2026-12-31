@@ -1,5 +1,4 @@
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { BackNav, type BackTarget } from '@/components/layout/back-nav'
 
 /** Encabezado y ancho de las pantallas de una cotización. */
 export function QuoteShell({
@@ -10,15 +9,12 @@ export function QuoteShell({
 }: {
   title: string
   subtitle?: React.ReactNode
-  back: { href: string; label: string }
+  back: BackTarget
   children: React.ReactNode
 }) {
   return (
     <div className="dashboard-page animate-fade-in">
-      <Link href={back.href} className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary">
-        <ArrowLeft size={16} />
-        {back.label}
-      </Link>
+      <BackNav {...back} />
       <div className="page-header">
         <div>
           <h1 className="page-title">{title}</h1>
