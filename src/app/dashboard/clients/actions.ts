@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
@@ -16,9 +17,25 @@ function toNullable(value: string) {
   return value.trim() === '' ? null : value.trim()
 }
 
-export async function createClientAction(formData: FormData, options?: { skipRedirect?: boolean }) {
+export async function createClientAction(formData: FormData, options?: { skipRedirect?: boolean; id?: string }) {
   const business = await getActiveBusiness()
   const supabase = await createClient()
+
+  // Con id propio, repetir el intento tras un corte de conexión devuelve el mismo cliente en vez de duplicarlo.
+  const id = options?.id === undefined ? undefined : z.uuid().safeParse(options.id).data
+  if (options?.id !== undefined && !id) return { error: 'Datos inválidos' }
+  if (id) {
+    const { data: saved } = await supabase
+      .from('clients')
+      .select('id')
+      .eq('id', id)
+      .eq('business_id', business.id)
+      .maybeSingle()
+    if (saved) {
+      revalidatePath('/dashboard/clients')
+      return { success: true, id: saved.id }
+    }
+  }
 
   const limitError = await checkClientLimit(supabase, business)
   if (limitError) return limitError
@@ -44,6 +61,7 @@ export async function createClientAction(formData: FormData, options?: { skipRed
   const { data: client, error } = await supabase
     .from('clients')
     .insert({
+      id,
       business_id: business.id,
       name: data.name,
       phone: toNullable(data.phone ?? ''),

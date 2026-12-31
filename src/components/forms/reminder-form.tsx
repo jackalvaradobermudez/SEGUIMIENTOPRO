@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Calendar as CalendarIcon, Cake, Phone, RefreshCw, Bell, Loader2 } from 'lucide-react'
 import { reminderSchema, type ReminderFormData } from '@/lib/validations/reminder'
 import { createReminderAction } from '@/app/dashboard/calendar/actions'
-import { ClientCombobox, type ClientOption } from '@/components/forms/client-combobox'
+import { ClientCombobox, useNewClients, type ClientOption } from '@/components/forms/client-combobox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -44,7 +44,7 @@ export type ReminderClient = Pick<ClientOption, 'id' | 'name' | 'phone'>
 export type ReminderSale = { id: string; sale_number: number; client_id: string; sale_date: string; balance: number | null }
 
 export function ReminderForm({
-  clients,
+  clients: savedClients,
   sales,
   currency,
   defaultDate,
@@ -57,6 +57,7 @@ export function ReminderForm({
   onSuccess: () => void
 }) {
   const [isPending, startTransition] = useTransition()
+  const [clients, addClient] = useNewClients(savedClients)
 
   const form = useForm<ReminderFormData>({
     resolver: zodResolver(reminderSchema) as Resolver<ReminderFormData>,
@@ -200,7 +201,15 @@ export function ReminderForm({
                   </button>
                 )}
               </div>
-              <ClientCombobox clients={clients} value={field.value ?? ''} onSelect={(client) => selectClient(client.id)} />
+              <ClientCombobox
+                clients={clients}
+                value={field.value ?? ''}
+                onSelect={(client) => selectClient(client.id)}
+                onCreate={(client) => {
+                  addClient(client)
+                  selectClient(client.id)
+                }}
+              />
               <FormMessage />
             </FormItem>
           )}
