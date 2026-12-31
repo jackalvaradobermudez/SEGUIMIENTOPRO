@@ -260,7 +260,12 @@ export function ClientDetail({
           </Button>
         </div>
         <div className="max-w-xl">
-          <ClientForm clientId={client.id} defaultValues={defaultValues} groups={groups} />
+          <ClientForm
+            clientId={client.id}
+            defaultValues={defaultValues}
+            groups={groups}
+            onSuccess={() => setEditing(false)}
+          />
         </div>
       </div>
     )
