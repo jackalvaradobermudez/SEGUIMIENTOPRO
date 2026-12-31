@@ -10,6 +10,7 @@ import type { SaleFormData } from '@/lib/validations/sale'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import type { Metadata } from 'next'
+import { BackNav } from '@/components/layout/back-nav'
 
 export const metadata: Metadata = {
   title: 'Nueva venta — SeguimientoPro',
@@ -34,6 +35,7 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/sales" label="Ventas" />
       <div className="page-header">
         <div>
           <h1 className="page-title">Nueva venta</h1>

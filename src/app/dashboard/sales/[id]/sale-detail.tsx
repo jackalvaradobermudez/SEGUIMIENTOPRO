@@ -37,6 +37,7 @@ import { SaleProfitCard } from '@/components/sales/sale-profit-card'
 import type { SaleProfit } from '@/lib/profit'
 import { formatQuoteNumber } from '@/lib/quotes'
 import type { Database } from '@/types/database'
+import { BackNav } from '@/components/layout/back-nav'
 
 type Sale = Database['public']['Tables']['sales']['Row']
 type SaleItem = Database['public']['Tables']['sale_items']['Row']
@@ -119,6 +120,7 @@ export function SaleDetail({
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/sales" label="Ventas" />
       <div className="page-header">
         <div>
           <h1 className="page-title">Venta #{sale.sale_number}</h1>
@@ -199,8 +201,8 @@ export function SaleDetail({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="flex flex-col gap-8">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px] xl:grid-rows-[auto_1fr]">
+        <div className="flex flex-col gap-8 xl:row-span-2">
           <div>
             <h2 className="section-title mb-4">Productos</h2>
             <Table className="data-table max-sm:[&_:is(td,th)]:px-3!">
@@ -297,7 +299,7 @@ export function SaleDetail({
           </div>
         </div>
 
-        <div className="order-first flex flex-col gap-6 xl:order-none">
+        <div className="order-first xl:order-none">
           <div className="flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Total</span>
@@ -323,16 +325,17 @@ export function SaleDetail({
               </span>
             </div>
           </div>
-
-          {profit && (
-            <SaleProfitCard
-              saleId={sale.id}
-              profit={profit}
-              missingItems={items.filter((item) => item.unit_cost == null)}
-              currency={currency}
-            />
-          )}
         </div>
+
+        {/* En pantallas angostas va al final: con costos por completar es larga y taparía los productos. */}
+        {profit && (
+          <SaleProfitCard
+            saleId={sale.id}
+            profit={profit}
+            missingItems={items.filter((item) => item.unit_cost == null)}
+            currency={currency}
+          />
+        )}
       </div>
 
       <Dialog open={collectionOpen} onOpenChange={setCollectionOpen}>
