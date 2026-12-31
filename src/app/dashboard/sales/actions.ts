@@ -107,3 +107,31 @@ export async function cancelSaleAction(saleId: string, refunded: boolean | null)
   revalidatePath('/dashboard', 'layout')
   return { success: true }
 }
+
+const DELETE_ERRORS: Record<string, string> = {
+  delete_sale_missing: 'Esta venta ya no existe.',
+  delete_sale_unconfirmed: 'El número no coincide con el de la venta. Revísalo y vuelve a intentarlo.',
+}
+
+/** `confirmNumber` es obligatorio salvo que la venta esté cancelada y sin abonos. */
+export async function deleteSaleAction(
+  saleId: string,
+  confirmNumber: number | null,
+): Promise<{ error: string } | { success: true }> {
+  const business = await getActiveBusiness()
+  const supabase = await createClient()
+
+  const { error } = await supabase.rpc('delete_sale', {
+    p_sale_id: saleId,
+    p_business_id: business.id,
+    p_confirm_number: confirmNumber,
+  })
+
+  if (error) {
+    const known = Object.keys(DELETE_ERRORS).find((code) => error.message.includes(code))
+    return { error: known ? DELETE_ERRORS[known] : 'No se pudo eliminar la venta. Intenta de nuevo.' }
+  }
+
+  // Sin revalidar: refrescaría esta misma pantalla, que ya no existe. El componente navega a la lista.
+  return { success: true }
+}
