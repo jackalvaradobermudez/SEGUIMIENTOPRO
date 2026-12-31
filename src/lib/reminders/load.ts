@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { actionDateISO, todayISO } from '@/lib/time'
+import { loadRepurchaseContacts } from '@/lib/repurchase/load'
 import { shiftISO } from './collection-days'
 import { LOOKAHEAD_DAYS, WEEK_DAYS, planReminders, type Channel, type ClientReminder } from './plan'
 
@@ -34,7 +35,7 @@ export async function loadDueReminders(
   const clientIds = [...new Set(receivables.flatMap((r) => r.client_id ?? []))]
   if (clientIds.length === 0) return []
 
-  const [clients, consents, actions, reminders] = await Promise.all([
+  const [clients, consents, actions, reminders, repurchaseContacts] = await Promise.all([
     supabase
       .from('clients')
       .select('id, name, phone, email, consent_token')
@@ -52,6 +53,7 @@ export async function loadDueReminders(
       .select('keys')
       .in('client_id', clientIds)
       .order('created_at', { ascending: false }),
+    loadRepurchaseContacts(supabase, clientIds, business),
   ])
   // Sin alguno de estos datos no se puede saber si está permitido escribir.
   const failed = clients.error ?? consents.error ?? actions.error ?? reminders.error
@@ -62,13 +64,16 @@ export async function loadDueReminders(
 
   return planReminders({
     receivables,
-    contacts: actions.data!.map((a) => ({
-      clientId: a.client_id,
-      saleId: a.sale_id,
-      date: actionDateISO(a.action_date, business.timezone),
-      type: a.action_type,
-      promisedDate: a.promised_date,
-    })),
+    contacts: [
+      ...repurchaseContacts,
+      ...actions.data!.map((a) => ({
+        clientId: a.client_id,
+        saleId: a.sale_id,
+        date: actionDateISO(a.action_date, business.timezone),
+        type: a.action_type,
+        promisedDate: a.promised_date,
+      })),
+    ],
     sentKeys: new Set(reminders.data!.flatMap((r) => r.keys)),
     channel,
     today,

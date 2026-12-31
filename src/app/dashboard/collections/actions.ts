@@ -50,14 +50,18 @@ export async function undoReminderAction(reminderId: string) {
   return { success: true }
 }
 
-export async function revokeConsentAction(clientId: string, channel: 'whatsapp' | 'email') {
-  if (!['whatsapp', 'email'].includes(channel)) return { error: 'Canal inválido' }
+export async function revokeConsentAction(
+  clientId: string,
+  channel: 'whatsapp' | 'email',
+  purpose: 'payments' | 'products' = 'payments',
+) {
+  if (!['whatsapp', 'email'].includes(channel) || !['payments', 'products'].includes(purpose)) return { error: 'Canal inválido' }
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
   const { error } = await supabase
     .from('contact_consents')
-    .insert({ business_id: business.id, client_id: clientId, channel, granted: false, source: 'business' })
+    .insert({ business_id: business.id, client_id: clientId, channel, purpose, granted: false, source: 'business' })
   if (error) return { error: 'No se pudo retirar la autorización. Intenta de nuevo.' }
 
   revalidatePath('/dashboard', 'layout')

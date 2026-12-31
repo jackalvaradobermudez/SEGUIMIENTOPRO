@@ -65,6 +65,7 @@ import {
 } from "@/lib/installments";
 import { findShortages, formatUnits } from "@/lib/inventory";
 import { addDaysISO } from "@/lib/time";
+import { REPURCHASE_CART } from "@/lib/catalog-cart";
 import { takeCart } from "@/lib/use-catalog-cart";
 import { formatCurrency, formatDate, getPaymentMethodLabel } from "@/lib/utils";
 
@@ -89,7 +90,7 @@ type SaleFormProps = {
   today: string
   /** Cliente ya elegido al llegar desde su ficha. */
   initialClient?: ClientOption
-  /** Selección del catálogo que llegó en la dirección: al guardar se vacía. */
+  /** Selección del catálogo que llegó en la dirección: al guardar se vacía, salvo que venga de Recompras. */
   cart?: string
   initialItems?: SaleFormData['items']
   /** Borrador de la cuenta que se eligió abrir. */
@@ -257,7 +258,7 @@ function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftS
 
     // El borrador se elimina junto con el registro: nada debe volver a subirlo.
     await session.sync?.pause();
-    const restoreCart = cart ? takeCart(businessId) : undefined;
+    const restoreCart = cart && !cart.startsWith(REPURCHASE_CART) ? takeCart(businessId) : undefined;
     const result = await createSaleAction(saleId, sale, session.id).catch(() => ({
       error: "No se pudo confirmar la venta. Revisa tu conexión y toca «Registrar venta» otra vez; no se duplicará.",
     }));

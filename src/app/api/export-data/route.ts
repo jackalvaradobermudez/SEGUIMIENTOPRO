@@ -20,6 +20,7 @@ const BUSINESS_TABLES = {
   quotes: 'id',
   supplier_orders: 'id',
   reminders: 'id',
+  repurchase_followups: 'id',
   goals: 'id',
   program_periods: 'id',
   point_adjustments: 'id',

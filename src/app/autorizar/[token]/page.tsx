@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { consentText } from '@/lib/reminders/consent'
+import { consentText, productConsentText } from '@/lib/reminders/consent'
 import { ConsentForm } from './consent-form'
 import { getConsentClient } from './get-client'
 
 export const metadata: Metadata = {
-  title: 'Autorizar recordatorios de pago',
-  description: 'Elige por qué medio quieres recibir recordatorios de tus pagos.',
+  title: 'Elige qué mensajes recibir',
+  description: 'Elige qué mensajes quieres recibir y por qué medio.',
   robots: { index: false, follow: false },
   // El enlace identifica al cliente: no debe viajar a otros sitios.
   referrer: 'no-referrer',
@@ -22,17 +22,22 @@ export default async function ConsentPage({ params }: { params: Promise<{ token:
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <p className="text-sm font-semibold text-slate-500">{client.business.name}</p>
         <h1 className="mt-1 font-outfit text-2xl font-bold text-slate-900">
-          {client.firstName}, ¿por dónde te recordamos tus pagos?
+          {client.firstName}, ¿qué mensajes quieres recibir?
         </h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-slate-600">{consentText(client.business.name)}</p>
         {client.channels.length > 0 ? (
-          <ConsentForm token={token} channels={client.channels} />
+          <ConsentForm
+            token={token}
+            channels={client.channels}
+            products={client.products}
+            paymentsText={consentText(client.business.name)}
+            productsText={productConsentText(client.business.name)}
+          />
         ) : (
           <p className="mt-6 text-sm text-slate-600">{client.business.name} todavía no tiene tu teléfono ni tu correo.</p>
         )}
         <p className="mt-2 text-xs leading-relaxed text-slate-500">
           Máximo un mensaje al día, de lunes a viernes de 7 a. m. a 7 p. m. y sábados de 8 a. m. a 3 p. m., sin domingos ni
-          festivos (Ley 2300 de 2023). Si no marcas ningún medio, no recibirás recordatorios.
+          festivos (Ley 2300 de 2023). Si no marcas ningún medio, no recibirás mensajes.
         </p>
       </div>
       <p className="mt-4 text-center text-xs text-slate-500">

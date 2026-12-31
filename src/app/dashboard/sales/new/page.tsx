@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getSaleFormOptions } from '@/lib/supabase/sale-form-options'
 import { CartNotice } from '@/components/catalog/cart-notice'
-import { formatCartLines, matchCartLines, parseCartLines } from '@/lib/catalog-cart'
+import { REPURCHASE_CART, formatCartLines, matchCartLines, parseCartLines } from '@/lib/catalog-cart'
 import { SaleForm } from '@/components/forms/sale-form'
 import { todayISO } from '@/lib/time'
 import { isDraft, type Draft } from '@/lib/form-draft'
@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 }
 
 export default async function NewSalePage({ searchParams }: PageProps<'/dashboard/sales/new'>) {
-  const { items, client_id: clientId, borrador } = await searchParams
+  const { items, client_id: clientId, borrador, from } = await searchParams
+  const isRepurchase = from === 'recompra'
   const lines = parseCartLines(items)
   const business = await getActiveBusiness()
   const supabase = await createClient()
@@ -44,7 +45,7 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
       </div>
 
       <div className="max-w-4xl">
-        <CartNotice found={found.length} missing={missing} />
+        {!isRepurchase && <CartNotice found={found.length} missing={missing} />}
         <SaleForm
           key={openedDraft?.id ?? 'nueva'}
           openedDraft={openedDraft}
@@ -54,7 +55,7 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
           currency={business.currency}
           today={todayISO(business.timezone)}
           businessId={business.id}
-          cart={found.length > 0 ? formatCartLines(lines) : undefined}
+          cart={found.length > 0 ? `${isRepurchase ? REPURCHASE_CART : ''}${formatCartLines(lines)}` : undefined}
           initialItems={found.map(({ product, quantity }) => ({
             product_id: product.id,
             description: product.name,

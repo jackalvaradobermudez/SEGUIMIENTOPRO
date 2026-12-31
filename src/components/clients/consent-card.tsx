@@ -9,7 +9,13 @@ import { CHANNEL_LABEL, consentRequestMessage, consentUrl } from '@/lib/reminder
 import type { Channel } from '@/lib/reminders/plan'
 import { buildWhatsAppUrl, formatDate } from '@/lib/utils'
 
-export type ConsentStatus = { channel: Channel; granted: boolean; date: string }
+export type ConsentStatus = { purpose: 'payments' | 'products'; channel: Channel; granted: boolean; date: string }
+
+const OPTIONS = [
+  { purpose: 'payments', channel: 'whatsapp', label: `Pagos por ${CHANNEL_LABEL.whatsapp}` },
+  { purpose: 'payments', channel: 'email', label: 'Pagos por correo electrónico' },
+  { purpose: 'products', channel: 'whatsapp', label: `Productos por ${CHANNEL_LABEL.whatsapp}` },
+] as const
 
 export function ConsentCard({
   client,
@@ -22,9 +28,9 @@ export function ConsentCard({
 }) {
   const [pending, startTransition] = useTransition()
 
-  const revoke = (channel: Channel) =>
+  const revoke = ({ channel, purpose }: ConsentStatus) =>
     startTransition(async () => {
-      const result = await revokeConsentAction(client.id, channel)
+      const result = await revokeConsentAction(client.id, channel, purpose)
       if (result.error) toast.error(result.error)
       else toast.success('Autorización retirada')
     })
@@ -43,19 +49,19 @@ export function ConsentCard({
       id="client-consents"
       className="mb-8 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 text-sm"
     >
-      <h2 className="text-base font-bold">Autorización para recordatorios</h2>
-      <p className="mt-1 text-muted-foreground">El cliente decide desde su enlace. Sin su autorización no se le envían recordatorios.</p>
+      <h2 className="text-base font-bold">Autorización para escribirle</h2>
+      <p className="mt-1 text-muted-foreground">El cliente decide desde su enlace. Sin su autorización no se le envían recordatorios ni avisos.</p>
       <ul className="my-4 flex flex-col gap-2">
-        {(['whatsapp', 'email'] as const).map((channel) => {
-          const consent = consents.find((c) => c.channel === channel)
+        {OPTIONS.map(({ purpose, channel, label }) => {
+          const consent = consents.find((c) => c.channel === channel && c.purpose === purpose)
           return (
-            <li key={channel} className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+            <li key={label} className="flex min-h-9 flex-wrap items-center justify-between gap-2">
               <span>
-                <strong>{CHANNEL_LABEL[channel]}:</strong>{' '}
+                <strong>{label}:</strong>{' '}
                 {consent ? `${consent.granted ? 'autorizado' : 'no autorizado'} desde el ${formatDate(consent.date)}` : 'sin respuesta'}
               </span>
               {consent?.granted && (
-                <Button variant="outline" size="sm" disabled={pending} onClick={() => revoke(channel)}>
+                <Button variant="outline" size="sm" disabled={pending} onClick={() => revoke(consent)}>
                   Retirar
                 </Button>
               )}

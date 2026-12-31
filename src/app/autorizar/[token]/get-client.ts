@@ -16,11 +16,13 @@ export async function getConsentClient(token: string) {
   if (error) throw new Error(error.message)
   if (!client) return null
 
-  const [business, consents] = await Promise.all([
+  const [business, consents, productConsent] = await Promise.all([
     admin.from('businesses').select('id, name').eq('id', client.business_id).is('deleted_at', null).maybeSingle(),
     admin.from('v_client_consents').select('channel, granted').eq('client_id', client.id),
+    admin.from('v_product_consents').select('granted').eq('client_id', client.id).eq('channel', 'whatsapp').maybeSingle(),
   ])
-  if (business.error ?? consents.error) throw new Error((business.error ?? consents.error)!.message)
+  const failed = business.error ?? consents.error ?? productConsent.error
+  if (failed) throw new Error(failed.message)
   if (!business.data) return null
 
   const channels = (['whatsapp', 'email'] as const)
@@ -31,5 +33,8 @@ export async function getConsentClient(token: string) {
     }))
     .filter((c) => c.contact)
 
-  return { id: client.id, firstName: client.name.trim().split(/\s+/)[0], business: business.data, channels }
+  const phone = client.phone?.trim()
+  const products = phone ? { contact: phone, granted: productConsent.data?.granted ?? null } : null
+
+  return { id: client.id, firstName: client.name.trim().split(/\s+/)[0], business: business.data, channels, products }
 }
