@@ -1,11 +1,12 @@
 import { z } from 'zod'
+import { unitsSchema } from '@/lib/validations/sale'
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige una fecha')
 
 export const orderItemSchema = z.object({
   product_id: z.string().uuid('Selecciona un producto'),
   description: z.string(),
-  quantity: z.coerce.number().min(0.01, 'Debe ser mayor a 0'),
+  quantity: unitsSchema,
   unit_price: z.coerce.number().min(0, 'No puede ser negativo'),
   // Vacío es "no se conocen", distinto de 0.
   unit_points: z.preprocess(
@@ -36,6 +37,36 @@ export const orderSchema = z
   })
 
 export type OrderFormData = z.infer<typeof orderSchema>
+
+const importItemSchema = z
+  .object({
+    product_id: z.string().uuid().nullable(),
+    new_product: z
+      .object({
+        catalog_product_id: z.string().uuid().nullable(),
+        name: z.string().trim().min(1).max(200),
+        sku: z.string().max(40).nullable(),
+        category: z.string().max(100).nullable(),
+        price: z.number().positive('Escribe el precio a clientes de los productos nuevos'),
+        points: z.number().min(0).nullable(),
+      })
+      .nullable(),
+    link_sku: z.string().max(40).nullable(),
+    track_stock: z.boolean(),
+    quantity: unitsSchema,
+    unit_price: z.number().min(0),
+    unit_points: z.number().min(0),
+    from_set: z.boolean(),
+  })
+  .refine((item) => (item.product_id === null) !== (item.new_product === null), 'Falta elegir un producto')
+
+export const importOrderSchema = z.object({
+  company_number: z.string().regex(/^\d{1,20}$/),
+  order_date: isoDate,
+  discount_percent: z.number().min(0).max(99.99),
+  notes: z.string().max(500),
+  items: z.array(importItemSchema).min(1, 'No hay productos para cargar').max(300),
+})
 
 export const periodSchema = z
   .object({

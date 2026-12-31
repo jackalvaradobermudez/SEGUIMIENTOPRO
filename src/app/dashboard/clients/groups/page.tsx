@@ -5,6 +5,7 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { formatCurrency } from '@/lib/utils'
 import { DeleteGroupButton } from './delete-group-button'
 import type { Metadata } from 'next'
+import { BackNav } from '@/components/layout/back-nav'
 
 export const metadata: Metadata = {
   title: 'Grupos de clientes — SeguimientoPro',
@@ -38,6 +39,7 @@ export default async function ClientGroupsPage() {
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/clients" label="Clientes" />
       <div className="page-header">
         <div>
           <h1 className="page-title">Grupos de clientes</h1>

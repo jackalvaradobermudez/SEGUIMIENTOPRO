@@ -62,8 +62,9 @@ export default async function CalendarPage({
       .lt('due_date', monthEnd),
     supabase
       .from('collection_actions')
-      .select('id, promised_date, sale_id')
+      .select('id, promised_date, sale_id, sales!inner(id)')
       .eq('business_id', business.id)
+      .is('sales.deleted_at', null)
       .gte('promised_date', monthStart)
       .lt('promised_date', monthEnd),
   ])

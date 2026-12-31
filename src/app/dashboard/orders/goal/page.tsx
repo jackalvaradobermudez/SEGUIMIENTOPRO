@@ -35,7 +35,7 @@ export default async function GoalPage() {
     <QuoteShell
       title="Meta del trimestre"
       subtitle={!editing && latest ? 'Prepara el siguiente trimestre' : undefined}
-      back={{ href: '/dashboard/orders', label: 'Pedidos' }}
+      back={{ href: '/dashboard/orders', label: 'Pedidos', confirmLeave: true }}
     >
       <PeriodForm
         periodId={editing?.id ?? null}

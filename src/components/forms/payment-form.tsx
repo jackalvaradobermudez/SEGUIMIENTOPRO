@@ -120,7 +120,7 @@ export function PaymentForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Método de pago</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
+              <Select items={PAYMENT_METHOD_OPTIONS} value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger className="w-full">
                     <SelectValue />

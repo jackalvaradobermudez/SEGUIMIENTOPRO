@@ -128,7 +128,7 @@ export function ClientsTable({ clients, currency }: { clients: ClientRow[]; curr
             placeholder="Buscar por nombre, teléfono, email o empresa..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 h-12 rounded-2xl border border-slate-200 bg-white text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-border)] focus:bg-slate-50 transition-colors focus-visible:ring-0"
+            className="!pl-10 h-12 rounded-2xl border border-slate-200 bg-white text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-border)] focus:bg-slate-50 transition-colors focus-visible:ring-0"
             aria-label="Buscar clientes"
           />
         </div>

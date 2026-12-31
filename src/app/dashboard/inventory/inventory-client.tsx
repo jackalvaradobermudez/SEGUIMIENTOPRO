@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { ClipboardCheck, Package, ScanBarcode, Search, X } from 'lucide-react'
+import { ClipboardCheck, FileUp, Package, ScanBarcode, Search, X } from 'lucide-react'
 import { FindByCodeDialog } from '@/components/inventory/find-by-code-dialog'
 import { InventoryRow } from '@/components/inventory/inventory-row'
 import { StockHistory } from '@/components/inventory/stock-history'
@@ -83,10 +83,16 @@ export default function InventoryClient({
           <h1 className="page-title">Inventario</h1>
           <p className="page-subtitle">Busca un producto para ver cuánto tienes, cómo se mueve y qué te falta</p>
         </div>
-        <Link href="/dashboard/inventory/count" className="quick-link" id="camera-count">
-          <ClipboardCheck size={16} />
-          Contar con la cámara
-        </Link>
+        <div className="header-quick-links">
+          <Link href="/dashboard/orders/import" className="quick-link" id="import-order-button">
+            <FileUp size={16} />
+            Subir pedido en PDF
+          </Link>
+          <Link href="/dashboard/inventory/count" className="quick-link" id="camera-count">
+            <ClipboardCheck size={16} />
+            Contar con la cámara
+          </Link>
+        </div>
       </div>
 
       <div className="mb-5 flex gap-2">

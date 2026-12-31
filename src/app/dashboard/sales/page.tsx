@@ -4,6 +4,8 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { formatCurrency } from '@/lib/utils'
 import { todayISO as todayInTz, startOfMonthISO, startOfPrevMonthISO } from '@/lib/time'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
+import { isDraft } from '@/lib/form-draft'
+import { DRAFTS_KEY, type DraftRow } from './drafts'
 import SalesPageClient from './sales-page-client'
 import type { SaleRow } from '@/components/dashboard/sales-table-row'
 
@@ -33,7 +35,8 @@ function avatarColor(name: string): string {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length]
 }
 
-export default async function SalesPage() {
+export default async function SalesPage({ searchParams }: PageProps<'/dashboard/sales'>) {
+  const { ver } = await searchParams
   const business = await getActiveBusiness()
   const supabase = await createClient()
 
@@ -48,6 +51,7 @@ export default async function SalesPage() {
     { data: prevMonthSales },
     { data: prevMonthPayments },
     { data: overdueReceivables },
+    { data: draftRows },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -86,6 +90,12 @@ export default async function SalesPage() {
       .select('balance')
       .eq('business_id', business.id)
       .lt('due_date', today),
+    supabase
+      .from('sale_drafts')
+      .select('id, data, updated_at')
+      .eq('business_id', business.id)
+      .order('updated_at', { ascending: false })
+      .limit(100),
   ])
 
   const clientMap = new Map((clients ?? []).map((c) => [c.id, c]))
@@ -108,6 +118,23 @@ export default async function SalesPage() {
       balance: s.balance ?? 0,
       status: s.status,
     }
+  })
+
+  const editedAt = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: business.timezone })
+  const drafts: DraftRow[] = (draftRows ?? []).flatMap(({ id, data, updated_at }) => {
+    if (!isDraft(data)) return []
+    const items = data.values.items.filter((item) => item.description)
+    return [
+      {
+        id,
+        draft: data,
+        clientName: clientMap.get(data.values.client_id ?? '')?.name ?? null,
+        products: items.map((item) => item.description),
+        units: items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
+        total: data.total ?? 0,
+        editedAt: editedAt.format(new Date(updated_at)),
+      },
+    ]
   })
 
   const activeSales = sales.filter((s) => s.status !== 'cancelled')
@@ -144,5 +171,14 @@ export default async function SalesPage() {
     monthCollectedDelta: delta(monthCollected, prevMonthCollected),
   }
 
-  return <SalesPageClient sales={rows} currency={business.currency} kpis={kpis} />
+  return (
+    <SalesPageClient
+      sales={rows}
+      drafts={drafts}
+      businessId={business.id}
+      initialStatus={ver === 'borradores' ? DRAFTS_KEY : undefined}
+      currency={business.currency}
+      kpis={kpis}
+    />
+  )
 }
