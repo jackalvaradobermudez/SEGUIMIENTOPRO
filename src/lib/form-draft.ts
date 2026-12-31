@@ -14,6 +14,8 @@ export type Draft<V extends DraftValues = DraftValues> = {
   values: V
   /** El descuento sale del grupo del cliente y sigue al subtotal. */
   autoDiscount?: boolean
+  /** Porcentaje elegido a mano: también sigue al subtotal. */
+  discountPercent?: number
   /** Selección del catálogo que ya se sumó, para no sumarla otra vez al recargar. */
   cart?: string
   /** Lo que mostraba el total, para la lista de borradores. */
