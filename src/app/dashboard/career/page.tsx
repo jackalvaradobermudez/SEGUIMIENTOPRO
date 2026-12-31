@@ -27,7 +27,7 @@ export default async function CareerPage() {
     <QuoteShell
       title="Perfil de consultora"
       subtitle="Tu compañía, tu rango y tu estatus de actividad"
-      back={{ href: '/dashboard/settings', label: 'Configuración' }}
+      back={{ href: '/dashboard/settings', label: 'Configuración', confirmLeave: true }}
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <QuoteCard>

@@ -11,8 +11,10 @@ import { NotificationsSettingsCard } from '@/components/settings/notifications-s
 import { AuditLogSection } from '@/components/settings/audit-log-section'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PlanUpgradeSection } from '@/components/billing/plan-upgrade-section'
-import { UpgradeToProButton } from '@/components/billing/upgrade-to-pro-button'
+import { PlanPicker } from '@/components/billing/plan-picker'
+import { hasPaidAnnual } from '@/lib/pro-plans'
 import { canRenewPlan } from '@/lib/wompi/config'
+import { trialDaysLabel, trialState } from '@/lib/trial'
 import { formatDate } from '@/lib/utils'
 import { isEmailConfigured } from '@/lib/email/send'
 import { LogoutButton } from './logout-button'
@@ -24,9 +26,13 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const business = await getActiveBusiness()
+  const trial = trialState(business)
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
+
+  // Si no se puede leer, se muestra el precio normal: nunca uno menor al que se cobra.
+  const paidAnnualBefore = await hasPaidAnnual(supabase, business.id).catch(() => true)
 
   const { year, month } = currentYearMonth(business.timezone)
   const { data: goal } = await supabase
@@ -101,23 +107,25 @@ export default async function SettingsPage() {
           <CardContent>
             {business.plan === 'pro' ? (
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">Plan PRO</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{trial ? 'Prueba gratis de PRO' : 'Plan PRO'}</p>
                 <p className="text-sm text-[var(--text-secondary)]">
-                  {business.plan_expires_at
+                  {trial
+                    ? `${trialDaysLabel(trial.daysLeft)}. Termina el ${formatDate(trial.endsAt)} y no se cobra nada solo: si no pagas, pasas al plan Gratis y conservas tus datos.`
+                    : business.plan_expires_at
                     ? `Activo hasta ${formatDate(business.plan_expires_at)}`
                     : 'Activo — sin límites.'}
                 </p>
                 {canRenewPlan(business.plan_expires_at) && (
                   <div className="mt-3 flex flex-col items-start gap-2">
                     <p className="text-sm text-[var(--text-secondary)]">
-                      Al renovar se suman 30 días a los que te quedan.
+                      {trial ? 'Al pagar' : 'Al renovar'} se suman los días nuevos a los que te quedan.
                     </p>
-                    <UpgradeToProButton label="Renovar PRO" />
+                    <PlanPicker label={trial ? 'Activar PRO' : 'Renovar PRO'} paidAnnualBefore={paidAnnualBefore} />
                   </div>
                 )}
               </div>
             ) : (
-              <PlanUpgradeSection />
+              <PlanUpgradeSection trialEndedOn={trial?.endsAt} paidAnnualBefore={paidAnnualBefore} />
             )}
           </CardContent>
         </Card>

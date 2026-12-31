@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/form'
 import { PhotoField } from '@/components/products/photo-field'
 import { uploadProductPhoto } from '@/lib/upload-product-photo'
+import { estimateDuration } from '@/lib/repurchase/duration'
 import { UNIT_OPTIONS } from '@/lib/constants'
 
 type ProductFormProps = {
@@ -67,6 +68,7 @@ export function ProductForm({
       default_price: 0,
       cost_price: undefined,
       points: undefined,
+      repurchase_days: undefined,
       unit: 'unidad',
       lot: '',
       expiry_date: '',
@@ -81,6 +83,9 @@ export function ProductForm({
   const stockIsLive = isEditing && !!defaultValues?.track_stock
   const trackStock = useWatch({ control: form.control, name: 'track_stock' })
 
+  const [name, category] = useWatch({ control: form.control, name: ['name', 'category'] })
+  const estimatedDays = estimateDuration(name, category ?? null)
+
   async function onSubmit(values: ProductFormData) {
     setSubmitting(true)
 
@@ -92,6 +97,7 @@ export function ProductForm({
     formData.set('default_price', String(values.default_price))
     formData.set('cost_price', values.cost_price != null ? String(values.cost_price) : '')
     formData.set('points', values.points != null ? String(values.points) : '')
+    formData.set('repurchase_days', values.repurchase_days != null ? String(values.repurchase_days) : '')
     formData.set('unit', values.unit)
     formData.set('lot', values.lot ?? '')
     formData.set('expiry_date', values.expiry_date ?? '')
@@ -265,6 +271,32 @@ export function ProductForm({
             )}
           />
         </div>
+
+        <FormField
+          control={form.control}
+          name="repurchase_days"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Días que dura una unidad</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={0}
+                  max={730}
+                  className="sm:w-56"
+                  placeholder={estimatedDays ? `Estimado: ${estimatedDays}` : 'Sin aviso'}
+                  {...field}
+                  value={field.value ?? ''}
+                />
+              </FormControl>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Sirve para avisarte cuándo ofrecerlo de nuevo.{' '}
+                {estimatedDays ? 'Vacío usa el estimado; con 0 no se avisa.' : 'Vacío o con 0 no se avisa.'}
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         {showPoints && (
           <FormField

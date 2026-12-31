@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ClientForm } from '@/components/forms/client-form'
 import type { Metadata } from 'next'
+import { BackNav } from '@/components/layout/back-nav'
 
 export const metadata: Metadata = {
   title: 'Nuevo cliente — SeguimientoPro',
@@ -20,6 +21,7 @@ export default async function NewClientPage() {
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/clients" label="Clientes" confirmLeave />
       <div className="page-header">
         <div>
           <h1 className="page-title">Nuevo cliente</h1>

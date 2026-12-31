@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Plus, Truck } from 'lucide-react'
+import { FileUp, Plus, Truck } from 'lucide-react'
 import { StatusCard } from '@/components/career/career-cards'
 import { MonthCard } from '@/components/career/month-card'
 import { AdjustmentsCard } from '@/components/orders/adjustments-card'
@@ -52,6 +52,10 @@ export default async function OrdersPage() {
           <p className="page-subtitle">Registra lo que compras: actualiza tus existencias, tus costos y tus puntos</p>
         </div>
         <div className="header-quick-links">
+          <Link href="/dashboard/orders/import" className="quick-link" id="import-order-button">
+            <FileUp size={16} />
+            Subir pedido en PDF
+          </Link>
           <Link href="/dashboard/orders/new" className="quick-link" id="new-order-button">
             <Plus size={16} />
             Nuevo pedido
@@ -78,8 +82,8 @@ export default async function OrdersPage() {
             ) : (
               <>
                 <p>Aún no tienes pedidos registrados.</p>
-                <Link href="/dashboard/orders/new" className="placeholder-cta">
-                  Registrar mi primer pedido
+                <Link href="/dashboard/orders/import" className="placeholder-cta">
+                  Subir el PDF de mi pedido
                 </Link>
               </>
             )}

@@ -21,11 +21,13 @@ import {
   Truck,
   Boxes,
   Columns3,
+  Repeat,
   UsersRound
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSidebar } from '@/components/layout/sidebar-provider'
 import { formatDate } from '@/lib/utils'
+import { trialDaysLabel } from '@/lib/trial'
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -39,6 +41,7 @@ const NAV = [
   { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
   { href: '/dashboard/pipeline', label: 'Pipeline', icon: Columns3 },
   { href: '/dashboard/collections', label: 'Cobros', icon: CreditCard, badge: 'CORE' },
+  { href: '/dashboard/repurchases', label: 'Recompras', icon: Repeat },
   { href: '/dashboard/calendar', label: 'Calendario', icon: Calendar },
   { href: '/dashboard/reports', label: 'Reportes', icon: BarChart3 },
   { href: '/dashboard/documents', label: 'Documentos', icon: FileText },
@@ -49,10 +52,12 @@ export default function Sidebar({
   plan,
   planExpiresAt,
   showUnit,
+  trialDaysLeft,
 }: {
   plan: string
   planExpiresAt: string | null
   showUnit: boolean
+  trialDaysLeft: number | null
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -171,9 +176,11 @@ export default function Sidebar({
                     <p className="text-sm font-semibold text-slate-900">{plan === 'pro' ? 'Plan PRO' : 'Plan Gratis'}</p>
                     <p className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
                       <span className={`h-1.5 w-1.5 rounded-full ${plan === 'pro' ? 'bg-green-500' : 'bg-slate-400'}`} />
-                      {plan === 'pro' && planExpiresAt
-                        ? `Hasta ${formatDate(planExpiresAt)}`
-                        : 'Actualiza a PRO'}
+                      {trialDaysLeft != null
+                        ? trialDaysLabel(trialDaysLeft)
+                        : plan === 'pro'
+                          ? planExpiresAt ? `Hasta ${formatDate(planExpiresAt)}` : 'Sin vencimiento'
+                          : 'Actualiza a PRO'}
                     </p>
                   </div>
                 </div>

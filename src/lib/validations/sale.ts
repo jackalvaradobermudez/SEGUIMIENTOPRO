@@ -1,10 +1,13 @@
 import { z } from 'zod'
 import { MAX_INSTALLMENTS } from '@/lib/installments'
 
+/** Siempre se vende y se pide por unidades enteras. */
+export const unitsSchema = z.coerce.number('Escribe la cantidad').int('Solo unidades enteras').min(1, 'Mínimo 1')
+
 export const saleItemSchema = z.object({
   product_id: z.string().uuid().optional(),
   description: z.string().min(1, 'Descripción requerida'),
-  quantity: z.coerce.number().min(0.01, 'Cantidad debe ser mayor a 0'),
+  quantity: unitsSchema,
   unit_price: z.coerce.number().min(0, 'Precio no puede ser negativo'),
 })
 

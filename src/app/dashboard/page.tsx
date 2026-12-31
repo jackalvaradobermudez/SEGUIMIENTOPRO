@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Users, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
+import { TrialNotice } from '@/components/billing/trial-notice'
+import { trialState } from '@/lib/trial'
 import { todayISO as todayInTz, startOfMonthISO, startOfPrevMonthISO, currentYearMonth } from '@/lib/time'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { loadBrokenPromises } from '@/lib/promises'
@@ -12,10 +14,12 @@ import { CollectionFocus } from '@/components/dashboard/collection-focus'
 import { PortfolioHealth } from '@/components/dashboard/portfolio-health'
 import { MonthlyProgress } from '@/components/dashboard/monthly-progress'
 import { MonthlyProfit } from '@/components/dashboard/monthly-profit'
+import { DueRepurchases } from '@/components/dashboard/due-repurchases'
 import { OpenQuotes } from '@/components/dashboard/open-quotes'
 import { StatusCard } from '@/components/career/career-cards'
 import { MonthCard } from '@/components/career/month-card'
 import { QuarterCard } from '@/components/orders/quarter-card'
+import { loadRepurchases } from '@/lib/repurchase/load'
 import { getCareer } from '@/lib/supabase/get-career'
 import { getQuarters } from '@/lib/supabase/get-quarter'
 import { summarizeProfit } from '@/lib/profit'
@@ -211,10 +215,18 @@ export default async function DashboardPage() {
     .order('status', { ascending: true })
     .order('valid_until', { ascending: true })
 
-  const [{ quarters, current: currentQuarter }, career] = await Promise.all([
+  const [{ quarters, current: currentQuarter }, career, repurchases] = await Promise.all([
     getQuarters(supabase, business.id, todayISO),
     getCareer(supabase, business.id, todayISO),
+    // Sin esta tarjeta el resto del panel sigue sirviendo.
+    loadRepurchases(supabase, business).catch((error: unknown) => {
+      console.error('[repurchases]', error instanceof Error ? error.message : error)
+      return null
+    }),
   ])
+
+  // Solo a quien se le puede escribir hoy o pedir la autorización.
+  const reachable = (repurchases?.due ?? []).filter((r) => r.consent !== false && !r.block && r.client.phone?.trim())
 
   // RPC not yet in generated types; query directly for clients with recent actions
   const { data: recentActions } = await supabase
@@ -357,6 +369,8 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      <TrialNotice trial={trialState(business)} />
+
       <CriticalAlerts
         data={{
           brokenPromisesCount: brokenCount,
@@ -382,6 +396,11 @@ export default async function DashboardPage() {
         />
 
         <div className="flex flex-col gap-8">
+          {reachable.length > 0 && (
+            <DueRepurchases
+              clients={reachable.map((r) => ({ id: r.client.id, name: r.client.name, products: r.items.map((i) => i.name) }))}
+            />
+          )}
           {quarters.length > 0 && <QuarterCard current={currentQuarter} latest={quarters[0]} />}
           {career && <MonthCard career={career} currency={business.currency} />}
           {career && <StatusCard career={career} linkToProfile />}

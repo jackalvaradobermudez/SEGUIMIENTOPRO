@@ -46,6 +46,7 @@ import {
 import { SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
 import type { ClientFormData } from '@/lib/validations/client'
 import type { Database } from '@/types/database'
+import { BackNav } from '@/components/layout/back-nav'
 
 // Tipos derivados del schema real (nullable donde el schema lo dice)
 type Client = Database['public']['Tables']['clients']['Row']
@@ -260,7 +261,12 @@ export function ClientDetail({
           </Button>
         </div>
         <div className="max-w-xl">
-          <ClientForm clientId={client.id} defaultValues={defaultValues} groups={groups} />
+          <ClientForm
+            clientId={client.id}
+            defaultValues={defaultValues}
+            groups={groups}
+            onSuccess={() => setEditing(false)}
+          />
         </div>
       </div>
     )
@@ -268,6 +274,7 @@ export function ClientDetail({
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/clients" label="Clientes" />
       <div className="page-header">
         <div>
           <h1 className="page-title">{client.name}</h1>

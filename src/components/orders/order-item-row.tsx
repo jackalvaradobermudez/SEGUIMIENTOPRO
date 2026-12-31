@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { Control } from 'react-hook-form'
 import { ChevronsUpDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ProductSearchList } from '@/components/products/product-search-list'
+import { PRODUCT_LIST_WIDTH, ProductSearchList } from '@/components/products/product-search-list'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -12,9 +12,9 @@ import type { OrderProduct } from '@/lib/supabase/get-order'
 import type { OrderFormData } from '@/lib/validations/order'
 
 const NUMBERS = [
-  { name: 'quantity', label: 'Cantidad', min: 0.01 },
-  { name: 'unit_price', label: 'Precio a clientes', min: 0 },
-  { name: 'unit_points', label: 'Puntos c/u', min: 0 },
+  { name: 'quantity', label: 'Cantidad', min: 1, step: 1 },
+  { name: 'unit_price', label: 'Precio a clientes', min: 0, step: 0.01 },
+  { name: 'unit_points', label: 'Puntos c/u', min: 0, step: 0.01 },
 ] as const
 
 export function OrderItemRow({
@@ -63,7 +63,7 @@ export function OrderItemRow({
                   />
                   <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0">
+                <PopoverContent align="start" className={PRODUCT_LIST_WIDTH}>
                   <ProductSearchList
                     products={products}
                     currency={currency}
@@ -84,7 +84,7 @@ export function OrderItemRow({
         </Button>
       </div>
       <div className="grid grid-cols-[4fr_6fr_4fr] items-start gap-2 sm:gap-3">
-        {NUMBERS.map(({ name, label, min }) => (
+        {NUMBERS.map(({ name, label, min, step }) => (
           <FormField
             key={name}
             control={control}
@@ -93,7 +93,7 @@ export function OrderItemRow({
               <FormItem className="min-w-0">
                 <FormLabel className="text-xs text-muted-foreground">{label}</FormLabel>
                 <FormControl>
-                  <Input type="number" min={min} step="0.01" {...field} value={field.value ?? ''} />
+                  <Input type="number" min={min} step={step} {...field} value={field.value ?? ''} />
                 </FormControl>
                 <FormMessage />
               </FormItem>

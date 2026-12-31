@@ -69,7 +69,7 @@ export default async function ClientDetailPage({
 
   const saleIds = sales.map((s) => s.id)
 
-  const [{ data: payments }, { data: collectionActions }, { data: reminders }, { data: consents }] =
+  const [{ data: payments }, { data: collectionActions }, { data: reminders }, { data: consents }, { data: productConsents }] =
     await Promise.all([
       supabase
         .from('payments')
@@ -81,7 +81,7 @@ export default async function ClientDetailPage({
       supabase
         .from('collection_actions')
         .select('*')
-        .eq('client_id', client.id)
+        .in('sale_id', saleIds.length > 0 ? saleIds : ['00000000-0000-0000-0000-000000000000'])
         .eq('business_id', business.id)
         .order('action_date', { ascending: false }),
       supabase
@@ -92,6 +92,10 @@ export default async function ClientDetailPage({
         .order('remind_at', { ascending: false }),
       supabase
         .from('v_client_consents')
+        .select('channel, granted, created_at')
+        .eq('client_id', client.id),
+      supabase
+        .from('v_product_consents')
         .select('channel, granted, created_at')
         .eq('client_id', client.id),
     ])
@@ -178,7 +182,11 @@ export default async function ClientDetailPage({
       whatsAppMessage={whatsAppMessage}
       groups={groups ?? []}
       groupName={groupName}
-      consents={(consents ?? []).map((c) => ({
+      consents={[
+        ...(consents ?? []).map((c) => ({ ...c, purpose: 'payments' as const })),
+        ...(productConsents ?? []).map((c) => ({ ...c, purpose: 'products' as const })),
+      ].map((c) => ({
+        purpose: c.purpose,
         channel: c.channel as ConsentStatus['channel'],
         granted: c.granted === true,
         date: c.created_at!,

@@ -33,9 +33,13 @@ export default function TerminosPage() {
 
       <LegalSection title="4. Planes, precios y facturación">
         <p>
-          El plan PRO se cobra mensualmente a través de Wompi. Los precios pueden cambiar con aviso
-          previo. Puedes cancelar tu plan PRO en cualquier momento desde Configuración; el acceso PRO
-          se mantiene hasta el final del periodo ya pagado.
+          Cada cuenta nueva incluye 30 días de prueba del plan PRO, sin medio de pago. Al terminar, si
+          no pagas, la cuenta pasa al plan Gratis y conserva sus datos. El plan PRO se paga por
+          periodos de un mes o de un año a través de Wompi, sin cobros automáticos.
+          El precio de lanzamiento del plan anual vale solo para el primer año de cada negocio; las
+          renovaciones anuales pagan el precio normal, que se muestra antes de pagar. Los precios pueden cambiar con aviso
+          previo. Para dejar el plan PRO basta con no renovarlo: el acceso se mantiene hasta el final del
+          periodo ya pagado.
         </p>
       </LegalSection>
 

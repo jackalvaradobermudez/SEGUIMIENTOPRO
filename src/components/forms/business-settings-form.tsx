@@ -114,7 +114,7 @@ export function BusinessSettingsForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Moneda</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select items={CURRENCIES} value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona moneda" />
@@ -139,7 +139,7 @@ export function BusinessSettingsForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Zona horaria</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select items={TIMEZONES} value={field.value} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona zona horaria" />

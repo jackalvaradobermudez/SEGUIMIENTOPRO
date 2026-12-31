@@ -2,8 +2,6 @@ import crypto from 'crypto'
 
 export const WOMPI_PUBLIC_KEY = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY
 
-export const PRO_PLAN_PRICE_COP = 29_900
-
 const DAY_MS = 86_400_000
 
 /** Nuevo vencimiento al pagar: renovar antes de tiempo no pierde los días que quedan. */

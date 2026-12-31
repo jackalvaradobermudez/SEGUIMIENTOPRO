@@ -37,14 +37,15 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
+import { ANNUAL_LAUNCH_PRICE, ANNUAL_PRICE, MONTHLY_PRICE } from '@/lib/pro-plans'
 import { POST } from './route'
 
 const secret = 'secreto_de_prueba'
 const DAY = 86_400_000
 
 /** Un evento con la forma que documenta Wompi: `timestamp` en el primer nivel. */
-function send({ status = 'APPROVED', ageMs = 0, reference = 'ref-1' } = {}) {
-  const transaction = { id: '1-2-3', reference, status, amount_in_cents: 2_990_000, currency: 'COP' }
+function send({ status = 'APPROVED', ageMs = 0, reference = 'ref-1', amount = MONTHLY_PRICE * 100 } = {}) {
+  const transaction = { id: '1-2-3', reference, status, amount_in_cents: amount, currency: 'COP' }
   const timestamp = Math.floor((Date.now() - ageMs) / 1000)
   const checksum = crypto
     .createHash('sha256')
@@ -76,6 +77,22 @@ describe('Wompi webhook', () => {
     expect(db.payment_transactions.status).toBe('approved')
     expect(db.businesses.plan).toBe('pro')
     expect(daysLeft()).toBe(30)
+  })
+
+  it('adds a year for either annual price, keeping the trial days left', async () => {
+    db.businesses = { id: 'b', plan: 'pro', plan_expires_at: new Date(Date.now() + 10 * DAY).toISOString() }
+    await send({ amount: ANNUAL_LAUNCH_PRICE * 100 })
+    expect(daysLeft()).toBe(375)
+
+    db.payment_transactions = { ...db.payment_transactions, status: 'pending' }
+    await send({ amount: ANNUAL_PRICE * 100 })
+    expect(daysLeft()).toBe(740)
+  })
+
+  it('ignores an amount that is not the price of a plan', async () => {
+    await send({ amount: 100 })
+    expect(db.businesses.plan).toBe('free')
+    expect(db.payment_transactions.status).toBe('pending')
   })
 
   it('accepts the last retry, 24 hours later', async () => {

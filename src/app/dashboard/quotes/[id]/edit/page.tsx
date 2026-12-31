@@ -19,11 +19,12 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
     <QuoteShell
       title={`Editar cotización ${formatQuoteNumber(quote.number)}`}
       subtitle={quote.status === 'sent' ? 'Al guardar vuelve a borrador, para que envíes la versión nueva' : undefined}
-      back={{ href: `/dashboard/quotes/${id}`, label: 'Volver a la cotización' }}
+      back={{ href: `/dashboard/quotes/${id}`, label: 'Volver a la cotización', confirmLeave: true }}
     >
       <QuoteForm
         {...options}
         quoteId={id}
+        businessId={business.id}
         today={today}
         currency={business.currency}
         defaultValues={{

@@ -4,6 +4,7 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { ProductForm } from '@/components/forms/product-form'
 import { usesPoints } from '@/lib/supabase/get-quarter'
 import type { Metadata } from 'next'
+import { BackNav } from '@/components/layout/back-nav'
 
 export const metadata: Metadata = { title: 'Editar producto — SeguimientoPro' }
 
@@ -19,7 +20,7 @@ export default async function EditProductPage({
   const showPoints = await usesPoints(supabase, business.id)
   const { data: product } = await supabase
     .from('products')
-    .select('id, name, description, category, sku, default_price, cost_price, cost_is_estimated, points, unit, lot, expiry_date, track_stock, stock, stock_minimum, image_url, catalog_products(image_url)')
+    .select('id, name, description, category, sku, default_price, cost_price, cost_is_estimated, points, repurchase_days, unit, lot, expiry_date, track_stock, stock, stock_minimum, image_url, catalog_products(image_url)')
     .eq('id', id)
     .eq('business_id', business.id)
     .is('deleted_at', null)
@@ -29,6 +30,7 @@ export default async function EditProductPage({
 
   return (
     <div className="dashboard-page animate-fade-in">
+      <BackNav href="/dashboard/products" label="Productos" confirmLeave />
       <div className="page-header">
         <div>
           <h1 className="page-title">Editar producto</h1>
@@ -52,6 +54,7 @@ export default async function EditProductPage({
             default_price: product.default_price,
             cost_price: product.cost_price || undefined,
             points: product.points ?? undefined,
+            repurchase_days: product.repurchase_days ?? undefined,
             unit: product.unit,
             lot: product.lot ?? '',
             expiry_date: product.expiry_date ?? '',

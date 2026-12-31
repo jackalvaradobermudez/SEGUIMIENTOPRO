@@ -33,7 +33,7 @@ const LINE_GAP = 100
 const SWATCH = 80
 
 /** Une las palabras de un mismo renglón y separa las columnas. */
-function toLines(texts: PdfText[]): PdfText[] {
+export function toLines(texts: PdfText[], wordGap = WORD_GAP): PdfText[] {
   const rows: PdfText[][] = []
   for (const text of texts.filter((t) => t.text.trim()).sort((a, b) => a.y - b.y || a.x - b.x)) {
     const row = rows.at(-1)
@@ -44,7 +44,7 @@ function toLines(texts: PdfText[]): PdfText[] {
     const lines: PdfText[] = []
     for (const { text, x, y, width } of row.sort((a, b) => a.x - b.x)) {
       const last = lines.at(-1)
-      if (last && x - (last.x + last.width) < WORD_GAP) {
+      if (last && x - (last.x + last.width) < wordGap) {
         const space = x - (last.x + last.width) > 1 || /\s$/.test(last.text) || /^\s/.test(text) ? ' ' : ''
         last.text = `${last.text.trimEnd()}${space}${text.trimStart()}`
         last.width = x + width - last.x
@@ -62,7 +62,7 @@ function readPrice(text: string): number | null {
 
 const isDetail = (text: string) => /^(\$|Puntos:|Cantidad|SKU:|Sin Stock|\d+$)/i.test(text.trim())
 
-function cleanName(lines: string[]): string {
+export function cleanName(lines: string[]): string {
   return lines
     .join(' ')
     // La página recorta los nombres largos con «…» y les suma avisos y ofertas.
