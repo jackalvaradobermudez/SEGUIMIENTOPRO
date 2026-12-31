@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   Clock,
   DollarSign,
-  ArrowRight,
   CreditCard,
 } from 'lucide-react'
 import { formatCurrency, formatDate, daysBetween } from '@/lib/utils'
@@ -158,10 +157,6 @@ export default async function CollectionsPage() {
           <h1 className="page-title">Cobros</h1>
           <p className="page-subtitle">Tu centro de cobro diario</p>
         </div>
-        <Link href="/dashboard/collections/aging" id="view-aging-report" className="quick-link">
-          <ArrowRight size={16} />
-          Ver cartera por edades
-        </Link>
       </div>
 
       {hasOverdue && (
@@ -171,7 +166,7 @@ export default async function CollectionsPage() {
           <AlertDescription className="flex items-center gap-2">
             Tienes {formatCurrency(totalOverdue, business.currency)} en cartera vencida.
             <Link href="/dashboard/collections/aging" className="font-medium underline underline-offset-2">
-              Ver por edades →
+              Ver por antigüedad →
             </Link>
           </AlertDescription>
         </Alert>

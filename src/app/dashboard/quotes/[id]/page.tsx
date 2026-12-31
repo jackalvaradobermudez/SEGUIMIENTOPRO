@@ -65,7 +65,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
               {profit == null || quote.cost == null ? (
                 <p className="text-[var(--text-secondary)]">
                   Falta el costo de algún producto, así que no podemos calcular tu ganancia. Agrégalo en{' '}
-                  <Link href="/dashboard/products" className="text-primary">Productos</Link>.
+                  <Link href="/dashboard/products" className="text-primary">Precios y costos</Link>.
                 </p>
               ) : (
                 <>

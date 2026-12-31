@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ChevronDown, ChevronUp, FileText, Package, ShoppingBag } from 'lucide-react'
 import { toast } from 'sonner'
 import { addCatalogProductsAction } from '@/app/dashboard/catalog/actions'
@@ -27,6 +27,8 @@ export function CartBar() {
   const [open, setOpen] = useState(false)
   const [working, startWorking] = useTransition()
   const router = useRouter()
+  // En el catálogo, y no en el detalle, abajo están las secciones de la app.
+  const aboveNav = usePathname() === '/dashboard/catalog'
 
   const chosen = useMemo(
     () => items.filter((item) => cart[item.id]).map((item) => ({ item, quantity: cart[item.id] })),
@@ -86,7 +88,7 @@ export function CartBar() {
       <section
         aria-label="Tu selección"
         id="catalog-selection"
-        className="fixed bottom-3 left-3 right-3 z-30 flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-lg md:bottom-4 md:left-[calc(var(--sidebar-width)+3rem)] md:right-12"
+        className={`fixed ${aboveNav ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]' : 'bottom-3'} left-3 right-3 z-30 flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-white p-4 shadow-lg md:bottom-4 md:left-[calc(var(--sidebar-width)+3rem)] md:right-12`}
       >
         {open && (
           <>

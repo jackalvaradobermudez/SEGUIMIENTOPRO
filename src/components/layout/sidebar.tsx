@@ -2,51 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { 
-  Crown, 
-  LogOut, 
-  ChevronLeft, 
-  ChevronRight,
-  LayoutDashboard, 
-  Users, 
-  Package, 
-  ShoppingCart, 
-  CreditCard, 
-  Calendar, 
-  BarChart3, 
-  Settings,
-  FileText,
-  ClipboardList,
-  Store,
-  Truck,
-  Boxes,
-  Columns3,
-  Repeat,
-  UsersRound
-} from 'lucide-react'
+import { Crown, LogOut, ChevronLeft, ChevronRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useSidebar } from '@/components/layout/sidebar-provider'
+import { SECTION_ICONS } from '@/components/layout/section-icons'
+import { SECTIONS, sectionOf, visibleTabs } from '@/lib/navigation'
 import { formatDate } from '@/lib/utils'
 import { trialDaysLabel } from '@/lib/trial'
-
-const NAV = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/clients', label: 'Clientes', icon: Users },
-  { href: '/dashboard/products', label: 'Productos', icon: Package },
-  { href: '/dashboard/inventory', label: 'Inventario', icon: Boxes },
-  { href: '/dashboard/catalog', label: 'Catálogo', icon: Store },
-  { href: '/dashboard/orders', label: 'Pedidos', icon: Truck },
-  { href: '/dashboard/unit', label: 'Mi unidad', icon: UsersRound, leadersOnly: true },
-  { href: '/dashboard/quotes', label: 'Cotizaciones', icon: ClipboardList },
-  { href: '/dashboard/sales', label: 'Ventas', icon: ShoppingCart },
-  { href: '/dashboard/pipeline', label: 'Pipeline', icon: Columns3 },
-  { href: '/dashboard/collections', label: 'Cobros', icon: CreditCard, badge: 'CORE' },
-  { href: '/dashboard/repurchases', label: 'Recompras', icon: Repeat },
-  { href: '/dashboard/calendar', label: 'Calendario', icon: Calendar },
-  { href: '/dashboard/reports', label: 'Reportes', icon: BarChart3 },
-  { href: '/dashboard/documents', label: 'Documentos', icon: FileText },
-  { href: '/dashboard/settings', label: 'Configuración', icon: Settings },
-]
 
 export default function Sidebar({
   plan,
@@ -64,10 +26,7 @@ export default function Sidebar({
   const supabase = createClient()
   const { isCollapsed, toggleSidebar, isMobileOpen, closeMobileSidebar } = useSidebar()
 
-  function isActive(href: string) {
-    if (href === '/dashboard') return pathname === '/dashboard'
-    return pathname.startsWith(href)
-  }
+  const current = sectionOf(pathname)?.key
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -96,7 +55,7 @@ export default function Sidebar({
         {/* Botón Toggle Flotante */}
         <button
           onClick={toggleSidebar}
-          className="absolute -right-3.5 top-12 z-50 flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-300 hover:scale-105 hover:bg-slate-50 hover:text-brand-500 cursor-pointer"
+          className="absolute -right-3.5 top-12 z-50 hidden h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-300 hover:scale-105 hover:bg-slate-50 hover:text-brand-500 cursor-pointer md:flex"
           aria-label={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
         >
           {isCollapsed ? <ChevronRight size={14} strokeWidth={2.5} /> : <ChevronLeft size={14} strokeWidth={2.5} />}
@@ -120,38 +79,30 @@ export default function Sidebar({
 
           {/* Nav */}
           <nav className="flex flex-col gap-1 w-full">
-            {NAV.filter((item) => showUnit || !item.leadersOnly).map((item) => {
-              const active = isActive(item.href)
-              const Icon = item.icon
+            {SECTIONS.map((section) => {
+              const active = section.key === current
+              const Icon = SECTION_ICONS[section.key]
               return (
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  key={section.key}
+                  href={visibleTabs(section, showUnit)[0].href}
                   onClick={closeMobileSidebar}
-                  className={`group relative flex h-10 items-center rounded-lg transition-all duration-200 ${
+                  aria-current={active ? 'true' : undefined}
+                  className={`group relative flex h-11 items-center rounded-lg transition-all duration-200 ${
                     !isCollapsed ? 'gap-3 px-3 w-full' : 'justify-center px-0 w-full'
                   } ${
                     active
                       ? 'bg-[#EFF4FF] text-[#2563FF] font-semibold'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                  } text-sm`}
-                  title={isCollapsed ? item.label : undefined}
+                  } text-[15px] ${section.key === 'business' ? 'mt-4' : ''}`}
+                  title={isCollapsed ? section.label : undefined}
                 >
-                  <Icon 
-                    size={18} 
-                    strokeWidth={active ? 2.5 : 2} 
+                  <Icon
+                    size={20}
+                    strokeWidth={active ? 2.5 : 2}
                     className={`${active ? 'text-[#2563FF]' : 'text-slate-400 group-hover:text-slate-600'} transition-colors flex-shrink-0`}
                   />
-                  {!isCollapsed && (
-                    <span className="flex-1 whitespace-nowrap overflow-hidden text-ellipsis">
-                      {item.label}
-                    </span>
-                  )}
-                  {!isCollapsed && item.badge && (
-                    <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-blue-700 flex-shrink-0 uppercase">
-                      {item.badge}
-                    </span>
-                  )}
+                  {!isCollapsed && <span className="flex-1 truncate">{section.label}</span>}
                 </Link>
               )
             })}

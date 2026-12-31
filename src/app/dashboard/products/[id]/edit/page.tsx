@@ -30,7 +30,7 @@ export default async function EditProductPage({
 
   return (
     <div className="dashboard-page animate-fade-in">
-      <BackNav href="/dashboard/products" label="Productos" confirmLeave />
+      <BackNav href="/dashboard/products" label="Precios y costos" confirmLeave />
       <div className="page-header">
         <div>
           <h1 className="page-title">Editar producto</h1>

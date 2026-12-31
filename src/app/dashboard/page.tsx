@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Users, Sparkles } from 'lucide-react'
+import { ShoppingBag, Users, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { TrialNotice } from '@/components/billing/trial-notice'
@@ -29,7 +29,7 @@ import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Dashboard — SeguimientoPro',
+  title: 'Inicio — SeguimientoPro',
   description: 'Resumen de tu cartera, ventas y cobros',
   robots: { index: false },
 }
@@ -66,7 +66,7 @@ export default async function DashboardPage() {
       <div className="animate-fade-in flex flex-col h-[calc(100vh-100px)]">
         <div className="page-header">
           <div>
-            <h1 className="page-title">Dashboard</h1>
+            <h1 className="page-title">Inicio</h1>
             <p className="page-subtitle">Bienvenido a tu espacio de trabajo</p>
           </div>
         </div>
@@ -356,12 +356,16 @@ export default async function DashboardPage() {
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
-          <h1 className="page-title">Dashboard</h1>
+          <h1 className="page-title">Inicio</h1>
           <p className="page-subtitle">
             {new Intl.DateTimeFormat('es-CO', { timeZone: business.timezone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now)}
           </p>
         </div>
         <div className="header-quick-links">
+          <Link href="/dashboard/sales/new" className="quick-link" id="dash-new-sale">
+            <ShoppingBag size={16} />
+            Nueva venta
+          </Link>
           <Link href="/dashboard/clients/new" className="quick-link" id="dash-new-client">
             <Users size={16} />
             Nuevo cliente

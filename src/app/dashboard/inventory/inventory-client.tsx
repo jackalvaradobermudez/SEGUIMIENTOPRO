@@ -194,6 +194,11 @@ export default function InventoryClient({
         <div className="empty-placeholder">
           <Package size={32} color="var(--text-subtle)" />
           <p>{items.length === 0 ? 'Aún no tienes productos con control de existencias.' : 'Ningún producto coincide con la búsqueda y los filtros.'}</p>
+          {items.length === 0 && (
+            <Link href="/dashboard/catalog" className="placeholder-cta">
+              Elegirlos del catálogo
+            </Link>
+          )}
           {items.length > 0 && (
             <button type="button" className="placeholder-cta cursor-pointer" onClick={() => setFilters(NO_INVENTORY_FILTERS)}>
               Quitar la búsqueda y los filtros
