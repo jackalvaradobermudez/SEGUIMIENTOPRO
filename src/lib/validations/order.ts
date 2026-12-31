@@ -1,11 +1,12 @@
 import { z } from 'zod'
+import { unitsSchema } from '@/lib/validations/sale'
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige una fecha')
 
 export const orderItemSchema = z.object({
   product_id: z.string().uuid('Selecciona un producto'),
   description: z.string(),
-  quantity: z.coerce.number().min(0.01, 'Debe ser mayor a 0'),
+  quantity: unitsSchema,
   unit_price: z.coerce.number().min(0, 'No puede ser negativo'),
   // Vacío es "no se conocen", distinto de 0.
   unit_points: z.preprocess(

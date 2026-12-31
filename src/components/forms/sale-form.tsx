@@ -47,6 +47,13 @@ import {
   SaleItemRow,
   type ProductOption,
 } from "@/components/forms/sale-item-row";
+import {
+  DraftBoundary,
+  DraftSaver,
+  RemovedNotice,
+  type DraftSession,
+} from "@/components/forms/form-draft";
+import { reviveItems, type Draft } from "@/lib/form-draft";
 import { PAYMENT_METHOD_OPTIONS } from "@/lib/constants";
 import {
   INSTALLMENT_FREQUENCIES,
@@ -68,15 +75,10 @@ function groupDefaults(client: ClientOption | undefined, saleDate: string) {
   }
 }
 
-export function SaleForm({
-  clients,
-  products,
-  currency,
-  today,
-  initialClient,
-  cartBusinessId,
-  initialItems = [],
-}: {
+const BLANK_ITEM: SaleFormData["items"][number] = { description: "", quantity: 1, unit_price: 0 }
+
+type SaleFormProps = {
+  businessId: string
   clients: ClientOption[]
   products: ProductOption[]
   currency: string
@@ -84,36 +86,86 @@ export function SaleForm({
   today: string
   /** Cliente ya elegido al llegar desde su ficha. */
   initialClient?: ClientOption
-  /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
-  cartBusinessId?: string
+  /** Selección del catálogo que llegó en la dirección: al guardar se vacía. */
+  cart?: string
   initialItems?: SaleFormData['items']
-}) {
+}
+
+/** Los datos con los que abre el formulario: vacío, o la venta que quedó sin terminar. */
+function startingSale(
+  { clients, products, today, initialClient, cart, initialItems = [] }: SaleFormProps,
+  draft: Draft<SaleFormData> | null,
+) {
+  const group = groupDefaults(initialClient, today)
+  const blank: SaleFormData = {
+    client_id: initialClient?.id ?? "",
+    sale_type: "cash",
+    sale_date: today,
+    due_date: group.dueDate ?? "",
+    installments: 1,
+    installment_frequency: "monthly",
+    discount: 0,
+    shipping_cost: group.shippingCost,
+    payment_method: "cash",
+    notes: "",
+    items: initialItems.length > 0 ? initialItems : [BLANK_ITEM],
+  }
+  if (!draft) return { values: blank, autoDiscount: group.autoDiscount, removed: 0 }
+
+  const saved = draft.values
+  const { items, removed } = reviveItems(
+    saved.items,
+    new Set(products.map((p) => p.id)),
+    draft.cart === cart ? [] : initialItems,
+    BLANK_ITEM,
+  )
+  const values = { ...blank, ...saved, items }
+  let autoDiscount = draft.autoDiscount ?? false
+  const client = clients.find((c) => c.id === saved.client_id)
+  if (!client) {
+    // Sin cliente todavía, o ya no existe: valen las condiciones del que se acaba de elegir.
+    values.client_id = blank.client_id
+    if (initialClient) {
+      values.discount = 0
+      values.shipping_cost = group.shippingCost
+      values.due_date = blank.due_date || saved.due_date
+      autoDiscount = group.autoDiscount
+    }
+  }
+  if (saved.sale_date === draft.today) {
+    values.sale_date = today
+    const dueDate = groupDefaults(client, draft.today).dueDate
+    if (dueDate && saved.due_date === dueDate) values.due_date = groupDefaults(client, today).dueDate ?? ""
+  }
+  return { values, autoDiscount, removed }
+}
+
+export function SaleForm(props: SaleFormProps) {
+  return (
+    <DraftBoundary<SaleFormData>
+      storageKey={`venta-en-curso:${props.businessId}`}
+      label="la venta"
+      clientId={props.initialClient?.id}
+    >
+      {(session) => <SaleFormFields {...props} session={session} />}
+    </DraftBoundary>
+  )
+}
+
+function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftSession<SaleFormData> }) {
+  const { businessId, clients, products, currency, today } = props
+  const cart = props.cart ?? session.draft?.cart
   const router = useRouter()
-  const initial = groupDefaults(initialClient, today)
+  const [initial] = useState(() => startingSale(props, session.draft))
   // Reintentar la misma venta no la duplica; cambiarla crea otra.
-  const [attempt, setAttempt] = useState({ key: '', id: '' })
+  const [attempt, setAttempt] = useState(session.draft?.attempt ?? { key: '', id: '' })
   const [submitting, setSubmitting] = useState(false)
   const [autoDiscount, setAutoDiscount] = useState(initial.autoDiscount)
 
   const form = useForm<SaleFormData>({
     // z.coerce fields make the resolver's input type diverge from SaleFormData; cast is safe at runtime.
     resolver: zodResolver(saleSchema) as Resolver<SaleFormData>,
-    defaultValues: {
-      client_id: initialClient?.id ?? "",
-      sale_type: "cash",
-      sale_date: today,
-      due_date: initial.dueDate ?? "",
-      installments: 1,
-      installment_frequency: "monthly",
-      discount: 0,
-      shipping_cost: initial.shippingCost,
-      payment_method: "cash",
-      notes: "",
-      items:
-        initialItems.length > 0
-          ? initialItems
-          : [{ description: "", quantity: 1, unit_price: 0 }],
-    },
+    defaultValues: initial.values,
   });
 
   const { fields, append, remove, update } = useFieldArray({
@@ -193,7 +245,7 @@ export function SaleForm({
     const saleId = attempt.key === key ? attempt.id : crypto.randomUUID();
     setAttempt({ key, id: saleId });
 
-    const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined;
+    const restoreCart = cart ? takeCart(businessId) : undefined;
     const result = await createSaleAction(saleId, sale).catch(() => ({
       error: "No se pudo confirmar la venta. Revisa tu conexión y toca «Registrar venta» otra vez; no se duplicará.",
     }));
@@ -205,6 +257,7 @@ export function SaleForm({
       return;
     }
 
+    session.take();
     toast.success("Venta registrada");
     trackEvent("sale_created", { sale_type: values.sale_type });
     router.push(`/dashboard/sales/${result.id}`);
@@ -217,6 +270,16 @@ export function SaleForm({
         className="flex flex-col gap-6"
         id="sale-form"
       >
+        <DraftSaver
+          control={form.control}
+          session={session}
+          today={today}
+          autoDiscount={autoDiscount}
+          cart={cart}
+          attempt={attempt}
+        />
+        <RemovedNotice count={initial.removed} />
+
         <FormField
           control={form.control}
           name="client_id"
@@ -439,7 +502,7 @@ export function SaleForm({
             className="self-start"
             id="add-sale-item"
             onClick={() =>
-              append({ description: "", quantity: 1, unit_price: 0 })
+              append(BLANK_ITEM)
             }
           >
             <Plus className="size-4" />

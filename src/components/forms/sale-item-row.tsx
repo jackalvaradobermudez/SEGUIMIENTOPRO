@@ -6,7 +6,7 @@ import { ChevronsUpDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ProductSearchList } from '@/components/products/product-search-list'
+import { PRODUCT_LIST_WIDTH, ProductSearchList } from '@/components/products/product-search-list'
 import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
 import { formatCurrency } from '@/lib/utils'
 import type { SaleFormData } from '@/lib/validations/sale'
@@ -47,7 +47,7 @@ export function SaleItemRow({
   const subtotal = (quantity || 0) * (unitPrice || 0)
 
   return (
-    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_100px_120px_120px_36px]">
+    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_84px_120px_100px_36px]">
       <FormField
         control={control}
         name={`items.${index}.description`}
@@ -67,7 +67,7 @@ export function SaleItemRow({
                 <span className="truncate">{field.value || 'Selecciona un producto...'}</span>
                 <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
               </PopoverTrigger>
-              <PopoverContent className="w-80 p-0">
+              <PopoverContent align="start" className={PRODUCT_LIST_WIDTH}>
                 <ProductSearchList
                   products={products}
                   currency={currency}
@@ -93,7 +93,7 @@ export function SaleItemRow({
         render={({ field }) => (
           <FormItem>
             <FormControl>
-              <Input type="number" min={0.01} step="0.01" placeholder="Cant." {...field} />
+              <Input type="number" min={1} step={1} inputMode="numeric" placeholder="Cant." aria-label="Cantidad" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>

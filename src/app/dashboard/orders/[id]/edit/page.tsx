@@ -30,6 +30,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
     >
       <OrderForm
         orderId={id}
+        businessId={business.id}
         products={products}
         quarters={quarters}
         today={today}

@@ -1,11 +1,13 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { useFieldArray, useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { saveOrderAction } from '@/app/dashboard/orders/actions'
+import { DraftBoundary, DraftSaver, RemovedNotice, type DraftSession } from '@/components/forms/form-draft'
 import { OrderItemRow } from '@/components/orders/order-item-row'
 import { SummaryRow } from '@/components/quotes/quote-lines'
 import { QuoteCard } from '@/components/quotes/quote-shell'
@@ -15,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { DiscountCard } from '@/components/orders/discount-card'
 import type { DiscountTier } from '@/lib/monthly'
+import { reviveItems, type Draft } from '@/lib/form-draft'
 import { orderTotals } from '@/lib/orders'
 import { formatPoints, formatUnits, type Quarter } from '@/lib/points'
 import type { OrderProduct } from '@/lib/supabase/get-order'
@@ -22,20 +25,21 @@ import { orderSchema, type OrderFormData } from '@/lib/validations/order'
 import { takeCart } from '@/lib/use-catalog-cart'
 import { formatCurrency } from '@/lib/utils'
 
-export function OrderForm({
-  orderId,
-  cartBusinessId,
-  products,
-  quarters,
-  today,
-  currency,
-  tiers,
-  otherOrders,
-  defaultValues,
-}: {
+const BLANK_ITEM: OrderFormData['items'][number] = {
+  product_id: '',
+  description: '',
+  quantity: 1,
+  unit_price: 0,
+  unit_points: null,
+}
+
+type OrderFormProps = {
   orderId: string
-  /** Presente si los productos vienen de la selección del catálogo: al guardar se vacía. */
-  cartBusinessId?: string
+  /** Un pedido nuevo se conserva aunque se salga sin guardar. */
+  isNew?: boolean
+  businessId: string
+  /** Selección del catálogo que llegó en la dirección: al guardar se vacía. */
+  cart?: string
   products: OrderProduct[]
   quarters: Quarter[]
   today: string
@@ -45,12 +49,44 @@ export function OrderForm({
   /** Lo ya pedido en cada mes, sin este pedido. */
   otherOrders: Record<string, number>
   defaultValues: OrderFormData
-}) {
+}
+
+function startingOrder({ products, today, cart, defaultValues }: OrderFormProps, draft: Draft<OrderFormData> | null) {
+  if (!draft) return { values: defaultValues, removed: 0 }
+  const saved = draft.values
+  const { items, removed } = reviveItems(
+    saved.items,
+    new Set(products.map((p) => p.id)),
+    cart && draft.cart !== cart ? defaultValues.items : [],
+    BLANK_ITEM,
+  )
+  const values = { ...defaultValues, ...saved, items }
+  if (saved.order_date === draft.today) values.order_date = today
+  return { values, removed }
+}
+
+export function OrderForm(props: OrderFormProps) {
+  return (
+    <DraftBoundary<OrderFormData>
+      storageKey={props.isNew ? `pedido-en-curso:${props.businessId}` : null}
+      label="el pedido"
+    >
+      {(session) => <OrderFormFields {...props} session={session} />}
+    </DraftBoundary>
+  )
+}
+
+function OrderFormFields({ session, ...props }: OrderFormProps & { session: DraftSession<OrderFormData> }) {
+  const { businessId, products, quarters, today, currency, tiers, otherOrders } = props
+  const cart = props.cart ?? session.draft?.cart
+  const [initial] = useState(() => startingOrder(props, session.draft))
+  // El mismo pedido retomado conserva su id: guardarlo dos veces no lo duplica.
+  const [attempt] = useState(session.draft?.attempt ?? { key: '', id: props.orderId })
   const [saving, startSaving] = useTransition()
   const form = useForm<OrderFormData>({
     // z.coerce separa el tipo de entrada del de salida; en ejecución es el mismo formulario.
     resolver: zodResolver(orderSchema) as Resolver<OrderFormData>,
-    defaultValues,
+    defaultValues: initial.values,
   })
   const { isSubmitted } = form.formState
   const { fields, append, remove, update } = useFieldArray({ control: form.control, name: 'items' })
@@ -75,10 +111,16 @@ export function OrderForm({
   const submit = (received: boolean) =>
     form.handleSubmit((values) => {
       startSaving(async () => {
-        const restoreCart = cartBusinessId ? takeCart(cartBusinessId) : undefined
-        const result = await saveOrderAction(orderId, values, received)
+        const restoreCart = cart ? takeCart(businessId) : undefined
+        const restoreDraft = session.take()
+        const result = await saveOrderAction(attempt.id, values, received).catch((error) => {
+          // Al guardar bien, la acción lleva al pedido: eso no es un fallo.
+          unstable_rethrow(error)
+          return { error: 'No se pudo confirmar. Revisa tu conexión y mira en Pedidos si quedó guardado.' }
+        })
         if (result?.error) {
           restoreCart?.()
+          restoreDraft()
           toast.error(result.error)
         }
       })
@@ -92,6 +134,9 @@ export function OrderForm({
         id="order-form"
       >
         <div className="flex flex-col gap-6">
+          <DraftSaver control={form.control} session={session} today={today} cart={cart} attempt={attempt} />
+          <RemovedNotice count={initial.removed} />
+
           <div className="grid grid-cols-2 items-start gap-4">
             <FormField
               control={form.control}
@@ -141,7 +186,7 @@ export function OrderForm({
               size="sm"
               className="self-start"
               id="add-order-item"
-              onClick={() => append({ product_id: '', description: '', quantity: 1, unit_price: 0, unit_points: null })}
+              onClick={() => append(BLANK_ITEM)}
             >
               <Plus className="size-4" />
               Agregar producto

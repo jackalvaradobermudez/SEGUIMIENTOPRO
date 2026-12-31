@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { CartNotice } from '@/components/catalog/cart-notice'
 import { OrderForm } from '@/components/orders/order-form'
 import { QuoteShell } from '@/components/quotes/quote-shell'
-import { matchCartLines, parseCartLines } from '@/lib/catalog-cart'
+import { formatCartLines, matchCartLines, parseCartLines } from '@/lib/catalog-cart'
 import { amountsByMonth } from '@/lib/monthly'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getCareer } from '@/lib/supabase/get-career'
@@ -53,7 +53,9 @@ export default async function NewOrderPage({ searchParams }: PageProps<'/dashboa
           <CartNotice found={found.length} missing={missing} />
           <OrderForm
             orderId={crypto.randomUUID()}
-            cartBusinessId={found.length > 0 ? business.id : undefined}
+            isNew
+            businessId={business.id}
+            cart={found.length > 0 ? formatCartLines(lines) : undefined}
             products={products}
             quarters={quarters}
             today={today}
