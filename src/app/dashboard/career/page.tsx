@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { RankCard, StatusCard } from '@/components/career/career-cards'
 import { CareerForm } from '@/components/career/career-form'
+import { MyUnitCard } from '@/components/unit/my-unit-card'
 import { RankHistory } from '@/components/career/rank-history'
 import { QuoteCard, QuoteShell } from '@/components/quotes/quote-shell'
 import { PROGRAMS } from '@/lib/career'
@@ -15,7 +16,11 @@ export default async function CareerPage() {
   const business = await getActiveBusiness()
   const supabase = await createClient()
   const today = todayISO(business.timezone)
-  const career = await getCareer(supabase, business.id, today)
+  const [career, { data: units }] = await Promise.all([
+    getCareer(supabase, business.id, today),
+    supabase.rpc('get_my_unit'),
+  ])
+  const unit = units?.[0]
   const profile = career?.profile
 
   return (
@@ -50,16 +55,17 @@ export default async function CareerPage() {
             }}
           />
         </QuoteCard>
-        {career && (
+        {(career || unit) && (
           <div className="flex flex-col gap-6">
-            {career.failed && (
+            {career?.failed && (
               <p className="text-sm text-[var(--text-secondary)]">
                 No pudimos cargar todo tu perfil. Intenta de nuevo en unos minutos.
               </p>
             )}
-            <StatusCard career={career} />
-            <RankCard career={career} />
-            {career.history.length > 1 && <RankHistory history={career.history} />}
+            {career && <StatusCard career={career} />}
+            {career && <RankCard career={career} />}
+            {unit && <MyUnitCard leaderName={unit.leader_name} acceptedAt={unit.accepted_at} />}
+            {career && career.history.length > 1 && <RankHistory history={career.history} />}
           </div>
         )}
       </div>

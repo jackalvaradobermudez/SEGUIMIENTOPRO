@@ -1886,6 +1886,125 @@ export type Database = {
           },
         ]
       }
+      unit_links: {
+        Row: {
+          accepted_at: string
+          consent_text: string
+          id: string
+          leader_business_id: string
+          member_business_id: string
+          member_id: string | null
+          revoked_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          consent_text: string
+          id?: string
+          leader_business_id: string
+          member_business_id: string
+          member_id?: string | null
+          revoked_at?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          consent_text?: string
+          id?: string
+          leader_business_id?: string
+          member_business_id?: string
+          member_id?: string | null
+          revoked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_links_leader_business_id_fkey"
+            columns: ["leader_business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_links_member_business_id_fkey"
+            columns: ["member_business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_links_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "unit_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_member_months: {
+        Row: {
+          member_id: string
+          month: string
+          points: number
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          month: string
+          points: number
+        }
+        Update: {
+          member_id?: string
+          month?: string
+          points?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_member_months_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "unit_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_members: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          invite_token: string
+          joined_on: string | null
+          last_active_on: string | null
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          invite_token?: string
+          joined_on?: string | null
+          last_active_on?: string | null
+          name: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          invite_token?: string
+          joined_on?: string | null
+          last_active_on?: string | null
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_members_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       whatsapp_templates: {
         Row: {
           business_id: string
@@ -2468,6 +2587,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_unit_invite: {
+        Args: { p_consent_text: string; p_token: string }
+        Returns: undefined
+      }
       apply_catalog_list: {
         Args: { p_added: Json; p_back: string[]; p_left: string[]; p_updates: Json }
         Returns: undefined
@@ -2530,6 +2653,19 @@ export type Database = {
         }
         Returns: string
       }
+      get_my_unit: {
+        Args: never
+        Returns: { accepted_at: string; leader_name: string }[]
+      }
+      get_unit_activity: {
+        Args: { p_from: string }
+        Returns: { joined_on: string | null; last_active_on: string | null; member_id: string; months: Json }[]
+      }
+      get_unit_invite: {
+        Args: { p_token: string }
+        Returns: { is_own: boolean; leader_name: string; member_name: string }[]
+      }
+      leave_unit: { Args: never; Returns: undefined }
       receive_supplier_order: {
         Args: { p_order_id: string; p_received_date: string }
         Returns: undefined

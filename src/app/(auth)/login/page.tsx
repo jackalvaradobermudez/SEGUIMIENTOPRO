@@ -33,7 +33,9 @@ export default function LoginPage() {
       return
     }
 
-    router.push('/dashboard')
+    // Solo vuelve a una invitación de unidad: cualquier otro destino se ignora.
+    const next = new URLSearchParams(window.location.search).get('next') ?? ''
+    router.push(/^\/unidad\/[0-9a-f-]{36}$/.test(next) ? next : '/dashboard')
     router.refresh()
   }
 
