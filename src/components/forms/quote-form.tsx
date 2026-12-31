@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { saveQuoteAction } from '@/app/dashboard/quotes/actions'
-import { ClientCombobox, type ClientOption } from '@/components/forms/client-combobox'
+import { ClientCombobox, useNewClients, type ClientOption } from '@/components/forms/client-combobox'
 import { DraftBoundary, DraftSaver, RemovedNotice, type DraftSession } from '@/components/forms/form-draft'
 import { SaleItemRow, type ProductOption } from '@/components/forms/sale-item-row'
 import { Button } from '@/components/ui/button'
@@ -62,7 +62,8 @@ export function QuoteForm(props: QuoteFormProps) {
 }
 
 function QuoteFormFields({ session, ...props }: QuoteFormProps & { session: DraftSession<QuoteFormData> }) {
-  const { quoteId, businessId, clients, products, today, currency } = props
+  const { quoteId, businessId, products, today, currency } = props
+  const [clients, addClient] = useNewClients(props.clients)
   const cart = props.cart ?? session.draft?.cart
   const [initial] = useState(() => startingQuote(props, session.draft))
   const [saving, startSaving] = useTransition()
@@ -132,7 +133,15 @@ function QuoteFormFields({ session, ...props }: QuoteFormProps & { session: Draf
           render={({ field }) => (
             <FormItem>
               <FormLabel>Cliente *</FormLabel>
-              <ClientCombobox clients={clients} value={field.value} onSelect={handleSelectClient} />
+              <ClientCombobox
+                clients={clients}
+                value={field.value}
+                onSelect={handleSelectClient}
+                onCreate={(client) => {
+                  addClient(client)
+                  handleSelectClient(client)
+                }}
+              />
               <FormMessage />
             </FormItem>
           )}

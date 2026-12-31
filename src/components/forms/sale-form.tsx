@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/form";
 import {
   ClientCombobox,
+  useNewClients,
   type ClientOption,
 } from "@/components/forms/client-combobox";
 import {
@@ -164,7 +165,8 @@ export function SaleForm(props: SaleFormProps) {
 }
 
 function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftSession<SaleFormData> }) {
-  const { businessId, clients, products, currency, today } = props
+  const { businessId, products, currency, today } = props
+  const [clients, addClient] = useNewClients(props.clients)
   const cart = props.cart ?? session.draft?.cart
   const router = useRouter()
   const [initial] = useState(() => startingSale(props, session.draft))
@@ -236,7 +238,7 @@ function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftS
   }
 
   function handleSelectClient(client: ClientOption) {
-    form.setValue("client_id", client.id)
+    form.setValue("client_id", client.id, { shouldValidate: true })
     applyGroupDefaults(client)
   }
 
@@ -305,6 +307,10 @@ function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftS
                 clients={clients}
                 value={field.value}
                 onSelect={handleSelectClient}
+                onCreate={(client) => {
+                  addClient(client)
+                  handleSelectClient(client)
+                }}
               />
               <FormMessage />
             </FormItem>
