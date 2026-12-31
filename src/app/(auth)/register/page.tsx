@@ -239,7 +239,7 @@ export default function RegisterPage() {
               Recupera tu liquidez. <br/>
               <span className="text-blue-400">Sin perder a tus clientes.</span>
             </h2>
-            <p className="text-lg text-slate-400">
+            <p className="text-lg text-slate-300">
               Únete a cientos de emprendedores que dejaron de usar libretas y Excel para gestionar sus cobros.
             </p>
           </div>
@@ -251,7 +251,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 mb-1">Cobros por WhatsApp</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Envía recordatorios amables y estados de cuenta directamente al chat de tu cliente con un clic.</p>
+                <p className="text-slate-300 text-sm leading-relaxed">Envía recordatorios amables y estados de cuenta directamente al chat de tu cliente con un clic.</p>
               </div>
             </div>
 
@@ -261,7 +261,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 mb-1">Control de Abonos</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Registra pagos parciales y abonos sin descuadrar la cuenta. El sistema calcula los saldos automáticamente.</p>
+                <p className="text-slate-300 text-sm leading-relaxed">Registra pagos parciales y abonos sin descuadrar la cuenta. El sistema calcula los saldos automáticamente.</p>
               </div>
             </div>
 
@@ -271,7 +271,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 mb-1">Cero Perdida de Datos</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Tu cartera está 100% en la nube, segura y disponible desde tu celular o computador en cualquier momento.</p>
+                <p className="text-slate-300 text-sm leading-relaxed">Tu cartera está 100% en la nube, segura y disponible desde tu celular o computador en cualquier momento.</p>
               </div>
             </div>
           </div>
