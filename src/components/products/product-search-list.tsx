@@ -3,11 +3,26 @@
 import { useMemo, useState } from 'react'
 import { ProductPhoto } from '@/components/products/product-photo'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { searchProducts } from '@/lib/product-search'
+import { highlightMatches, searchProducts } from '@/lib/product-search'
 import { formatUnits } from '@/lib/inventory'
 import { formatCurrency } from '@/lib/utils'
 
 const MAX_VISIBLE = 40
+
+/** Ancho del visor: en el celular, toda la pantalla; en el computador, bastante más que el campo. */
+export const PRODUCT_LIST_WIDTH = 'w-[min(44rem,calc(100vw-2rem))] p-0'
+
+function Highlight({ text, query }: { text: string; query: string }) {
+  return highlightMatches(text, query).map((part, i) =>
+    part.match ? (
+      <mark key={i} className="rounded-sm bg-amber-200 font-semibold text-inherit">
+        {part.text}
+      </mark>
+    ) : (
+      part.text
+    ),
+  )
+}
 
 type ListedProduct = {
   id: string
@@ -38,18 +53,34 @@ export function ProductSearchList<T extends ListedProduct>({
 
   return (
     <Command shouldFilter={false}>
-      <CommandInput placeholder="Buscar por nombre o SKU..." value={query} onValueChange={setQuery} />
-      <CommandList>
+      <CommandInput placeholder="Buscar por nombre, tono o SKU..." className="text-base! font-medium" value={query} onValueChange={setQuery} />
+      <CommandList className="max-h-[max(9rem,min(26rem,calc(var(--available-height,100vh)-7rem)))]">
         <CommandEmpty>{emptyText}</CommandEmpty>
         <CommandGroup>
           {results.slice(0, MAX_VISIBLE).map((product) => (
             <CommandItem key={product.id} value={product.id} onSelect={() => onSelect(product)}>
               <ProductPhoto src={product.image_url} className="size-9 rounded-md" />
-              <span className="min-w-0 flex-1">
-                <span className="block leading-tight">{product.name}</span>
-                <span className="text-xs opacity-70 tabular-nums">
-                  {formatCurrency(product.default_price, currency)}
-                  {product.track_stock && ` · ${Number(product.stock) > 0 ? `Tienes ${formatUnits(Number(product.stock))}` : 'Agotado'}`}
+              <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-0.5 sm:flex-row sm:items-center">
+                <span className="min-w-0 flex-1">
+                  <span className="block leading-snug">
+                    <Highlight text={product.name} query={query} />
+                  </span>
+                  {(product.sku || product.category) && (
+                    <span className="block text-xs opacity-70">
+                      {product.sku && <Highlight text={product.sku} query={query} />}
+                      {product.sku && product.category && ' · '}
+                      {product.category && <Highlight text={product.category} query={query} />}
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums sm:text-right">
+                  <span className="font-medium sm:block sm:text-sm">{formatCurrency(product.default_price, currency)}</span>
+                  {product.track_stock && (
+                    <span className="opacity-70">
+                      <span className="sm:hidden"> · </span>
+                      {Number(product.stock) > 0 ? `Tienes ${formatUnits(Number(product.stock))}` : 'Agotado'}
+                    </span>
+                  )}
                 </span>
               </span>
             </CommandItem>

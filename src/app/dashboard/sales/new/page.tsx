@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getSaleFormOptions } from '@/lib/supabase/sale-form-options'
 import { CartNotice } from '@/components/catalog/cart-notice'
-import { matchCartLines, parseCartLines } from '@/lib/catalog-cart'
+import { formatCartLines, matchCartLines, parseCartLines } from '@/lib/catalog-cart'
 import { SaleForm } from '@/components/forms/sale-form'
 import { todayISO } from '@/lib/time'
 import type { Metadata } from 'next'
@@ -29,7 +29,7 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
         </div>
       </div>
 
-      <div className="max-w-2xl">
+      <div className="max-w-4xl">
         <CartNotice found={found.length} missing={missing} />
         <SaleForm
           clients={clients}
@@ -37,7 +37,8 @@ export default async function NewSalePage({ searchParams }: PageProps<'/dashboar
           initialClient={clients.find((client) => client.id === clientId)}
           currency={business.currency}
           today={todayISO(business.timezone)}
-          cartBusinessId={found.length > 0 ? business.id : undefined}
+          businessId={business.id}
+          cart={found.length > 0 ? formatCartLines(lines) : undefined}
           initialItems={found.map(({ product, quantity }) => ({
             product_id: product.id,
             description: product.name,

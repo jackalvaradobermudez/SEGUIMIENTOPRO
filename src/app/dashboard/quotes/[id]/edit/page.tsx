@@ -24,6 +24,7 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
       <QuoteForm
         {...options}
         quoteId={id}
+        businessId={business.id}
         today={today}
         currency={business.currency}
         defaultValues={{
