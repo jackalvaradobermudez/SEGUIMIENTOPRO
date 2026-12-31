@@ -2330,6 +2330,10 @@ export type Database = {
         Args: { p_business_id: string; p_refunded?: boolean | null; p_sale_id: string }
         Returns: undefined
       }
+      delete_sale: {
+        Args: { p_business_id: string; p_confirm_number?: number | null; p_sale_id: string }
+        Returns: undefined
+      }
       create_sale: {
         Args: {
           p_business_id: string

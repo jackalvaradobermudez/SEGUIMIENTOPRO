@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Plus, Ban, MessageCircle } from 'lucide-react'
+import { Plus, Ban, MessageCircle, Trash2 } from 'lucide-react'
 import { SalePDFButton } from '@/components/shared/pdf-download-button'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,7 +27,9 @@ import { PaymentForm } from '@/components/forms/payment-form'
 import { PaymentsTable, type PaymentRow } from '@/components/tables/payments-table'
 import { CollectionActionForm } from '@/components/forms/collection-action-form'
 import { CollectionActionsTable } from '@/components/tables/collection-actions-table'
-import { cancelSaleAction } from '@/app/dashboard/sales/actions'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cancelSaleAction, deleteSaleAction } from '@/app/dashboard/sales/actions'
 import { formatCurrency, formatDate, getStatusLabel, buildWhatsAppUrl } from '@/lib/utils'
 import { SALE_STATUS_BADGE_CLASS } from '@/lib/constants'
 import type { Installment, InstallmentStatus } from '@/lib/installments'
@@ -76,6 +78,11 @@ export function SaleDetail({
   const [cancelling, setCancelling] = useState(false)
   /** Si se devolvió lo abonado; null mientras no se responda. */
   const [refunded, setRefunded] = useState<boolean | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [typedNumber, setTypedNumber] = useState('')
+  /** Con dinero o productos de por medio hay que escribir el número, para no borrar una venta real por error. */
+  const needsNumber = sale.status !== 'cancelled' || sale.paid_amount > 0
 
   async function handleCancel() {
     setCancelling(true)
@@ -88,6 +95,18 @@ export function SaleDetail({
     toast.success('Venta cancelada')
     setCancelOpen(false)
     setCancelling(false)
+  }
+
+  async function handleDelete() {
+    setDeleting(true)
+    const result = await deleteSaleAction(sale.id, needsNumber ? Number(typedNumber) : null)
+    if ('error' in result) {
+      toast.error(result.error)
+      setDeleting(false)
+      return
+    }
+    toast.success(`Venta #${sale.sale_number} eliminada`)
+    router.replace('/dashboard/sales')
   }
 
   function handleCreateActionSuccess() {
@@ -166,28 +185,44 @@ export function SaleDetail({
               Cancelar venta
             </Button>
           )}
+          <Button
+            variant="outline"
+            onClick={() => {
+              setTypedNumber('')
+              setDeleteOpen(true)
+            }}
+            id="delete-sale-button"
+          >
+            <Trash2 size={16} />
+            Eliminar venta
+          </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex flex-col gap-8">
           <div>
             <h2 className="section-title mb-4">Productos</h2>
-            <Table className="data-table">
+            <Table className="data-table max-sm:[&_:is(td,th)]:px-3!">
               <TableHeader>
                 <TableRow>
                   <TableHead>Producto</TableHead>
-                  <TableHead>Cantidad</TableHead>
-                  <TableHead>Precio unitario</TableHead>
+                  <TableHead className="hidden sm:table-cell">Cantidad</TableHead>
+                  <TableHead className="hidden sm:table-cell">Precio unitario</TableHead>
                   <TableHead>Subtotal</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell>{item.description}</TableCell>
-                    <TableCell>{item.quantity}</TableCell>
-                    <TableCell>{formatCurrency(item.unit_price, currency)}</TableCell>
+                    <TableCell className="whitespace-normal sm:min-w-[180px]">
+                      {item.description}
+                      <span className="block text-xs text-muted-foreground sm:hidden">
+                        {item.quantity} × {formatCurrency(item.unit_price, currency)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{item.quantity}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{formatCurrency(item.unit_price, currency)}</TableCell>
                     <TableCell>{formatCurrency(item.subtotal ?? 0, currency)}</TableCell>
                   </TableRow>
                 ))}
@@ -198,12 +233,12 @@ export function SaleDetail({
           {installments.length > 0 && (
             <div id="sale-installments">
               <h2 className="section-title mb-4">Plan de cuotas</h2>
-              <Table className="data-table">
+              <Table className="data-table max-sm:[&_:is(td,th)]:px-3!">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Cuota</TableHead>
-                    <TableHead>Vence</TableHead>
-                    <TableHead>Valor</TableHead>
+                    <TableHead className="hidden sm:table-cell">Vence</TableHead>
+                    <TableHead className="hidden sm:table-cell">Valor</TableHead>
                     <TableHead>Pendiente</TableHead>
                     <TableHead>Estado</TableHead>
                   </TableRow>
@@ -215,9 +250,14 @@ export function SaleDetail({
                       <TableRow key={item.number}>
                         <TableCell>
                           {item.number} de {installments.length}
+                          <span className="block text-xs text-muted-foreground sm:hidden">
+                            {formatDate(item.due_date)}
+                            <br />
+                            Valor {formatCurrency(item.amount, currency)}
+                          </span>
                         </TableCell>
-                        <TableCell>{formatDate(item.due_date)}</TableCell>
-                        <TableCell>{formatCurrency(item.amount, currency)}</TableCell>
+                        <TableCell className="hidden sm:table-cell">{formatDate(item.due_date)}</TableCell>
+                        <TableCell className="hidden sm:table-cell">{formatCurrency(item.amount, currency)}</TableCell>
                         <TableCell>{formatCurrency(item.pending, currency)}</TableCell>
                         <TableCell>
                           <span className={`${SALE_STATUS_BADGE_CLASS[status]} rounded-full px-2 py-0.5 text-xs font-medium`}>
@@ -257,7 +297,7 @@ export function SaleDetail({
           </div>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="order-first flex flex-col gap-6 xl:order-none">
           <div className="flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Total</span>
@@ -368,6 +408,56 @@ export function SaleDetail({
             </Button>
             <Button variant="destructive" onClick={handleCancel} disabled={cancelling || (sale.paid_amount > 0 && refunded === null)} id="confirm-cancel-sale">
               {cancelling ? 'Cancelando...' : 'Cancelar venta'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteOpen} onOpenChange={(open) => !deleting && setDeleteOpen(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>¿Eliminar la venta #{sale.sale_number}?</DialogTitle>
+            <DialogDescription>
+              Úsalo para ventas de prueba o registradas por error. Desaparece de tus listas, reportes y puntos, y no se puede deshacer desde la app.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm" id="delete-sale-effects">
+            {sale.status !== 'cancelled' && <li>Los productos con control de inventario vuelven al stock.</li>}
+            {sale.paid_amount > 0 && (
+              <li>Los abonos por {formatCurrency(sale.paid_amount, currency)} se anulan y dejan de sumar en lo recaudado.</li>
+            )}
+            {quote && <li>La cotización {formatQuoteNumber(quote.quote_number)} queda disponible para convertirla otra vez.</li>}
+            <li>El número {sale.sale_number} no se vuelve a usar.</li>
+          </ul>
+          {canCancel && (
+            <p className="text-sm text-muted-foreground">
+              Si la venta fue real y el cliente se arrepintió, usa «Cancelar venta»: así queda en el historial.
+            </p>
+          )}
+          {needsNumber && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="delete-sale-number">Escribe {sale.sale_number} para confirmar</Label>
+              <Input
+                id="delete-sale-number"
+                inputMode="numeric"
+                autoComplete="off"
+                value={typedNumber}
+                onChange={(event) => setTypedNumber(event.target.value.trim())}
+                disabled={deleting}
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Volver
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={deleting || (needsNumber && typedNumber !== String(sale.sale_number))}
+              id="confirm-delete-sale"
+            >
+              {deleting ? 'Eliminando...' : 'Eliminar venta'}
             </Button>
           </DialogFooter>
         </DialogContent>
