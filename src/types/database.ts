@@ -1661,6 +1661,7 @@ export type Database = {
           cost_before: number | null
           cost_before_is_estimated: boolean | null
           description: string
+          from_set: boolean
           id: string
           order_id: string
           position: number
@@ -1675,6 +1676,7 @@ export type Database = {
           cost_before?: number | null
           cost_before_is_estimated?: boolean | null
           description: string
+          from_set?: boolean
           id?: string
           order_id: string
           position: number
@@ -1688,6 +1690,7 @@ export type Database = {
           cost_before?: number | null
           cost_before_is_estimated?: boolean | null
           description?: string
+          from_set?: boolean
           id?: string
           order_id?: string
           position?: number
@@ -1730,6 +1733,7 @@ export type Database = {
       supplier_orders: {
         Row: {
           business_id: string
+          company_order_number: string | null
           created_at: string
           discount_percent: number
           document_id: string | null
@@ -1744,6 +1748,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           business_id: string
+          company_order_number?: string | null
           created_at?: string
           discount_percent?: number
           document_id?: string | null
@@ -1757,6 +1762,7 @@ export type Database = {
         }
         Update: {
           business_id?: string
+          company_order_number?: string | null
           created_at?: string
           discount_percent?: number
           document_id?: string | null
@@ -2403,6 +2409,19 @@ export type Database = {
           p_quote_id: string | null
           p_shipping_cost: number
           p_valid_until: string
+        }
+        Returns: string
+      }
+      import_supplier_order: {
+        Args: {
+          p_business_id: string
+          p_company_number: string
+          p_discount_percent: number
+          p_items: Json
+          p_notes: string | null
+          p_order_date: string
+          p_order_id: string
+          p_received_date?: string | null
         }
         Returns: string
       }

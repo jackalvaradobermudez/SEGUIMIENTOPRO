@@ -3,10 +3,9 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { saveDocumentAction } from '@/app/dashboard/documents/actions'
-import { attachInvoiceAction } from '@/app/dashboard/orders/actions'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
+import { uploadInvoice } from '@/lib/upload-invoice'
 
 /** Factura en PDF del pedido. Queda guardada también en Documentos. */
 export function OrderInvoice({
@@ -23,20 +22,10 @@ export function OrderInvoice({
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
-  async function upload(file: File): Promise<string | null> {
-    const path = `${businessId}/${file.lastModified}-${file.size}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-    // Mismo nombre, fecha y tamaño: es el mismo archivo, que ya estaba subido.
-    const { error } = await supabase.storage.from('documents').upload(path, file)
-    if (error && !/already exists/i.test(error.message)) return 'No se pudo subir la factura. Intenta de nuevo.'
-    const saved = await saveDocumentAction({ filename: file.name, storagePath: path, fileType: 'invoice' })
-    if (!saved.id) return saved.error ?? 'No se pudo guardar la factura.'
-    return (await attachInvoiceAction(orderId, saved.id)).error ?? null
-  }
-
   async function handleFile(file: File | undefined) {
     if (!file) return
     setBusy(true)
-    const error = await upload(file)
+    const error = await uploadInvoice(supabase, businessId, orderId, file)
     if (error) toast.error(error)
     else toast.success('Factura adjunta')
     if (input.current) input.current.value = ''
