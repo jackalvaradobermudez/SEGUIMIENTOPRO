@@ -13,10 +13,11 @@ const SALE_ERRORS: Record<string, string> = {
   sale_negative_total: 'El descuento no puede superar el valor de la venta.',
 }
 
-/** Guarda la venta completa o nada. Reintentar con el mismo `saleId` no la duplica. */
+/** Guarda la venta completa o nada. Reintentar con el mismo `saleId` no la duplica. Su borrador se elimina. */
 export async function createSaleAction(
   saleId: string,
   input: unknown,
+  draftId?: string,
 ): Promise<{ error: string } | { success: true; id: string }> {
   const business = await getActiveBusiness()
   const supabase = await createClient()
@@ -27,6 +28,11 @@ export async function createSaleAction(
     return { error: parsed.error?.issues[0]?.message ?? 'Datos inválidos' }
   }
   const { data } = parsed
+  const removeDraft = async () => {
+    if (!z.uuid().safeParse(draftId).success) return
+    const { error } = await supabase.from('sale_drafts').delete().eq('id', draftId!).eq('business_id', business.id)
+    if (error) console.error('La venta quedó registrada, pero no se eliminó su borrador:', error.message)
+  }
 
   // Un reintento de una venta ya guardada no gasta el límite del plan.
   const { data: saved } = await supabase
@@ -35,7 +41,11 @@ export async function createSaleAction(
     .eq('id', saleId)
     .eq('business_id', business.id)
     .maybeSingle()
-  if (saved) return { success: true, id: saved.id }
+  if (saved) {
+    await removeDraft()
+    revalidatePath('/dashboard', 'layout')
+    return { success: true, id: saved.id }
+  }
 
   const limitError = await checkMonthlySalesLimit(supabase, business)
   if (limitError) return limitError
@@ -79,6 +89,7 @@ export async function createSaleAction(
     }
   }
 
+  await removeDraft()
   revalidatePath('/dashboard', 'layout')
   return { success: true, id }
 }

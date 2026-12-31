@@ -50,10 +50,13 @@ import {
 import {
   DraftBoundary,
   DraftSaver,
+  DraftStatus,
   RemovedNotice,
+  saleDraftKey,
   type DraftSession,
 } from "@/components/forms/form-draft";
 import { reviveItems, type Draft } from "@/lib/form-draft";
+import { removeSaleDraft, writeSaleDraft } from "@/lib/sale-drafts";
 import { PAYMENT_METHOD_OPTIONS } from "@/lib/constants";
 import {
   INSTALLMENT_FREQUENCIES,
@@ -89,6 +92,8 @@ type SaleFormProps = {
   /** Selección del catálogo que llegó en la dirección: al guardar se vacía. */
   cart?: string
   initialItems?: SaleFormData['items']
+  /** Borrador de la cuenta que se eligió abrir. */
+  openedDraft?: Draft<SaleFormData>
 }
 
 /** Los datos con los que abre el formulario: vacío, o la venta que quedó sin terminar. */
@@ -143,9 +148,14 @@ function startingSale(
 export function SaleForm(props: SaleFormProps) {
   return (
     <DraftBoundary<SaleFormData>
-      storageKey={`venta-en-curso:${props.businessId}`}
+      storageKey={saleDraftKey(props.businessId)}
       label="la venta"
       clientId={props.initialClient?.id}
+      account={{
+        write: (draft) => writeSaleDraft(props.businessId, draft),
+        remove: removeSaleDraft,
+      }}
+      opened={props.openedDraft}
     >
       {(session) => <SaleFormFields {...props} session={session} />}
     </DraftBoundary>
@@ -245,13 +255,16 @@ function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftS
     const saleId = attempt.key === key ? attempt.id : crypto.randomUUID();
     setAttempt({ key, id: saleId });
 
+    // El borrador se elimina junto con el registro: nada debe volver a subirlo.
+    await session.sync?.pause();
     const restoreCart = cart ? takeCart(businessId) : undefined;
-    const result = await createSaleAction(saleId, sale).catch(() => ({
+    const result = await createSaleAction(saleId, sale, session.id).catch(() => ({
       error: "No se pudo confirmar la venta. Revisa tu conexión y toca «Registrar venta» otra vez; no se duplicará.",
     }));
 
     if ('error' in result) {
       restoreCart?.();
+      session.sync?.resume();
       toast.error(result.error);
       setSubmitting(false);
       return;
@@ -276,6 +289,7 @@ function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftS
           today={today}
           autoDiscount={autoDiscount}
           cart={cart}
+          total={total}
           attempt={attempt}
         />
         <RemovedNotice count={initial.removed} />
@@ -640,14 +654,16 @@ function SaleFormFields({ session, ...props }: SaleFormProps & { session: DraftS
           </div>
         )}
 
-        <Button
-          type="submit"
-          id="sale-form-submit"
-          disabled={submitting}
-          className="self-start"
-        >
-          {submitting ? "Registrando..." : "Registrar venta"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button
+            type="submit"
+            id="sale-form-submit"
+            disabled={submitting}
+          >
+            {submitting ? "Registrando..." : "Registrar venta"}
+          </Button>
+          <DraftStatus sync={session.sync} />
+        </div>
       </form>
     </Form>
   );

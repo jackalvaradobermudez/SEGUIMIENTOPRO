@@ -7,6 +7,8 @@ import { KpiCard } from '@/components/dashboard/kpi-card'
 import { FilterPills } from '@/components/dashboard/filter-pills'
 import { SalesTableRow, type SaleRow } from '@/components/dashboard/sales-table-row'
 import { Pagination } from '@/components/dashboard/pagination'
+import { DRAFTS_KEY, type DraftRow } from './drafts'
+import { DraftsList } from './drafts-list'
 import { exportToExcel } from '@/lib/utils/export-excel'
 import { SALE_STATUS_LABEL } from '@/lib/constants'
 import type { SaleStatus } from '@/types/database'
@@ -25,6 +27,9 @@ interface KpiSet {
 
 interface SalesPageClientProps {
   sales: SaleRow[]
+  drafts: DraftRow[]
+  businessId: string
+  initialStatus?: string
   currency: string
   kpis: KpiSet
 }
@@ -36,10 +41,11 @@ const STATUS_KEYS: Array<{ key: string; label: string }> = [
   { key: 'pending', label: 'Pendientes' },
   { key: 'overdue', label: 'Vencidas' },
   { key: 'cancelled', label: 'Canceladas' },
+  { key: DRAFTS_KEY, label: 'Borradores' },
 ]
 
-export default function SalesPageClient({ sales, currency, kpis }: SalesPageClientProps) {
-  const [status, setStatus] = useState('all')
+export default function SalesPageClient({ sales, drafts, businessId, initialStatus = 'all', currency, kpis }: SalesPageClientProps) {
+  const [status, setStatus] = useState(initialStatus)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
 
@@ -52,7 +58,7 @@ export default function SalesPageClient({ sales, currency, kpis }: SalesPageClie
   const filterOptions = STATUS_KEYS.map((opt) => ({
     key: opt.key,
     label: opt.label,
-    count: counts[opt.key] ?? 0,
+    count: opt.key === DRAFTS_KEY ? drafts.length : (counts[opt.key] ?? 0),
     countClass: 'bg-slate-200 text-[var(--text-primary)]',
   }))
 
@@ -66,6 +72,10 @@ export default function SalesPageClient({ sales, currency, kpis }: SalesPageClie
       return true
     })
   }, [sales, status, query])
+
+  const showDrafts = status === DRAFTS_KEY
+  const draftQuery = query.trim().toLowerCase()
+  const visibleDrafts = drafts.filter((d) => `${d.clientName ?? ''} ${d.products.join(' ')}`.toLowerCase().includes(draftQuery))
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
@@ -89,7 +99,7 @@ export default function SalesPageClient({ sales, currency, kpis }: SalesPageClie
     })
   }
 
-  if (sales.length === 0) {
+  if (sales.length === 0 && drafts.length === 0) {
     return (
       <div className="dashboard-page animate-fade-in">
         <div className="page-header">
@@ -129,7 +139,8 @@ export default function SalesPageClient({ sales, currency, kpis }: SalesPageClie
           <button
             type="button"
             onClick={handleExport}
-            className="quick-link cursor-pointer"
+            disabled={showDrafts}
+            className="quick-link cursor-pointer disabled:cursor-default disabled:opacity-50"
           >
             <Download size={16} />
             Exportar
@@ -188,52 +199,63 @@ export default function SalesPageClient({ sales, currency, kpis }: SalesPageClie
             type="text"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPage(1) }}
-            placeholder="Buscar por cliente o #venta…"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-sm text-[var(--text-primary)] shadow-sm outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--brand-500)] sm:w-72"
+            placeholder={showDrafts ? 'Buscar por cliente o producto…' : 'Buscar por cliente o #venta…'}
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm text-[var(--text-primary)] shadow-sm outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--brand-500)] sm:w-72"
           />
         </div>
       </div>
 
       {/* Table */}
       <div className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-surface">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="bg-slate-50">
-                {['Venta', 'Cliente', 'Fecha', 'Total', 'Pagado', 'Saldo', 'Estado', 'Acciones'].map((h) => {
-                  const isRight = ['Total', 'Pagado', 'Saldo'].includes(h)
-                  return (
-                    <th
-                      key={h}
-                      className={`px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--brand-500)] ${isRight ? 'text-right' : 'text-left'}`}
-                    >
-                      {h}
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {pageRows.map((sale) => (
-                <SalesTableRow key={sale.id} sale={sale} currency={currency} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {filtered.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-[var(--text-secondary)]">
-            No hay ventas que coincidan con tu búsqueda.
-          </p>
+        {showDrafts ? (
+          <DraftsList
+            drafts={visibleDrafts}
+            businessId={businessId}
+            currency={currency}
+            searching={draftQuery !== ''}
+          />
         ) : (
-          <div className="border-t border-slate-100 bg-slate-50/50">
-            <Pagination
-              current={currentPage}
-              total={filtered.length}
-              pageSize={PAGE_SIZE}
-              onChange={setPage}
-            />
+          <>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-slate-50">
+                  {['Venta', 'Cliente', 'Fecha', 'Total', 'Pagado', 'Saldo', 'Estado', 'Acciones'].map((h) => {
+                    const isRight = ['Total', 'Pagado', 'Saldo'].includes(h)
+                    return (
+                      <th
+                        key={h}
+                        className={`px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--brand-500)] ${isRight ? 'text-right' : 'text-left'}`}
+                      >
+                        {h}
+                      </th>
+                    )
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((sale) => (
+                  <SalesTableRow key={sale.id} sale={sale} currency={currency} />
+                ))}
+              </tbody>
+            </table>
           </div>
+
+          {filtered.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-[var(--text-secondary)]">
+              No hay ventas que coincidan con tu búsqueda.
+            </p>
+          ) : (
+            <div className="border-t border-slate-100 bg-slate-50/50">
+              <Pagination
+                current={currentPage}
+                total={filtered.length}
+                pageSize={PAGE_SIZE}
+                onChange={setPage}
+              />
+            </div>
+          )}
+          </>
         )}
       </div>
     </div>

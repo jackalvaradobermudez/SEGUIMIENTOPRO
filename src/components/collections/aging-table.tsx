@@ -107,7 +107,7 @@ export function AgingTable({
             placeholder="Buscar cliente..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="!pl-9"
             aria-label="Buscar cliente"
           />
         </div>

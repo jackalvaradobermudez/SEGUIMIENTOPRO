@@ -16,11 +16,13 @@ export type Draft<V extends DraftValues = DraftValues> = {
   autoDiscount?: boolean
   /** Selección del catálogo que ya se sumó, para no sumarla otra vez al recargar. */
   cart?: string
+  /** Lo que mostraba el total, para la lista de borradores. */
+  total?: number
   /** Último intento de guardar: repetirlo con el mismo id no duplica la venta. */
   attempt?: { key: string; id: string }
 }
 
-function isDraft(value: unknown): value is Draft {
+export function isDraft(value: unknown): value is Draft {
   const draft = value as Draft | null
   return (
     typeof draft === 'object' &&
@@ -32,6 +34,10 @@ function isDraft(value: unknown): value is Draft {
     draft.values.items.every((item) => typeof item?.description === 'string')
   )
 }
+
+/** Sin cliente, productos ni notas no hay nada que conservar. */
+export const hasContent = (values: DraftValues & { notes?: string }) =>
+  Boolean(values.client_id || values.notes || values.items.some((item) => item.description))
 
 /** Del más reciente al más viejo; descarta los vencidos y lo que no tenga forma de borrador. */
 export function parseDrafts(raw: string, now: number): Draft[] {
