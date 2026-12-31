@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { ProductPhoto } from '@/components/products/product-photo'
 import { formatPoints } from '@/lib/points'
 import { groupLines } from '@/lib/product-lines'
@@ -11,6 +11,7 @@ import { formatCurrency, formatDate } from '@/lib/utils'
 import { useCatalog } from './catalog-provider'
 import { QuantityStepper } from './quantity-stepper'
 import { stockText } from './stock-label'
+import { BackNav } from '@/components/layout/back-nav'
 
 const HEADING = { tono: 'Tonos', aroma: 'Aromas', 'tipo de piel': 'Tipo de piel' }
 
@@ -23,7 +24,7 @@ export function ProductDetail({ id }: { id: string }) {
   if (!line || !chosen) {
     return (
       <div className="dashboard-page">
-        <BackLink />
+        <BackNav href="/dashboard/catalog" label="Catálogo" />
         <p>Este producto ya no está en el catálogo ni en tus productos.</p>
       </div>
     )
@@ -45,7 +46,7 @@ export function ProductDetail({ id }: { id: string }) {
 
   return (
     <div className="dashboard-page animate-fade-in">
-      <BackLink />
+      <BackNav href="/dashboard/catalog" label="Catálogo" />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:gap-10">
         <ProductPhoto
           src={item.photo}
@@ -113,14 +114,5 @@ export function ProductDetail({ id }: { id: string }) {
         </div>
       </div>
     </div>
-  )
-}
-
-function BackLink() {
-  return (
-    <Link href="/dashboard/catalog" className="mb-4 inline-flex items-center gap-1.5 text-sm text-primary">
-      <ArrowLeft size={16} />
-      Catálogo
-    </Link>
   )
 }

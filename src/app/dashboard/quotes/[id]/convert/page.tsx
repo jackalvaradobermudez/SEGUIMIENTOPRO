@@ -26,7 +26,7 @@ export default async function ConvertQuotePage({ params }: { params: Promise<{ i
     <QuoteShell
       title="Convertir en venta"
       subtitle={`Los productos y precios vienen de la cotización ${formatQuoteNumber(quote.number)}`}
-      back={{ href: `/dashboard/quotes/${id}`, label: 'Volver a la cotización' }}
+      back={{ href: `/dashboard/quotes/${id}`, label: 'Volver a la cotización', confirmLeave: true }}
     >
       <ConvertForm
         quoteId={id}

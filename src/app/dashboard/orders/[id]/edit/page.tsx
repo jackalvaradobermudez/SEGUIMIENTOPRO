@@ -26,7 +26,7 @@ export default async function EditOrderPage({ params }: { params: Promise<{ id: 
   return (
     <QuoteShell
       title={`Editar pedido ${formatQuoteNumber(order.number)}`}
-      back={{ href: `/dashboard/orders/${id}`, label: `Pedido ${formatQuoteNumber(order.number)}` }}
+      back={{ href: `/dashboard/orders/${id}`, label: `Pedido ${formatQuoteNumber(order.number)}`, confirmLeave: true }}
     >
       <OrderForm
         orderId={id}
