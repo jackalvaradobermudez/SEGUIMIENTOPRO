@@ -28,13 +28,13 @@ export function useNewClients<Client extends ListedClient>(clients: Client[]) {
 }
 
 /** Todas las palabras, sin importar tildes ni el orden; o parte del celular. */
-function matches(client: ListedClient, search: string) {
+export function matchesClient(client: ListedClient, search: string) {
   const name = text(client.name)
   if (text(search).split(' ').every((word) => name.includes(word))) return true
   return isPhone(search) && (client.phone ?? '').replace(/\D/g, '').includes(phoneDigits(search))
 }
 
-const isPhone = (search: string) => /^[+\d\s()-]*\d[+\d\s()-]*$/.test(search)
+export const isPhone = (search: string) => /^[+\d\s()-]*\d[+\d\s()-]*$/.test(search)
 
 export function ClientCombobox<Client extends ListedClient>({
   clients,
@@ -52,7 +52,7 @@ export function ClientCombobox<Client extends ListedClient>({
   const [creating, setCreating] = useState(false)
   const selected = clients.find((c) => c.id === value)
   const typed = search.trim()
-  const found = typed ? clients.filter((client) => matches(client, typed)) : clients
+  const found = typed ? clients.filter((client) => matchesClient(client, typed)) : clients
 
   function handleOpenChange(next: boolean) {
     setOpen(next)
