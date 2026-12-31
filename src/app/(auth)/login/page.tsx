@@ -141,7 +141,7 @@ export default function LoginPage() {
               Tus finanzas. <br/>
               <span className="text-blue-400">Totalmente bajo control.</span>
             </h2>
-            <p className="text-lg text-slate-400">
+            <p className="text-lg text-slate-300">
               Bienvenido a la plataforma donde tu liquidez y tus cuentas por cobrar son lo primero.
             </p>
           </div>
@@ -153,7 +153,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 mb-1">Cero Cartera Olvidada</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Cada deuda registrada es una deuda monitoreada. No vuelvas a perder dinero por olvidar un cobro.</p>
+                <p className="text-slate-300 text-sm leading-relaxed">Cada deuda registrada es una deuda monitoreada. No vuelvas a perder dinero por olvidar un cobro.</p>
               </div>
             </div>
 
@@ -163,17 +163,17 @@ export default function LoginPage() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 mb-1">Crecimiento Constante</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">Conoce el estado exacto de tu negocio. Flujo de caja, ventas diarias y proyecciones de ingresos reales.</p>
+                <p className="text-slate-300 text-sm leading-relaxed">Conoce el estado exacto de tu negocio. Flujo de caja, ventas diarias y proyecciones de ingresos reales.</p>
               </div>
             </div>
 
             <div className="flex gap-4">
               <div className="h-12 w-12 rounded-2xl bg-slate-500/10 flex items-center justify-center shrink-0 border border-slate-500/20">
-                <Key className="h-6 w-6 text-slate-400" />
+                <Key className="h-6 w-6 text-slate-300" />
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-100 mb-1">Seguridad Bancaria</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">La información de tus clientes y finanzas está protegida con encriptación de nivel empresarial.</p>
+                <p className="text-slate-300 text-sm leading-relaxed">La información de tus clientes y finanzas está protegida con encriptación de nivel empresarial.</p>
               </div>
             </div>
           </div>

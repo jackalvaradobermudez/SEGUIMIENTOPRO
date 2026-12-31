@@ -56,7 +56,7 @@ export default function CommercialPlayer() {
             <Image src="/commercial/scene1.png" alt="Emprendedor estresado" fill className="object-cover opacity-40 scale-105" priority />
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-12">
               <h1 className={`text-5xl md:text-7xl font-bold mb-6 transition-all duration-1000 transform ${currentScene === 0 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
-                Vender a crédito <span className="text-blue-500">no es el problema.</span>
+                Vender a crédito <span className="text-blue-300">no es el problema.</span>
               </h1>
               <p className={`text-2xl md:text-3xl text-slate-300 transition-all duration-1000 transform ${currentScene === 0 && currentTime > 2.5 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
                 El problema es cuando no sabes <span className="text-white font-bold">quién te debe</span>...
@@ -90,7 +90,7 @@ export default function CommercialPlayer() {
               <h2 className={`text-4xl md:text-5xl font-bold transition-all duration-1000 transform ${currentScene === 1 && currentTime > 14 ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
                 Cada día que pasa sin control... <span className="text-red-500">pierdes dinero.</span>
               </h2>
-              <p className={`mt-6 text-2xl text-slate-400 max-w-2xl transition-all duration-1000 transform ${currentScene === 1 && currentTime > 16.5 ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'}`}>
+              <p className={`mt-6 text-2xl text-slate-300 max-w-2xl transition-all duration-1000 transform ${currentScene === 1 && currentTime > 16.5 ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0'}`}>
                 No porque vendas poco... <br/><span className="text-white font-bold">sino porque cobras tarde.</span>
               </p>
             </div>
@@ -121,7 +121,7 @@ export default function CommercialPlayer() {
           <div className={`absolute inset-0 bg-[#2C2038] transition-opacity duration-1000 ${currentScene === 3 ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}>
             <div className="absolute inset-0 flex flex-col items-center justify-center p-12">
               <h2 className={`text-5xl font-bold mb-16 text-center transition-all duration-1000 transform ${currentScene === 3 && currentTime > 36 ? 'translate-y-0 opacity-100' : '-translate-y-10 opacity-0'}`}>
-                Sin Excel. Sin Cuadernos.<br/><span className="text-blue-500">Sin depender de la memoria.</span>
+                Sin Excel. Sin Cuadernos.<br/><span className="text-blue-300">Sin depender de la memoria.</span>
               </h2>
               
               <div className="grid grid-cols-2 md:grid-cols-3 gap-6 w-full max-w-5xl">
@@ -145,7 +145,7 @@ export default function CommercialPlayer() {
               <h2 className={`text-5xl md:text-6xl font-bold mb-8 transition-all duration-1000 transform ${currentScene === 4 && currentTime > 56 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
                 Lo mejor no es el software.
               </h2>
-              <h2 className={`text-4xl md:text-5xl font-medium text-blue-400 mb-12 transition-all duration-1000 transform ${currentScene === 4 && currentTime > 59 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
+              <h2 className={`text-4xl md:text-5xl font-medium text-blue-300 mb-12 transition-all duration-1000 transform ${currentScene === 4 && currentTime > 59 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}>
                 Lo mejor es lo que ocurre cuando empiezas a usarlo.
               </h2>
               
@@ -165,7 +165,7 @@ export default function CommercialPlayer() {
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900/20 via-[#2C2038] to-[#2C2038]" />
               
               <h2 className={`text-5xl font-bold mb-4 relative z-10 transition-all duration-1000 transform ${currentScene === 5 && currentTime > 76 ? 'translate-y-0 opacity-100' : '-translate-y-10 opacity-0'}`}>
-                Diseñado para negocios que venden a crédito <span className="text-blue-500">todos los días.</span>
+                Diseñado para negocios que venden a crédito <span className="text-blue-300">todos los días.</span>
               </h2>
               
               <div className={`w-full max-w-4xl bg-white/5 border border-white/10 rounded-3xl p-10 mt-12 relative z-10 transition-all duration-1000 transform ${currentScene === 5 && currentTime > 79 ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
@@ -242,11 +242,11 @@ export default function CommercialPlayer() {
           >
             <RotateCcw size={20} />
           </button>
-          <div className="text-slate-400 font-mono text-lg font-medium ml-4">
-            {currentTime.toFixed(1)}s / {TOTAL_DURATION}s <span className="ml-2 text-slate-500">| Escena {currentScene + 1}/7</span>
+          <div className="text-slate-300 font-mono text-lg font-medium ml-4">
+            {currentTime.toFixed(1)}s / {TOTAL_DURATION}s <span className="ml-2 text-slate-300">| Escena {currentScene + 1}/7</span>
           </div>
         </div>
-        <div className="text-sm text-slate-500 font-medium tracking-wide">
+        <div className="text-sm text-slate-300 font-medium tracking-wide">
           <span className="text-blue-400">HYPERFRAMES ENGINE</span> • AUTONOMOUS CINEMATIC RENDER
         </div>
       </div>
