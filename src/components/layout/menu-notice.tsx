@@ -26,7 +26,7 @@ export function MenuNotice() {
   }
 
   return (
-    <div className="mb-5 flex items-start gap-3 rounded-xl bg-[#EFF4FF] p-4 text-sm text-slate-700" id="menu-notice">
+    <div className="mb-5 flex items-start gap-3 rounded-xl bg-[#FDF1F6] p-4 text-sm text-slate-700" id="menu-notice">
       <p className="min-w-0 flex-1">
         <strong className="font-semibold text-slate-900">Tu menú ahora es más corto.</strong> Inventario, Catálogo y Pedidos están en
         Productos. Recompras, en Clientes. Cotizaciones, en Ventas. Calendario, en Inicio. Reportes y Documentos, en Mi negocio.

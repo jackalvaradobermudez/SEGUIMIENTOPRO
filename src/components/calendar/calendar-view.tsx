@@ -14,7 +14,7 @@ const MONTHS = [
 const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 const EVENT_COLORS: Record<string, string> = {
-  indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+  indigo: 'bg-purple-100 text-purple-700 dark:bg-indigo-500/20 dark:text-indigo-300',
   pink: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300',
   red: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
   amber: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
@@ -63,7 +63,7 @@ export function CalendarView({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
         <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white">
-          {MONTHS[month]} <span className="text-neutral-400 font-normal ml-1">{year}</span>
+          {MONTHS[month]} <span className="text-slate-500 font-normal ml-1">{year}</span>
         </h2>
         <div className="flex items-center gap-1 bg-neutral-100/50 dark:bg-neutral-800/50 p-1 rounded-full border border-neutral-200/50 dark:border-neutral-700/50 shadow-sm">
           <Button variant="ghost" size="icon-sm" className="rounded-full hover:bg-white dark:hover:bg-neutral-700 transition-colors" onClick={prevMonth} aria-label="Mes anterior">

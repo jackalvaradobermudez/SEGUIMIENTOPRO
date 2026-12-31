@@ -30,7 +30,7 @@ export function BottomNav() {
               href={section.tabs[0].href}
               aria-current={active ? 'true' : undefined}
               className={`flex h-16 flex-col items-center justify-center gap-1 text-xs ${
-                active ? 'font-semibold text-[#2563FF]' : 'font-medium text-slate-600'
+                active ? 'font-semibold text-[#BE3171]' : 'font-medium text-slate-600'
               }`}
             >
               <Icon size={22} strokeWidth={active ? 2.5 : 2} />

@@ -4,14 +4,14 @@ import { QuoteCard } from '@/components/quotes/quote-shell'
 import { formatPoints, type Quarter } from '@/lib/points'
 import { formatDate } from '@/lib/utils'
 
-const GOAL_PATH = '/dashboard/orders/goal'
+export const GOAL_PATH = '/dashboard/orders/goal'
 
-function daysLabel(days: number) {
+export function daysLabel(days: number) {
   if (days === 0) return 'Termina hoy'
   return days === 1 ? 'Queda 1 día' : `Quedan ${days} días`
 }
 
-function paceLabel({ missing, goalName, perWeek, daysLeft }: Quarter) {
+export function paceLabel({ missing, goalName, perWeek, daysLeft }: Quarter) {
   if (missing === 0) return `¡Llegaste a ${goalName}!`
   const base = `Te faltan ${formatPoints(missing)} puntos para ${goalName}`
   if (perWeek != null) return `${base}: unos ${formatPoints(perWeek)} por semana.`
@@ -60,7 +60,7 @@ export function QuarterCard({ current, latest }: { current: Quarter | null; late
         aria-valuemax={100}
         aria-valuenow={Math.round(current.percent)}
       >
-        <div className="h-full rounded-full bg-primary" style={{ width: `${current.percent}%` }} />
+        <div className="h-full rounded-full bg-[linear-gradient(90deg,var(--rosa),var(--coral))]" style={{ width: `${current.percent}%` }} />
       </div>
       <p className="font-medium">{paceLabel(current)}</p>
       {current.missing > 0 && current.reached && <p>Ya alcanzaste {current.reached}.</p>}

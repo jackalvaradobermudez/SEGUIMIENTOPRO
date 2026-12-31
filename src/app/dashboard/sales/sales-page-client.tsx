@@ -161,7 +161,7 @@ export default function SalesPageClient({ sales, drafts, businessId, initialStat
           deltaClassName={kpis.monthTotalDelta && !kpis.monthTotalDelta.positive ? 'text-[var(--danger-500)]' : undefined}
           icon={<BarChart3 size={22} className="text-white" />}
           iconBg="bg-[var(--brand-500)]"
-          sparklineColor="#7C5CFF"
+          sparklineColor="#BE3171"
         />
         <KpiCard
           label="Cobrado este mes"
@@ -176,7 +176,7 @@ export default function SalesPageClient({ sales, drafts, businessId, initialStat
           label="Saldo por cobrar"
           value={kpis.pendingBalance}
           icon={<Clock size={22} className="text-white" />}
-          iconBg="bg-[var(--warning-500)]"
+          iconBg="bg-[var(--warning-tile)]"
           sparklineColor="#F4B24D"
         />
         <KpiCard

@@ -101,7 +101,7 @@ export default async function PipelinePage() {
                             href={wa}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:underline"
+                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
                           >
                             <MessageCircle size={12} /> Cobrar por WhatsApp
                           </a>

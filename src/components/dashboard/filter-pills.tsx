@@ -19,7 +19,7 @@ export function FilterPills({ options, active, onChange }: FilterPillsProps) {
           className={cn(
             'inline-flex h-9 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-all duration-200',
             active === opt.key
-              ? 'border-transparent bg-[var(--brand-500)] text-white shadow-sm'
+              ? 'border-transparent bg-plum text-white shadow-sm'
               : 'border-transparent bg-transparent text-[var(--text-primary)] hover:bg-white hover:text-[var(--brand-700)]',
           )}
         >

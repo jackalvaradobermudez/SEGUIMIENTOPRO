@@ -9,7 +9,7 @@ export function RecentActivityCard() {
     <div className="sp-card">
       <div className="sp-card-header flex flex-row items-center justify-between !pb-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 shadow-[0_0_20px_rgba(124,92,255,0.1)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/20 shadow-[0_0_20px_rgba(190,49,113,0.1)]">
             <ShoppingCart size={18} className="text-violet-300" />
           </div>
           <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">Actividad reciente</h3>

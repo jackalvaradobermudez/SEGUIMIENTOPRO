@@ -34,7 +34,7 @@ export function SectionTabs({ isLeader }: { isLeader: boolean }) {
               href={tab.href}
               aria-current={active ? 'page' : undefined}
               className={`flex h-10 items-center rounded-lg px-3.5 text-sm md:px-4 whitespace-nowrap transition-colors ${
-                active ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'
+                active ? 'bg-white font-semibold text-plum shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'
               }`}
             >
               {tab.label}

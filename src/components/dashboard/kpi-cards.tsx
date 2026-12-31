@@ -29,7 +29,7 @@ export function KpiCards({ data, currency }: { data: KpiData; currency: string }
       label: 'Cartera pendiente',
       value: formatCurrency(data.pendingBalance, currency),
       icon: Clock,
-      iconBg: 'bg-[var(--warning-500)]',
+      iconBg: 'bg-[var(--warning-tile)]',
       href: '/dashboard/collections',
       description: (
         <>
@@ -54,10 +54,10 @@ export function KpiCards({ data, currency }: { data: KpiData; currency: string }
       iconBg: 'bg-[var(--brand-500)]',
       href: '/dashboard/sales',
       description: (
-        <span className="inline-flex items-center gap-1">
+        <span className="flex flex-wrap items-center gap-x-1.5">
           {data.monthSalesCount} transacciones
           {salesDelta !== null && salesDelta !== 0 && (
-            <span className={salesDelta >= 0 ? 'text-green-400' : 'text-red-400'}>
+            <span className={`inline-flex items-center gap-1 whitespace-nowrap font-semibold ${salesDelta >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
               {salesDelta >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
               {Math.abs(salesDelta)}% vs mes anterior
             </span>
@@ -73,10 +73,10 @@ export function KpiCards({ data, currency }: { data: KpiData; currency: string }
       iconBg: 'bg-[var(--success-500)]',
       href: '/dashboard/collections',
       description: (
-        <span className="inline-flex items-center gap-1">
+        <span className="flex flex-wrap items-center gap-x-1.5">
           Pagos recibidos este mes
           {collectedDelta !== null && collectedDelta !== 0 && (
-            <span className={collectedDelta >= 0 ? 'text-green-400' : 'text-red-400'}>
+            <span className={`inline-flex items-center gap-1 whitespace-nowrap font-semibold ${collectedDelta >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'}`}>
               {collectedDelta >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
               {Math.abs(collectedDelta)}% vs mes anterior
             </span>

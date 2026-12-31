@@ -12,9 +12,9 @@ import { QuantityStepper } from './quantity-stepper'
 import { StockLabel, stockText } from './stock-label'
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Maquillaje: 'bg-pink-100 text-pink-600',
+  Maquillaje: 'bg-pink-100 text-pink-700',
   'Cuidado de la Piel': 'bg-emerald-100 text-emerald-600',
-  Fragancias: 'bg-violet-100 text-violet-600',
+  Fragancias: 'bg-purple-100 text-purple-700',
   'Cuidado del Cuerpo': 'bg-sky-100 text-sky-600',
 }
 

@@ -128,7 +128,7 @@ export function NotificationsSettingsCard({
 
         {/* Sección: Correo electrónico */}
         <div className="space-y-4">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Mail size={16} className="text-violet-400" />
             Alertas de Correo Electrónico
           </h3>

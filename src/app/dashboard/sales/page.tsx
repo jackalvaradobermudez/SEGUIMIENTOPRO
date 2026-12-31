@@ -11,16 +11,7 @@ import type { SaleRow } from '@/components/dashboard/sales-table-row'
 
 export const metadata: Metadata = { title: 'Ventas — SeguimientoPro' }
 
-const AVATAR_COLORS = [
-  'bg-violet-500',
-  'bg-emerald-500',
-  'bg-violet-600',
-  'bg-orange-500',
-  'bg-sky-500',
-  'bg-rose-500',
-  'bg-teal-500',
-  'bg-indigo-500',
-]
+const AVATAR_COLORS = ['bg-plum', 'bg-[#786391]', 'bg-[#A3265F]', 'bg-[#B4504C]', 'bg-[#A8527B]']
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)

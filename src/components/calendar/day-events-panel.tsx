@@ -20,7 +20,7 @@ const EVENT_ICONS: Record<string, typeof Phone> = {
 }
 
 const EVENT_COLORS: Record<string, string> = {
-  indigo: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-900 dark:text-indigo-100',
+  indigo: 'bg-purple-50 dark:bg-indigo-500/10 text-purple-900 dark:text-indigo-100',
   pink: 'bg-pink-50 dark:bg-pink-500/10 text-pink-900 dark:text-pink-100',
   red: 'bg-red-50 dark:bg-red-500/10 text-red-900 dark:text-red-100',
   amber: 'bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-100',

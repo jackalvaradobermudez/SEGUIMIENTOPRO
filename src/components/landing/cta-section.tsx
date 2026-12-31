@@ -6,7 +6,7 @@ export function CtaSection() {
   return (
     <section className="bg-white px-6 py-32 sm:py-40">
       <div className="mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[var(--brand-600)] via-[var(--brand-600)] to-[var(--brand-700)] px-8 py-20 text-center shadow-[0_40px_100px_rgba(37,99,255,0.35)] sm:px-16 sm:py-28">
+        <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[var(--brand-600)] via-[var(--brand-600)] to-[var(--brand-700)] px-8 py-20 text-center shadow-[0_40px_100px_rgba(190,49,113,0.35)] sm:px-16 sm:py-28">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" />
 
