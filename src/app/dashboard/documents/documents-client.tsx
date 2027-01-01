@@ -1,13 +1,15 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import * as XLSX from 'xlsx'
-import { FileText, FileSpreadsheet, Trash2, Upload, Package } from 'lucide-react'
+import { FileText, FileSpreadsheet, Trash2, Upload, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { parseLocalDate } from '@/lib/birthday'
+import { Button } from '@/components/ui/button'
 import { ImportResult, type ImportSummary } from '@/components/ui/import-result'
+import { Row, RowList, SectionTitle } from '@/components/ui/kit'
 import { importProductsAction, saveDocumentAction, deleteDocumentAction } from './actions'
 import type { DocumentRow } from './page'
 
@@ -110,6 +112,50 @@ function parseExcel(file: File): Promise<ParsedProduct[]> {
     reader.onerror = () => reject(reader.error)
     reader.readAsArrayBuffer(file)
   })
+}
+
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-600)]">
+      <Icon size={20} />
+    </span>
+  )
+}
+
+function UploadCard({
+  icon,
+  title,
+  text,
+  accept,
+  inputRef,
+  onFile,
+  disabled,
+  label,
+}: {
+  icon: LucideIcon
+  title: string
+  text: string
+  accept: string
+  inputRef: RefObject<HTMLInputElement | null>
+  onFile: (file: File | undefined) => void
+  disabled: boolean
+  label: string
+}) {
+  return (
+    <section className="flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-white p-5">
+      <div className="flex items-start gap-3">
+        <RowIcon icon={icon} />
+        <div>
+          <h2 className="text-lg font-bold">{title}</h2>
+          <p className="text-[15px] text-[var(--text-secondary)]">{text}</p>
+        </div>
+      </div>
+      <input ref={inputRef} type="file" accept={accept} className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+      <Button variant="outline" disabled={disabled} onClick={() => inputRef.current?.click()} className="mt-auto h-12 w-full">
+        <Upload /> {label}
+      </Button>
+    </section>
+  )
 }
 
 export default function DocumentsClient({
@@ -220,68 +266,31 @@ export default function DocumentsClient({
       <div className="page-header">
         <div>
           <h1 className="page-title">Documentos</h1>
-          <p className="page-subtitle">Sube tus facturas (PDF) y tus inventarios (Excel) para importarlos</p>
+          <p className="page-subtitle">Guarda tus facturas y sube tu inventario desde Excel</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* Factura PDF */}
-        <div className="sp-card">
-          <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-            <FileText size={18} className="text-slate-400" />
-            <h3 className="text-base font-bold text-[var(--text-primary)]">Subir factura (PDF)</h3>
-          </div>
-          <div className="sp-card-content !pt-2">
-            <p className="mb-4 text-sm text-[var(--text-secondary)]">
-              Guarda tus facturas de compra en PDF para tenerlas siempre a mano.
-            </p>
-            <input
-              ref={invoiceInput}
-              type="file"
-              accept="application/pdf"
-              className="hidden"
-              onChange={(e) => handleInvoice(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => invoiceInput.current?.click()}
-              className="quick-link cursor-pointer"
-            >
-              <Upload size={16} />
-              {uploading ? 'Subiendo...' : 'Subir PDF'}
-            </button>
-          </div>
-        </div>
-
-        {/* Inventario Excel */}
-        <div className="sp-card">
-          <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-            <FileSpreadsheet size={18} className="text-slate-400" />
-            <h3 className="text-base font-bold text-[var(--text-primary)]">Importar inventario (Excel)</h3>
-          </div>
-          <div className="sp-card-content !pt-2">
-            <p className="mb-4 text-sm text-[var(--text-secondary)]">
-              Sube tu Excel con productos (nombre, SKU, precio, stock, lote y vencimiento) y el sistema los importa a Productos.
-            </p>
-            <input
-              ref={excelInput}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              className="hidden"
-              onChange={(e) => handleExcel(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => excelInput.current?.click()}
-              className="quick-link cursor-pointer"
-            >
-              <Upload size={16} />
-              {uploading ? 'Leyendo...' : 'Subir Excel'}
-            </button>
-          </div>
-        </div>
+        <UploadCard
+          icon={FileText}
+          title="Factura en PDF"
+          text="Guárdala aquí para tenerla siempre a mano."
+          accept="application/pdf"
+          inputRef={invoiceInput}
+          onFile={handleInvoice}
+          disabled={uploading}
+          label={uploading ? 'Subiendo…' : 'Subir PDF'}
+        />
+        <UploadCard
+          icon={FileSpreadsheet}
+          title="Tu inventario en Excel"
+          text="Con nombre, SKU, precio, existencias, lote y vencimiento. Lo revisas antes de pasarlo a Productos."
+          accept=".xlsx,.xls,.csv"
+          inputRef={excelInput}
+          onFile={handleExcel}
+          disabled={uploading}
+          label={uploading ? 'Leyendo…' : 'Subir Excel'}
+        />
       </div>
 
       {summary && (
@@ -297,25 +306,22 @@ export default function DocumentsClient({
       {/* Vista previa del Excel */}
       {preview.length > 0 && (
         <div className="sp-card mt-8">
-          <div className="sp-card-header flex flex-row items-center justify-between !pb-3">
-            <div className="flex flex-row items-center gap-2">
-              <Package size={18} className="text-slate-400" />
-              <h3 className="text-base font-bold text-[var(--text-primary)]">
-                {preview.length} productos detectados
-              </h3>
-            </div>
-            <button type="button" onClick={handleImport} disabled={uploading} className="quick-link cursor-pointer">
-              {uploading ? 'Importando...' : `Importar ${preview.length} productos`}
-            </button>
+          <div className="sp-card-header flex! flex-row flex-wrap items-center justify-between gap-3 !pb-3">
+            <h2 className="text-lg font-bold">
+              {preview.length === 1 ? '1 producto listo' : `${preview.length} productos listos`}
+            </h2>
+            <Button onClick={handleImport} disabled={uploading} className="h-12 w-full sm:w-auto">
+              {uploading ? 'Importando…' : 'Pasar a Productos'}
+            </Button>
           </div>
           <div className="sp-card-content !pt-2 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-[var(--text-secondary)]">
+                <tr className="border-b border-slate-100 text-left text-sm text-[var(--text-secondary)]">
                   <th className="px-3 py-2 font-semibold">Nombre</th>
                   <th className="px-3 py-2 font-semibold">SKU</th>
                   <th className="px-3 py-2 text-right font-semibold">Precio</th>
-                  <th className="px-3 py-2 text-right font-semibold">Stock</th>
+                  <th className="px-3 py-2 text-right font-semibold">Existencias</th>
                   <th className="px-3 py-2 font-semibold">Lote</th>
                   <th className="px-3 py-2 font-semibold">Vencimiento</th>
                 </tr>
@@ -342,49 +348,32 @@ export default function DocumentsClient({
         </div>
       )}
 
-      {/* Lista de documentos */}
-      <div className="section-header mt-10">
-        <h2 className="section-title">Documentos subidos</h2>
-      </div>
-      <div className="sp-card">
-        <div className="sp-card-content !pt-6">
-          {documents.length === 0 ? (
-            <div className="empty-placeholder">
-              <FileText size={32} color="var(--text-subtle)" />
-              <p>Aún no has subido documentos.</p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {documents.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 px-4 py-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {doc.file_type === 'invoice' ? (
-                      <FileText size={18} className="shrink-0 text-blue-500" />
-                    ) : (
-                      <FileSpreadsheet size={18} className="shrink-0 text-emerald-500" />
-                    )}
-                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">{doc.filename}</span>
-                    <span className="text-xs text-[var(--text-secondary)]">
-                      {doc.file_type === 'invoice' ? 'Factura' : 'Inventario'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(doc)}
-                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-[var(--text-secondary)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-[var(--danger-500)]"
-                    aria-label="Eliminar documento"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+      <SectionTitle>Lo que has subido</SectionTitle>
+      {documents.length === 0 ? (
+        <div className="empty-placeholder">
+          <FileText size={32} color="var(--text-subtle)" />
+          <p>Aún no has subido documentos.</p>
         </div>
-      </div>
+      ) : (
+        <RowList>
+          {documents.map((doc) => {
+            const Icon = doc.file_type === 'invoice' ? FileText : FileSpreadsheet
+            return (
+              <Row
+                key={doc.id}
+                lead={<RowIcon icon={Icon} />}
+                title={<span className="break-all">{doc.filename}</span>}
+                detail={doc.file_type === 'invoice' ? 'Factura' : 'Inventario'}
+                action={
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(doc)} aria-label={`Eliminar ${doc.filename}`}>
+                    <Trash2 />
+                  </Button>
+                }
+              />
+            )
+          })}
+        </RowList>
+      )}
     </div>
   )
 }

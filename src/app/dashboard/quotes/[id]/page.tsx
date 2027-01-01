@@ -85,19 +85,19 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
 
           <div className="flex flex-col gap-3">
             {quote.saleId && (
-              <Button className="h-11 w-full" nativeButton={false} render={<Link href={`/dashboard/sales/${quote.saleId}`} />} id="quote-sale-link">
+              <Button size="lg" className="w-full" nativeButton={false} render={<Link href={`/dashboard/sales/${quote.saleId}`} />} id="quote-sale-link">
                 Ver la venta
               </Button>
             )}
             {isOpen && (
               <>
-                <Button className="h-11 w-full" nativeButton={false} render={<Link href={`${base}/convert`} />} id="convert-quote-link">
+                <Button size="lg" className="w-full" nativeButton={false} render={<Link href={`${base}/convert`} />} id="convert-quote-link">
                   <ArrowRightLeft /> Convertir en venta
                 </Button>
-                <Button variant="outline" className="h-11 w-full" nativeButton={false} render={<Link href={`${base}/share`} />} id="share-quote-link">
+                <Button variant="outline" className="h-12 w-full" nativeButton={false} render={<Link href={`${base}/share`} />} id="share-quote-link">
                   <Send /> Enviar al cliente
                 </Button>
-                <Button variant="outline" className="h-11 w-full" nativeButton={false} render={<Link href={`${base}/edit`} />} id="edit-quote-link">
+                <Button variant="outline" className="h-12 w-full" nativeButton={false} render={<Link href={`${base}/edit`} />} id="edit-quote-link">
                   <Pencil /> Editar
                 </Button>
                 <QuoteStatusButton quoteId={id} status="rejected" label="Marcar como no aceptada" done="Cotización marcada como no aceptada" />

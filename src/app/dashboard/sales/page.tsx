@@ -11,21 +11,6 @@ import type { SaleRow } from '@/components/dashboard/sales-table-row'
 
 export const metadata: Metadata = { title: 'Ventas — SeguimientoPro' }
 
-const AVATAR_COLORS = ['bg-plum', 'bg-[#786391]', 'bg-[#A3265F]', 'bg-[#B4504C]', 'bg-[#A8527B]']
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-}
-
-function avatarColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
-}
-
 export default async function SalesPage({ searchParams }: PageProps<'/dashboard/sales'>) {
   const { ver } = await searchParams
   const business = await getActiveBusiness()
@@ -101,8 +86,6 @@ export default async function SalesPage({ searchParams }: PageProps<'/dashboard/
       sale_number: s.sale_number,
       clientName,
       clientEmail: client?.email ?? null,
-      clientInitials: initials(clientName),
-      clientAvatarColor: avatarColor(clientName),
       saleDate: s.sale_date,
       total: s.total_amount,
       paid: s.paid_amount,
@@ -147,16 +130,15 @@ export default async function SalesPage({ searchParams }: PageProps<'/dashboard/
   const prevMonthCollected = (prevMonthPayments ?? []).reduce((sum, p) => sum + p.amount, 0)
 
   const delta = (current: number, previous: number) => {
-    if (previous === 0) return null
-    const change = Math.round(((current - previous) / previous) * 100)
-    return { text: `${change >= 0 ? '+' : ''}${change}%`, positive: change >= 0 }
+    const change = previous > 0 ? Math.round(((current - previous) / previous) * 100) : 0
+    return change === 0 ? null : `${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que el mes pasado`
   }
 
   const kpis = {
     monthTotal: formatCurrency(monthTotal, business.currency),
     monthCollected: formatCurrency(monthCollected, business.currency),
     pendingBalance: formatCurrency(pendingBalance, business.currency),
-    overdueCount: String(overdueCount),
+    overdueCount,
     overdueAmount: formatCurrency(overdueAmount, business.currency),
     monthTotalDelta: delta(monthTotal, prevMonthTotal),
     monthCollectedDelta: delta(monthCollected, prevMonthCollected),

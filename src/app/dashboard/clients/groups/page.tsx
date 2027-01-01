@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Users, Pencil } from 'lucide-react'
+import { Users } from 'lucide-react'
+import { Row, RowList } from '@/components/ui/kit'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { formatCurrency } from '@/lib/utils'
@@ -42,12 +43,12 @@ export default async function ClientGroupsPage() {
         <div>
           <h1 className="page-title">Grupos de clientes</h1>
           <p className="page-subtitle">
-            Agrupa clientes con descuento, plazo de pago o envío diferenciado
+            Dales a varios el mismo descuento, plazo o envío
           </p>
         </div>
 
         <div className="header-quick-links">
-          <Link href="/dashboard/clients/groups/new" id="new-group-button" className="quick-link">
+          <Link href="/dashboard/clients/groups/new" id="new-group-button" className="quick-link is-primary">
             <Users size={16} />
             Nuevo grupo
           </Link>
@@ -63,62 +64,35 @@ export default async function ClientGroupsPage() {
           </Link>
         </div>
       ) : (
-        <div className="sp-card">
-          <div className="sp-card-content !p-0 overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Grupo</th>
-                  <th className="text-right">Descuento</th>
-                  <th className="text-right">Plazo</th>
-                  <th className="text-right">Envío</th>
-                  <th className="text-right">Clientes</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((group) => (
-                  <tr key={group.id}>
-                    <td className="font-semibold text-[var(--text-primary)]">
-                      <Link
-                        href={`/dashboard/clients/groups/${group.id}`}
-                        className="text-[var(--text-primary)] hover:text-[var(--brand-500)] transition-colors"
-                      >
-                        {group.name}
-                      </Link>
-                    </td>
-                    <td className="text-right text-[var(--text-secondary)] tabular-nums">
-                      {Number(group.discount_percent) > 0 ? `${group.discount_percent}%` : '—'}
-                    </td>
-                    <td className="text-right text-[var(--text-secondary)] tabular-nums">
-                      {Number(group.credit_days) > 0 ? `${group.credit_days} días` : '—'}
-                    </td>
-                    <td className="text-right text-[var(--text-secondary)] tabular-nums">
-                      {Number(group.shipping_cost) > 0
-                        ? formatCurrency(Number(group.shipping_cost), business.currency)
-                        : '—'}
-                    </td>
-                    <td className="text-right text-[var(--text-secondary)] tabular-nums">
-                      {countByGroup.get(group.id) ?? 0}
-                    </td>
-                    <td>
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href={`/dashboard/clients/groups/${group.id}`}
-                          className="text-[var(--text-muted)] hover:text-[var(--brand-500)] transition-colors"
-                          aria-label={`Editar ${group.name}`}
-                        >
-                          <Pencil size={14} />
-                        </Link>
-                        <DeleteGroupButton groupId={group.id} groupName={group.name} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <RowList id="groups-list">
+          {rows.map((group) => {
+            const members = countByGroup.get(group.id) ?? 0
+            const terms = [
+              Number(group.discount_percent) > 0 && `${group.discount_percent} % de descuento`,
+              Number(group.credit_days) > 0 && `${group.credit_days} días para pagar`,
+              Number(group.shipping_cost) > 0 && `envío de ${formatCurrency(Number(group.shipping_cost), business.currency)}`,
+            ].filter(Boolean)
+            return (
+              <Row
+                key={group.id}
+                href={`/dashboard/clients/groups/${group.id}`}
+                lead={
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-600)]">
+                    <Users className="size-5" aria-hidden />
+                  </span>
+                }
+                title={group.name}
+                detail={
+                  <>
+                    <span className="block">{members === 1 ? '1 cliente' : `${members} clientes`}</span>
+                    {terms.length > 0 && <span className="block first-letter:uppercase">{terms.join(' · ')}</span>}
+                  </>
+                }
+                action={<DeleteGroupButton groupId={group.id} groupName={group.name} />}
+              />
+            )
+          })}
+        </RowList>
       )}
     </div>
   )

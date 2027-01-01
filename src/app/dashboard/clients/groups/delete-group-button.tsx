@@ -44,14 +44,9 @@ export function DeleteGroupButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-[var(--text-muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
-        aria-label={`Eliminar ${groupName}`}
-      >
-        <Trash2 size={14} />
-      </button>
+      <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label={`Eliminar ${groupName}`}>
+        <Trash2 />
+      </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

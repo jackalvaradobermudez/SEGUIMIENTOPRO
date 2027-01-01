@@ -5,7 +5,7 @@ import type { Quote } from '@/lib/supabase/get-quote'
 export function QuoteLines({ quote, currency }: { quote: Pick<Quote, 'items' | 'discount' | 'shipping' | 'total'>; currency: string }) {
   const money = (value: number) => formatCurrency(value, currency)
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-3 text-[15px]">
       <ul className="flex flex-col gap-3">
         {quote.items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-4">

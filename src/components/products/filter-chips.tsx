@@ -1,3 +1,5 @@
+import { Chip, ChipRow } from '@/components/ui/kit'
+
 /** Filtros a la vista, de los que se elige uno. */
 export function FilterChips<T extends string>({
   label,
@@ -6,25 +8,18 @@ export function FilterChips<T extends string>({
   onChange,
 }: {
   label: string
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; count?: number }[]
   value: T
   onChange: (value: T) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+    <ChipRow label={label}>
       {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-            value === option.value ? 'bg-plum text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-          }`}
-        >
+        <Chip key={option.value} pressed={value === option.value} onClick={() => onChange(option.value)}>
           {option.label}
-        </button>
+          {option.count !== undefined && <span className="tabular-nums opacity-75">{option.count}</span>}
+        </Chip>
       ))}
-    </div>
+    </ChipRow>
   )
 }

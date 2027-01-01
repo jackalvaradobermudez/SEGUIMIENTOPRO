@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
-import { Target, TrendingUp, CreditCard } from 'lucide-react'
 import { upsertGoalAction } from '@/app/dashboard/settings/actions'
 
 interface QuickGoalModalProps {
@@ -33,11 +32,9 @@ export function QuickGoalModal({
   const [collectionTarget, setCollectionTarget] = useState(String(currentCollectionTarget))
   const [submitting, setSubmitting] = useState(false)
 
-  const now = new Date()
-  const monthName = now.toLocaleDateString('es-CO', { month: 'long' })
-  const yearName = now.getFullYear()
+  const monthName = new Date().toLocaleDateString('es-CO', { month: 'long' })
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSubmitting(true)
 
@@ -52,7 +49,7 @@ export function QuickGoalModal({
     if (result?.error) {
       toast.error(result.error)
     } else {
-      toast.success('Metas actualizadas exitosamente')
+      toast.success('Metas guardadas')
       onSave(salesVal, collectionVal)
       onClose()
     }
@@ -61,70 +58,31 @@ export function QuickGoalModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(val) => { if (!val) onClose() }}>
-      <DialogContent className="max-w-md p-6 bg-white border border-slate-200 text-[var(--text-primary)] rounded-xl shadow-2xl overflow-hidden animate-fade-in">
-        <DialogHeader className="mb-4">
-          <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <Target className="text-violet-400" />
-            Configurar Metas de {monthName} {yearName}
-          </DialogTitle>
-          <DialogDescription className="text-slate-500 text-xs">
-            Modifica los objetivos de ventas y cobros del mes actual. Se actualizará en tu panel.
-          </DialogDescription>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Tus metas de {monthName}</DialogTitle>
+          <DialogDescription>En Inicio verás cuánto te falta.</DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-3.5">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <TrendingUp size={14} className="text-violet-500" />
-                Meta de Ventas del Mes
-              </label>
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                placeholder="0.00"
-                value={salesTarget}
-                onChange={(e) => setSalesTarget(e.target.value)}
-                className="focus:border-violet-500 rounded-lg"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                <CreditCard size={14} className="text-emerald-500" />
-                Meta de Recaudo del Mes
-              </label>
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                placeholder="0.00"
-                value={collectionTarget}
-                onChange={(e) => setCollectionTarget(e.target.value)}
-                className="focus:border-violet-500 rounded-lg"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 mt-6">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={submitting}
-              className="border-slate-200 text-[var(--text-primary)] hover:bg-slate-50 hover:text-[var(--brand-700)] rounded-lg cursor-pointer"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-lg cursor-pointer shadow-lg hover:shadow-violet-600/20"
-            >
-              {submitting ? 'Guardando...' : 'Actualizar Metas'}
-            </Button>
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Quiero vender
+            <Input type="number" min={0} step="0.01" inputMode="decimal" placeholder="0" value={salesTarget} onChange={(e) => setSalesTarget(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Quiero cobrar
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              inputMode="decimal"
+              placeholder="0"
+              value={collectionTarget}
+              onChange={(e) => setCollectionTarget(e.target.value)}
+            />
+          </label>
+          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+            {submitting ? 'Guardando…' : 'Guardar metas'}
+          </Button>
         </form>
       </DialogContent>
     </Dialog>

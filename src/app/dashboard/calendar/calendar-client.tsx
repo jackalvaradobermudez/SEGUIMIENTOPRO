@@ -10,11 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { CalendarView } from '@/components/calendar/calendar-view'
-import { DayEventsPanel } from '@/components/calendar/day-events-panel'
+import { DayEventsPanel, EVENT_ICONS, EVENT_TONE } from '@/components/calendar/day-events-panel'
+import { SheetBody } from '@/components/sales/bag/parts'
+import { RowList } from '@/components/ui/kit'
 import { ReminderForm, type ReminderClient, type ReminderSale } from '@/components/forms/reminder-form'
-import { formatDate } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, formatDateShort } from '@/lib/utils'
 import type { CalendarEvent } from '@/lib/calendar/aggregate-events'
 
 export default function CalendarPageClient({
@@ -39,57 +41,83 @@ export default function CalendarPageClient({
   const [reminderOpen, setReminderOpen] = useState(false)
 
   const selectedEvents = events.filter((e) => e.date === selectedDate)
+  // Del mes en curso solo importa lo que falta; lo vencido vive en Cobros.
+  const isCurrentMonth = today.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)
+  const agenda = isCurrentMonth ? events.filter((e) => e.date >= today) : events
 
   return (
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
           <h1 className="page-title">Calendario</h1>
-          <p className="page-subtitle">Vista mensual de tus eventos de cobro, cumpleaños y recordatorios</p>
+          <p className="page-subtitle">Cobros, cumpleaños y lo que quieras recordar</p>
         </div>
-        <Button onClick={() => setReminderOpen(true)} id="new-reminder-button">
-          <Plus size={16} />
-          Nuevo recordatorio
-        </Button>
+        <div className="header-quick-links">
+          <button type="button" onClick={() => setReminderOpen(true)} id="new-reminder-button" className="quick-link is-primary cursor-pointer">
+            <Plus size={16} />
+            Nuevo recordatorio
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px]">
-        <div className="overflow-x-auto">
-          <CalendarView
-            year={year}
-            month={month}
-            events={events}
-            today={today}
-            onSelectDate={setSelectedDate}
-            selectedDate={selectedDate}
-          />
-        </div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <CalendarView
+          year={year}
+          month={month}
+          events={events}
+          today={today}
+          onSelectDate={setSelectedDate}
+          selectedDate={selectedDate}
+        />
 
-        <div className="hidden lg:block">
-          <div className="rounded-3xl bg-neutral-50/50 dark:bg-neutral-900/20 p-6 min-h-[600px]">
-            <h3 className="mb-6 text-xs font-bold tracking-widest uppercase text-slate-500">
-              {selectedDate ? 'Eventos del Día' : 'Vista de Eventos'}
-            </h3>
-            {selectedDate ? (
-              <DayEventsPanel date={selectedDate} events={selectedEvents} currency={currency} />
-            ) : (
-              <div className="flex flex-col items-center justify-center h-48 text-center px-4">
-                <p className="text-[13px] text-neutral-500">Haz clic en un día del calendario para ver o gestionar sus eventos.</p>
-              </div>
-            )}
-          </div>
-        </div>
+        <section className="min-w-0">
+          <h2 className="mb-3 text-xl font-bold">{isCurrentMonth ? 'Lo que falta del mes' : 'Este mes'}</h2>
+          {agenda.length === 0 ? (
+            <p className="text-[15px] text-[var(--text-secondary)]">No tienes nada anotado.</p>
+          ) : (
+            <RowList id="month-agenda">
+              {agenda.map((event) => {
+                const Icon = EVENT_ICONS[event.type]
+                return (
+                  <li key={event.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(event.date)}
+                      className="flex min-h-18 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-slate-50"
+                    >
+                      <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-full', EVENT_TONE[event.color])}>
+                        <Icon size={20} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-base leading-snug font-semibold">{event.title}</span>
+                        <span className="block text-sm text-[var(--text-secondary)]">
+                          {event.date === today ? 'Hoy' : formatDateShort(event.date)}
+                        </span>
+                      </span>
+                      {event.amount != null && (
+                        <span className="shrink-0 font-bold tabular-nums">{formatCurrency(event.amount, currency)}</span>
+                      )}
+                    </button>
+                  </li>
+                )
+              })}
+            </RowList>
+          )}
+        </section>
       </div>
 
       <Sheet open={!!selectedDate} onOpenChange={(open) => !open && setSelectedDate(null)}>
-        <SheetContent side="bottom" className="h-[60vh] lg:hidden">
-          <SheetHeader>
-            <SheetTitle>{selectedDate ? formatDate(selectedDate) : 'Eventos'}</SheetTitle>
-            <SheetDescription>Eventos del día seleccionado</SheetDescription>
-          </SheetHeader>
-          <div className="mt-4 overflow-y-auto">
-            {selectedDate && <DayEventsPanel date={selectedDate} events={selectedEvents} currency={currency} />}
-          </div>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          className="mx-auto max-h-[85dvh] max-w-[480px] gap-0 rounded-t-3xl border-0! bg-white text-base outline-none!"
+        >
+          <SheetBody title={selectedDate ? formatDate(selectedDate) : 'Día'}>
+            <DayEventsPanel events={selectedEvents} currency={currency} />
+            <Button variant="outline" className="mt-3 h-12 w-full" onClick={() => setReminderOpen(true)} id="day-new-reminder">
+              <Plus /> Agregar recordatorio
+            </Button>
+          </SheetBody>
         </SheetContent>
       </Sheet>
 
@@ -97,14 +125,17 @@ export default function CalendarPageClient({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nuevo recordatorio</DialogTitle>
-            <DialogDescription>Crea un recordatorio manual</DialogDescription>
+            <DialogDescription>Lo verás aquí y en la campana.</DialogDescription>
           </DialogHeader>
           <ReminderForm
             clients={clients}
             sales={sales}
             currency={currency}
             defaultDate={selectedDate ?? today}
-            onSuccess={() => setReminderOpen(false)}
+            onSuccess={() => {
+              setReminderOpen(false)
+              setSelectedDate(null)
+            }}
           />
         </DialogContent>
       </Dialog>

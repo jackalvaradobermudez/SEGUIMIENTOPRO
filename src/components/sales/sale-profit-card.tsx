@@ -20,9 +20,9 @@ export function SaleProfitCard({ saleId, profit, missingItems, currency }: Props
     <section
       id="sale-profit"
       aria-labelledby="sale-profit-title"
-      className="flex h-fit flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-6 text-sm"
+      className="flex h-fit flex-col gap-3 rounded-3xl border border-[var(--border)] bg-white p-5 text-[15px]"
     >
-      <h2 id="sale-profit-title" className="font-semibold">Tu ganancia</h2>
+      <h2 id="sale-profit-title" className="text-lg font-bold">Tu ganancia</h2>
       {profit.profit == null || profit.cost == null ? (
         <MissingCostsForm saleId={saleId} items={missingItems} />
       ) : (

@@ -3,11 +3,11 @@ import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { currentYearMonth, daysInMonth, todayISO as todayInTz } from '@/lib/time'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { summarizeProfit } from '@/lib/profit'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
 import { ExportDataDropdown } from '@/components/reports/export-data-dropdown'
-import { AGING_BUCKETS, SALE_STATUS_BADGE_CLASS, SALE_STATUS_LABEL } from '@/lib/constants'
-import { TrendingUp, Users, Package, BarChart3, AlertTriangle } from 'lucide-react'
-import { KpiCard } from '@/components/dashboard/kpi-card'
+import { AgingSummary } from '@/components/collections/aging-summary'
+import { SaleStatusBadge } from '@/components/sales/sale-status-badge'
+import { ChipRow, Initials, Row, RowList, SectionTitle, Stat, Stats, chipClass } from '@/components/ui/kit'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
@@ -21,6 +21,8 @@ const PERIODS = [
   { value: 'this_quarter', label: 'Este trimestre' },
   { value: 'this_year', label: 'Este año' },
 ] as const
+
+const SALES_VISIBLE = 10
 
 type Period = typeof PERIODS[number]['value']
 
@@ -183,18 +185,6 @@ export default async function ReportsPage({
     .sort((a, b) => b[1].total - a[1].total)
     .slice(0, 5)
 
-  // ── Cartera por aging bucket ──────────────────────────────────────────────
-  const agingBuckets: Record<string, number> = {
-    current: 0, '1_30': 0, '31_60': 0, '61_90': 0, '90_plus': 0,
-  }
-  for (const row of agingData ?? []) {
-    const bucket = String(row.aging_bucket ?? 'current')
-    if (bucket in agingBuckets) {
-      agingBuckets[bucket] += Number(row.balance ?? 0)
-    }
-  }
-  const totalAging = Object.values(agingBuckets).reduce((a, b) => a + b, 0)
-
   // ── Datos para CSV ────────────────────────────────────────────────────────
   const csvData = activeSales.map((s) => ({
     sale_number: s.sale_number,
@@ -208,263 +198,132 @@ export default async function ReportsPage({
     due_date: s.due_date,
   }))
 
-  const KPI_DATA: { label: string; value: string; subtitle?: string; icon: typeof Users; iconBg: string }[] = [
-    { label: 'Total vendido', value: formatCurrency(totalSold, business.currency), icon: TrendingUp, iconBg: 'bg-[var(--brand-500)]' },
-    { label: 'Recaudado', value: formatCurrency(totalCollected, business.currency), subtitle: 'Pagos recibidos en el período', icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
-    { label: 'Pendiente', value: formatCurrency(totalPending, business.currency), icon: Users, iconBg: 'bg-[var(--warning-tile)]' },
-    { label: 'Vencido', value: formatCurrency(totalOverdue, business.currency), icon: AlertTriangle, iconBg: 'bg-[var(--danger-500)]' },
-    { label: 'Ganancia', value: profit.countedSales === 0 && profit.incompleteSales > 0 ? '—' : formatCurrency(profit.profit, business.currency), subtitle: profitNote.join('. '), icon: TrendingUp, iconBg: 'bg-[var(--success-500)]' },
-  ]
-
-  const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? 'Este mes'
+  const money = (amount: number) => formatCurrency(amount, business.currency)
+  const rank = (position: number) => (
+    <span className="w-6 shrink-0 text-center text-lg font-bold text-plum tabular-nums">{position}</span>
+  )
 
   return (
     <div className="dashboard-page animate-fade-in">
-      {/* Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title text-[32px] font-bold tracking-tight">Reportes</h1>
-          <p className="page-subtitle">Análisis de ventas y cartera — {periodLabel}</p>
+          <h1 className="page-title">Reportes</h1>
+          <p className="page-subtitle">Cuánto vendiste, cuánto ganaste y quién te compra más</p>
         </div>
-        <ExportDataDropdown
-          id="reports-export-data"
-          data={csvData}
-          currency={business.currency}
-          filename={`reporte-${period}`}
-        />
+        <div className="header-quick-links">
+          <ExportDataDropdown
+            id="reports-export-data"
+            data={csvData}
+            currency={business.currency}
+            filename={`reporte-${period}`}
+          />
+        </div>
       </div>
 
-      {/* Filtros de período */}
-      <div className="mb-8 flex flex-wrap gap-1 rounded-2xl border border-[var(--border-subtle)] bg-slate-50 p-1 w-fit">
+      <ChipRow label="Periodo" className="mb-6">
         {PERIODS.map((p) => (
           <Link
             key={p.value}
             href={`/dashboard/reports?period=${p.value}`}
             id={`report-period-${p.value}`}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 ${
-              period === p.value
-                ? 'bg-plum text-white shadow-sm'
-                : 'text-[var(--text-primary)] hover:text-[var(--brand-700)] hover:bg-white'
-            }`}
+            aria-current={period === p.value ? 'page' : undefined}
+            className={chipClass(period === p.value)}
           >
             {p.label}
           </Link>
         ))}
-      </div>
+      </ChipRow>
 
-      {/* KPI Cards */}
-      <div className="sp-kpi-grid">
-        {KPI_DATA.map((kpi, idx) => {
-          const Icon = kpi.icon
-          const deltaColor = idx === 1 ? 'text-[var(--success-500)]' : idx === 2 ? 'text-[var(--warning-500)]' : 'text-[var(--danger-500)]'
-          return (
-            <KpiCard
-              key={kpi.label}
-              label={kpi.label}
-              value={kpi.value}
-              subtitle={kpi.subtitle}
-              icon={<Icon size={16} />}
-              iconBg={kpi.iconBg}
-              deltaClassName={deltaColor}
-            />
-          )
-        })}
-      </div>
+      <Stats>
+        <Stat
+          label="Tu ganancia"
+          value={profit.countedSales === 0 && profit.incompleteSales > 0 ? '—' : money(profit.profit)}
+          tone={profit.profit < 0 ? 'danger' : 'success'}
+          detail={profitNote.join('. ') || undefined}
+        />
+        <Stat label="Vendiste" value={money(totalSold)} detail={activeSales.length === 1 ? '1 venta' : `${activeSales.length} ventas`} />
+        <Stat label="Te pagaron" value={money(totalCollected)} />
+        <Stat
+          label="Falta por pagarte"
+          value={money(totalPending)}
+          detail={totalOverdue > 0 ? `${money(totalOverdue)} ya se venció` : undefined}
+        />
+      </Stats>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* Top Clientes */}
-        <section aria-labelledby="top-clients-heading">
-          <div className="mb-4 flex items-center gap-2">
-            <Users size={18} className="text-[var(--brand-700)]" />
-            <h2 id="top-clients-heading" className="text-lg font-bold text-[var(--brand-700)] tracking-tight">Top clientes</h2>
-          </div>
+      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+        <section id="top-clients">
+          <SectionTitle>Quién te compra más</SectionTitle>
           {topClients.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">Sin ventas en el período.</p>
+            <p className="text-[15px] text-[var(--text-secondary)]">Aún no hay ventas en este periodo.</p>
           ) : (
-            <div className="sp-card">
-              <div className="sp-card-content p-6">
-                <div className="space-y-3">
-                  {topClients.map(([clientId, data], i) => {
-                    const pct = totalSold > 0 ? (data.total / totalSold) * 100 : 0
-                    return (
-                      <div
-                        key={clientId}
-                        className="flex items-center gap-5 p-4 px-5 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors duration-150"
-                      >
-                        <span className="text-[15px] font-bold text-[var(--text-primary)] w-6 text-center">
-                          {i + 1}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <Link
-                            href={`/dashboard/clients/${clientId}`}
-                            className="text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--brand-600)] transition-colors truncate block"
-                          >
-                            {data.name}
-                          </Link>
-                          <div className="mt-2 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all duration-500 bg-[var(--brand-500)]"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">{formatCurrency(data.total, business.currency)}</p>
-                          <p className="text-xs text-[var(--text-primary)] mt-0.5">{data.count} venta{data.count !== 1 ? 's' : ''}</p>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
+            <RowList>
+              {topClients.map(([clientId, client]) => (
+                <Row
+                  key={clientId}
+                  href={`/dashboard/clients/${clientId}`}
+                  lead={<Initials name={client.name} className="size-11 text-sm" />}
+                  title={client.name}
+                  detail={client.count === 1 ? '1 venta' : `${client.count} ventas`}
+                  amount={money(client.total)}
+                />
+              ))}
+            </RowList>
           )}
         </section>
 
-        {/* Cartera por edades */}
-        <section aria-labelledby="aging-heading">
-          <div className="mb-4 flex items-center gap-2">
-            <BarChart3 size={18} className="text-[var(--brand-700)]" />
-            <h2 id="aging-heading" className="text-lg font-bold text-[var(--brand-700)] tracking-tight">Cartera por edades</h2>
-          </div>
-          <div className="sp-card">
-            <div className="sp-card-content p-6">
-              <div className="space-y-3">
-                {Object.entries(AGING_BUCKETS).map(([key, bucket]) => {
-                  const amount = agingBuckets[key] ?? 0
-                  const pct = totalAging > 0 ? (amount / totalAging) * 100 : 0
-                  const statusColor = key === 'current' ? 'var(--success-500)' : key === '1_30' ? 'var(--warning-500)' : 'var(--danger-500)'
-                  return (
-                    <div key={key} className="flex items-center gap-5 p-4 px-5 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors duration-150">
-                      <div className="w-24 flex-shrink-0">
-                        <span className="text-xs font-bold" style={{ color: statusColor }}>{bucket.label}</span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{ width: `${pct}%`, background: statusColor }}
-                          />
-                        </div>
-                      </div>
-                      <div className="flex-shrink-0 text-right min-w-[100px]">
-                        <p className="text-sm font-bold text-[var(--text-primary)] tabular-nums">{formatCurrency(amount, business.currency)}</p>
-                        <p className="text-xs font-bold mt-0.5 tabular-nums" style={{ color: statusColor }}>{pct.toFixed(1)}%</p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
+        <section id="top-products">
+          <SectionTitle>Lo que más vendes</SectionTitle>
+          {topProducts.length === 0 ? (
+            <p className="text-[15px] text-[var(--text-secondary)]">Aún no hay productos vendidos en este periodo.</p>
+          ) : (
+            <RowList>
+              {topProducts.map((product, i) => (
+                <Row
+                  key={i}
+                  lead={rank(i + 1)}
+                  title={product.name}
+                  detail={`${product.quantity} ${product.quantity === 1 ? 'unidad' : 'unidades'} · vendiste ${money(product.revenue)}`}
+                  amount={product.cost == null ? undefined : money(product.revenue - product.cost)}
+                  amountTone="success"
+                  note={product.cost == null ? 'Sin costo' : 'ganancia'}
+                />
+              ))}
+            </RowList>
+          )}
+        </section>
+
+        <section id="report-aging">
+          <SectionTitle href="/dashboard/collections/aging" linkLabel="Ver quién">Lo que te deben hoy</SectionTitle>
+          <AgingSummary rows={agingData ?? []} currency={business.currency} />
+        </section>
+
+        <section id="report-sales">
+          <SectionTitle href="/dashboard/sales" linkLabel="Ver ventas">Ventas del periodo</SectionTitle>
+          {activeSales.length === 0 ? (
+            <p className="text-[15px] text-[var(--text-secondary)]">No hay ventas en este periodo.</p>
+          ) : (
+            <>
+              <RowList>
+                {activeSales.slice(0, SALES_VISIBLE).map((sale) => (
+                  <Row
+                    key={sale.id}
+                    href={`/dashboard/sales/${sale.id}`}
+                    title={clientMap.get(sale.client_id) ?? 'Cliente eliminado'}
+                    detail={`Venta #${sale.sale_number} · ${formatDate(sale.sale_date)}`}
+                    amount={money(sale.total_amount)}
+                    note={<SaleStatusBadge status={sale.status} />}
+                  />
+                ))}
+              </RowList>
+              {activeSales.length > SALES_VISIBLE && (
+                <p className="pt-3 text-sm text-[var(--text-secondary)]">
+                  Aquí ves {SALES_VISIBLE} de {activeSales.length}. Al descargar salen todas.
+                </p>
+              )}
+            </>
+          )}
         </section>
       </div>
-
-      {/* Productos más vendidos */}
-      <section aria-labelledby="top-products-heading" className="mt-10">
-        <div className="mb-4 flex items-center gap-2">
-          <Package size={18} className="text-[var(--brand-700)]" />
-          <h2 id="top-products-heading" className="text-lg font-bold text-[var(--brand-700)] tracking-tight">
-            Productos más vendidos
-          </h2>
-        </div>
-
-        {topProducts.length === 0 ? (
-          <p className="text-sm text-[var(--text-muted)]">Sin productos vendidos en el período.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {topProducts.map((p, i) => {
-              return (
-                <div
-                  key={i}
-                  className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 transition-colors hover:bg-slate-50"
-                >
-                  <span className="w-6 shrink-0 text-center text-[15px] font-bold text-[var(--text-primary)]">{i + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]" title={p.name}>
-                      {p.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                      {p.quantity} unid. · {formatCurrency(p.revenue, business.currency)}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {p.cost == null ? (
-                      <p className="text-xs text-[var(--text-secondary)]">Sin costo</p>
-                    ) : (
-                      <p className="text-sm font-bold tabular-nums text-[var(--success-500)]">
-                        {formatCurrency(p.revenue - p.cost, business.currency)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Tabla de ventas del período */}
-      <section aria-labelledby="sales-period-heading" className="mt-10">
-        <div className="mb-4 flex items-center gap-2">
-          <Package size={18} className="text-[var(--brand-700)]" />
-          <h2 id="sales-period-heading" className="text-lg font-bold text-[var(--brand-700)] tracking-tight">
-            Ventas del período ({activeSales.length})
-          </h2>
-        </div>
-
-        {activeSales.length === 0 ? (
-          <div className="empty-placeholder">
-            <p>No hay ventas en el período seleccionado.</p>
-          </div>
-        ) : (
-          <div className="sp-card">
-            <div className="sp-card-content !p-0 overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-slate-50">
-                    <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">#Venta</th>
-                    <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">Cliente</th>
-                    <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">Fecha</th>
-                    <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">Total</th>
-                    <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">Saldo</th>
-                    <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-primary)]">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeSales.slice(0, 20).map((sale) => (
-                    <tr key={sale.id} className="border-t border-slate-100 hover:bg-slate-50/60 transition-colors duration-150">
-                      <td className="px-5 py-4 text-sm font-semibold">
-                        <Link href={`/dashboard/sales/${sale.id}`} className="text-[var(--brand-600)] hover:underline">
-                          #{sale.sale_number}
-                        </Link>
-                      </td>
-                      <td className="px-5 py-4 text-sm text-[var(--text-primary)]">{clientMap.get(sale.client_id) ?? '—'}</td>
-                      <td className="px-5 py-4 text-sm text-[var(--text-primary)] tabular-nums">{sale.sale_date}</td>
-                      <td className="px-5 py-4 text-sm text-right font-semibold text-[var(--text-primary)] tabular-nums">{formatCurrency(sale.total_amount, business.currency)}</td>
-                      <td className="px-5 py-4 text-sm text-right font-semibold tabular-nums" style={{ color: (sale.balance ?? 0) > 0 ? 'var(--warning-500)' : 'var(--success-500)' }}>
-                        {formatCurrency(sale.balance ?? 0, business.currency)}
-                      </td>
-                      <td className="px-5 py-4 text-sm">
-                        <span className={`${SALE_STATUS_BADGE_CLASS[sale.status as keyof typeof SALE_STATUS_BADGE_CLASS] ?? ''} rounded-full px-2.5 py-0.5 text-xs font-semibold`}>
-                          {SALE_STATUS_LABEL[sale.status as keyof typeof SALE_STATUS_LABEL] ?? sale.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                  {activeSales.length > 20 && (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-4 text-center text-sm text-[var(--text-primary)] bg-slate-50/50">
-                        Mostrando 20 de {activeSales.length}. Exporta CSV para ver todos.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
     </div>
   )
 }

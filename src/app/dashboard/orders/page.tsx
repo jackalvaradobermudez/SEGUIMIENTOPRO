@@ -6,6 +6,7 @@ import { MonthCard } from '@/components/career/month-card'
 import { AdjustmentsCard } from '@/components/orders/adjustments-card'
 import { OrderStatusBadge } from '@/components/orders/order-status-badge'
 import { MovementCard, QuarterCard } from '@/components/orders/quarter-card'
+import { Row, RowList } from '@/components/ui/kit'
 import type { OrderStatus } from '@/lib/orders'
 import { formatPoints, formatUnits } from '@/lib/points'
 import { formatQuoteNumber } from '@/lib/quotes'
@@ -49,10 +50,10 @@ export default async function OrdersPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Pedidos a la compañía</h1>
-          <p className="page-subtitle">Registra lo que compras: actualiza tus existencias, tus costos y tus puntos</p>
+          <p className="page-subtitle">Súbelos y se actualizan tus existencias, costos y puntos</p>
         </div>
         <div className="header-quick-links">
-          <Link href="/dashboard/orders/import" className="quick-link" id="import-order-button">
+          <Link href="/dashboard/orders/import" className="quick-link is-primary" id="import-order-button">
             <FileUp size={16} />
             Subir pedido en PDF
           </Link>
@@ -63,19 +64,15 @@ export default async function OrdersPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <div className="flex flex-col gap-6">
-          {quartersFailed ? (
-            <p className="text-sm text-[var(--text-secondary)]">No pudimos cargar tu trimestre. Intenta de nuevo en unos minutos.</p>
-          ) : (
-            <QuarterCard current={current} latest={quarters[0] ?? null} />
-          )}
-          {career && <MonthCard career={career} currency={business.currency} />}
-          {career && <StatusCard career={career} linkToProfile />}
-        </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr]">
+        {quartersFailed ? (
+          <p className="text-[15px] text-[var(--text-secondary)]">No pudimos cargar tu trimestre. Intenta de nuevo en unos minutos.</p>
+        ) : (
+          <QuarterCard current={current} latest={quarters[0] ?? null} />
+        )}
 
         {!orders?.length ? (
-          <div className="empty-placeholder h-fit lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="empty-placeholder h-fit lg:col-start-2 lg:row-span-3 lg:row-start-1">
             <Truck size={32} color="var(--text-subtle)" />
             {error ? (
               <p>No pudimos cargar tus pedidos. Intenta de nuevo en unos minutos.</p>
@@ -89,34 +86,36 @@ export default async function OrdersPage() {
             )}
           </div>
         ) : (
-          <ul className="h-fit lg:col-start-2 lg:row-span-2 lg:row-start-1 divide-y divide-slate-100 overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-surface">
+          <RowList className="h-fit lg:col-start-2 lg:row-span-3 lg:row-start-1" id="orders-list">
             {orders.map((order) => (
-              <li key={order.id}>
-                <Link
-                  href={`/dashboard/orders/${order.id}`}
-                  className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 text-sm transition-colors hover:bg-slate-50/60"
-                >
-                  <span className="min-w-0 flex-1 basis-40">
-                    <span className="block font-semibold text-[var(--text-primary)]">Pedido {formatQuoteNumber(order.order_number)}</span>
-                    <span className="text-[var(--text-secondary)]">
+              <Row
+                key={order.id}
+                href={`/dashboard/orders/${order.id}`}
+                title={`Pedido ${formatQuoteNumber(order.order_number)}`}
+                detail={
+                  <>
+                    <span className="block">
                       {formatDate(order.order_date!)} · {formatUnits(Number(order.units))}
-                      {Number(order.points) > 0 && ` · ${formatPoints(Number(order.points))} puntos`}
                     </span>
-                  </span>
-                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                    {formatCurrency(Number(order.total_amount), business.currency)}
-                  </span>
-                  <span className="sm:w-28 sm:text-right">
-                    <OrderStatusBadge status={order.status as OrderStatus} />
-                  </span>
-                </Link>
-              </li>
+                    {Number(order.points) > 0 && <span className="block">{formatPoints(Number(order.points))} puntos</span>}
+                  </>
+                }
+                amount={formatCurrency(Number(order.total_amount), business.currency)}
+                note={<OrderStatusBadge status={order.status as OrderStatus} />}
+              />
             ))}
-          </ul>
+          </RowList>
+        )}
+
+        {career && (
+          <div className="flex min-w-0 flex-col gap-6">
+            <MonthCard career={career} currency={business.currency} />
+            <StatusCard career={career} linkToProfile />
+          </div>
         )}
 
         {current && (
-          <div className="flex flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-6">
             <MovementCard quarter={current} />
             <AdjustmentsCard adjustments={adjustments ?? []} today={today} />
           </div>

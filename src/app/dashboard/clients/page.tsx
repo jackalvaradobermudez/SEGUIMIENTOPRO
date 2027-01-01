@@ -61,12 +61,12 @@ export default async function ClientsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Clientes</h1>
-          <p className="page-subtitle">Gestiona tus clientes y su saldo pendiente</p>
+          <p className="page-subtitle">Toca un nombre para ver sus compras y lo que te debe</p>
         </div>
 
         <div className="header-quick-links">
           <ImportCsvModal />
-          <Link href="/dashboard/clients/new" id="new-client-button" className="quick-link">
+          <Link href="/dashboard/clients/new" id="new-client-button" className="quick-link is-primary">
             <UserPlus size={16} />
             Nuevo cliente
           </Link>

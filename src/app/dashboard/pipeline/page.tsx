@@ -1,26 +1,31 @@
 import Link from 'next/link'
 import { MessageCircle } from 'lucide-react'
+import { Initials, Row, RowList } from '@/components/ui/kit'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { getEffectiveSaleStatus } from '@/lib/sale-status'
 import { todayISO } from '@/lib/time'
-import { formatCurrency, formatDate, buildWhatsAppUrl } from '@/lib/utils'
+import { formatCurrency, formatDateNear, buildWhatsAppUrl } from '@/lib/utils'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Cobros por etapa — SeguimientoPro' }
 
-const COLUMNS = [
-  { key: 'pending', label: 'Pendiente', top: 'border-t-blue-400', badge: 'bg-blue-100 text-blue-700' },
-  { key: 'partial', label: 'Parcial', top: 'border-t-amber-400', badge: 'bg-amber-100 text-amber-700' },
-  { key: 'overdue', label: 'Vencida', top: 'border-t-red-400', badge: 'bg-red-100 text-red-700' },
-  { key: 'paid', label: 'Pagada', top: 'border-t-emerald-400', badge: 'bg-emerald-100 text-emerald-700' },
+const STAGES = [
+  { key: 'overdue', label: 'Vencidas', detail: 'por cobrar' },
+  { key: 'partial', label: 'Con abonos', detail: 'por cobrar' },
+  { key: 'pending', label: 'Sin pagos todavía', detail: 'por cobrar' },
+  { key: 'paid', label: 'Pagadas', detail: 'recibido' },
 ] as const
+
+/** Las pagadas son historia: solo las últimas. */
+const PAID_VISIBLE = 5
 
 type SaleRow = {
   id: string
   sale_number: number
   due_date: string | null
   balance: number | null
+  paid_amount: number
   status: string
   client_id: string
 }
@@ -50,68 +55,84 @@ export default async function PipelinePage() {
   const today = todayISO(business.timezone)
   for (const s of sales ?? []) groups[getEffectiveSaleStatus(s, today)]?.push(s)
 
+  groups.paid.reverse()
+
   return (
     <div className="dashboard-page animate-fade-in">
       <div className="page-header">
         <div>
           <h1 className="page-title">Cobros por etapa</h1>
-          <p className="page-subtitle">Tus ventas y cobros por etapa</p>
+          <p className="page-subtitle">Tus ventas según lo que falta por pagarte</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {COLUMNS.map((col) => {
-          const rows = groups[col.key] ?? []
-          const total = rows.reduce((acc, s) => acc + (s.balance ?? 0), 0)
+      <div className="grid grid-cols-1 items-start gap-x-8 lg:grid-cols-2">
+        {STAGES.map((stage) => {
+          const rows = groups[stage.key] ?? []
+          const isPaid = stage.key === 'paid'
+          const total = rows.reduce((sum, s) => sum + (isPaid ? s.paid_amount : (s.balance ?? 0)), 0)
           return (
-            <div key={col.key} className={`flex flex-col rounded-2xl border border-slate-200 border-t-4 ${col.top} bg-slate-50/60 p-3`}>
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${col.badge}`}>{col.label}</span>
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">{rows.length}</span>
+            <section key={stage.key} id={`stage-${stage.key}`}>
+              <div className="section-header">
+                <h2 className="section-title">
+                  {stage.label} <span className="font-normal text-[var(--text-secondary)] tabular-nums">{rows.length}</span>
+                </h2>
+                <span className="text-right text-[15px] text-[var(--text-secondary)] tabular-nums">
+                  {formatCurrency(total, business.currency)} {stage.detail}
+                </span>
               </div>
-              <p className="mb-3 px-1 text-xs text-[var(--text-secondary)]">
-                {formatCurrency(total, business.currency)} por cobrar
-              </p>
-
-              <div className="flex flex-col gap-2">
-                {rows.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-[var(--text-muted)]">Sin ventas</p>
-                ) : (
-                  rows.map((s) => {
+              {rows.length === 0 ? (
+                <p className="text-[15px] text-[var(--text-secondary)]">Ninguna por ahora.</p>
+              ) : (
+                <RowList>
+                  {rows.slice(0, isPaid ? PAID_VISIBLE : undefined).map((s) => {
                     const client = clientMap.get(s.client_id)
                     const name = client?.name ?? 'Cliente eliminado'
-                    const phone = client?.phone ?? ''
-                    const wa = phone
-                      ? buildWhatsAppUrl(phone, `Hola ${name}, ¿cómo va el pago de tu saldo de ${formatCurrency(s.balance ?? 0, business.currency)}?`)
-                      : null
+                    const balance = formatCurrency(s.balance ?? 0, business.currency)
                     return (
-                      <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md">
-                        <Link href={`/dashboard/sales/${s.id}`} className="block">
-                          <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{name}</p>
-                          <p className="text-xs text-[var(--text-secondary)]">#{s.sale_number}</p>
-                          <p className="mt-2 text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                            {formatCurrency(s.balance ?? 0, business.currency)}
-                          </p>
-                          {s.due_date && (
-                            <p className="text-xs text-[var(--text-secondary)]">Vence {formatDate(s.due_date)}</p>
-                          )}
-                        </Link>
-                        {wa && (
-                          <a
-                            href={wa}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
-                          >
-                            <MessageCircle size={12} /> Cobrar por WhatsApp
-                          </a>
-                        )}
-                      </div>
+                      <Row
+                        key={s.id}
+                        href={`/dashboard/sales/${s.id}`}
+                        lead={<Initials name={name} className="size-11 text-sm" />}
+                        title={name}
+                        detail={
+                          <>
+                            <span className="block">
+                              Venta #{s.sale_number}
+                              {!isPaid && s.due_date && ` · ${stage.key === 'overdue' ? 'Venció' : 'Vence'} el ${formatDateNear(s.due_date)}`}
+                            </span>
+                            {!isPaid && (
+                              <span className={`block font-bold tabular-nums ${stage.key === 'overdue' ? 'text-[var(--danger)]' : 'text-[var(--text)]'}`}>
+                                {balance}
+                              </span>
+                            )}
+                          </>
+                        }
+                        amount={isPaid ? formatCurrency(s.paid_amount, business.currency) : undefined}
+                        action={
+                          !isPaid && client?.phone ? (
+                            <a
+                              href={buildWhatsAppUrl(client.phone, `Hola ${name}, ¿cómo va el pago de tu saldo de ${balance}?`)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Cobrarle a ${name} por WhatsApp`}
+                              className="flex size-11 items-center justify-center rounded-full bg-[var(--success-soft)] text-[var(--success)] hover:text-[var(--success)]"
+                            >
+                              <MessageCircle className="size-5" aria-hidden />
+                            </a>
+                          ) : undefined
+                        }
+                      />
                     )
-                  })
-                )}
-              </div>
-            </div>
+                  })}
+                </RowList>
+              )}
+              {isPaid && rows.length > PAID_VISIBLE && (
+                <Link href="/dashboard/sales" className="section-link">
+                  Ver todas en Ventas
+                </Link>
+              )}
+            </section>
           )
         })}
       </div>

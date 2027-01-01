@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { BarChart3, CircleAlert, Clock, CreditCard, Download, Plus, Search, ShoppingCart } from 'lucide-react'
-import { KpiCard } from '@/components/dashboard/kpi-card'
+import { Download, Plus, ShoppingCart } from 'lucide-react'
+import { RowList, SearchField, Stat, Stats } from '@/components/ui/kit'
 import { FilterPills } from '@/components/dashboard/filter-pills'
 import { SalesTableRow, type SaleRow } from '@/components/dashboard/sales-table-row'
 import { Pagination } from '@/components/dashboard/pagination'
@@ -19,10 +19,10 @@ interface KpiSet {
   monthTotal: string
   monthCollected: string
   pendingBalance: string
-  overdueCount: string
+  overdueCount: number
   overdueAmount: string
-  monthTotalDelta: { text: string; positive: boolean } | null
-  monthCollectedDelta: { text: string; positive: boolean } | null
+  monthTotalDelta: string | null
+  monthCollectedDelta: string | null
 }
 
 interface SalesPageClientProps {
@@ -37,7 +37,7 @@ interface SalesPageClientProps {
 const STATUS_KEYS: Array<{ key: string; label: string }> = [
   { key: 'all', label: 'Todas' },
   { key: 'paid', label: 'Pagadas' },
-  { key: 'partial', label: 'Parciales' },
+  { key: 'partial', label: 'Con abonos' },
   { key: 'pending', label: 'Pendientes' },
   { key: 'overdue', label: 'Vencidas' },
   { key: 'cancelled', label: 'Canceladas' },
@@ -59,7 +59,6 @@ export default function SalesPageClient({ sales, drafts, businessId, initialStat
     key: opt.key,
     label: opt.label,
     count: opt.key === DRAFTS_KEY ? drafts.length : (counts[opt.key] ?? 0),
-    countClass: 'bg-slate-200 text-[var(--text-primary)]',
   }))
 
   const filtered = useMemo(() => {
@@ -105,21 +104,14 @@ export default function SalesPageClient({ sales, drafts, businessId, initialStat
         <div className="page-header">
           <div>
             <h1 className="page-title">Ventas</h1>
-            <p className="page-subtitle">Gestiona y consulta el historial de ventas de tu negocio</p>
-          </div>
-          <div className="header-quick-links">
-            <Link href="/dashboard/sales/new" className="quick-link">
-              <Plus size={16} />
-              Nueva venta
-            </Link>
+            <p className="page-subtitle">Lo que has vendido y lo que falta por pagarte</p>
           </div>
         </div>
 
         <div className="empty-placeholder">
           <ShoppingCart size={32} color="var(--text-subtle)" />
           <p>Aún no has registrado ventas.</p>
-          <Link href="/dashboard/sales/new" className="quick-link mt-4">
-            <Plus size={16} />
+          <Link href="/dashboard/sales/new" className="placeholder-cta">
             Registrar mi primera venta
           </Link>
         </div>
@@ -133,7 +125,7 @@ export default function SalesPageClient({ sales, drafts, businessId, initialStat
       <div className="page-header">
         <div>
           <h1 className="page-title">Ventas</h1>
-          <p className="page-subtitle">Gestiona y consulta el historial de ventas de tu negocio</p>
+          <p className="page-subtitle">Lo que has vendido y lo que falta por pagarte</p>
         </div>
         <div className="header-quick-links">
           <button
@@ -145,119 +137,51 @@ export default function SalesPageClient({ sales, drafts, businessId, initialStat
             <Download size={16} />
             Exportar
           </button>
-          <Link href="/dashboard/sales/new" className="quick-link">
+          <Link href="/dashboard/sales/new" className="quick-link is-primary" id="new-sale-button">
             <Plus size={16} />
             Nueva venta
           </Link>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="sp-kpi-grid">
-        <KpiCard
-          label="Vendido este mes"
-          value={kpis.monthTotal}
-          deltaText={kpis.monthTotalDelta?.text}
-          deltaClassName={kpis.monthTotalDelta && !kpis.monthTotalDelta.positive ? 'text-[var(--danger-500)]' : undefined}
-          icon={<BarChart3 size={22} className="text-white" />}
-          iconBg="bg-[var(--brand-500)]"
-          sparklineColor="#BE3171"
+      <Stats>
+        <Stat label="Vendiste este mes" value={kpis.monthTotal} detail={kpis.monthTotalDelta} />
+        <Stat label="Te pagaron este mes" value={kpis.monthCollected} detail={kpis.monthCollectedDelta} />
+        <Stat label="Te deben" value={kpis.pendingBalance} href="/dashboard/collections" />
+        <Stat
+          label="Ya se venció"
+          value={kpis.overdueAmount}
+          tone={kpis.overdueCount > 0 ? 'danger' : 'default'}
+          detail={kpis.overdueCount === 1 ? '1 venta' : `${kpis.overdueCount} ventas`}
+          href="/dashboard/collections"
         />
-        <KpiCard
-          label="Cobrado este mes"
-          value={kpis.monthCollected}
-          deltaText={kpis.monthCollectedDelta?.text}
-          deltaClassName={kpis.monthCollectedDelta && !kpis.monthCollectedDelta.positive ? 'text-[var(--danger-500)]' : undefined}
-          icon={<CreditCard size={22} className="text-white" />}
-          iconBg="bg-[var(--info-500)]"
-          sparklineColor="#26C6FF"
+      </Stats>
+
+      <div className="mb-4 flex flex-col gap-3">
+        <SearchField
+          id="sales-search"
+          label="Buscar ventas"
+          placeholder={showDrafts ? 'Busca un cliente o producto' : 'Busca un cliente o número'}
+          value={query}
+          onChange={(value) => { setQuery(value); setPage(1) }}
         />
-        <KpiCard
-          label="Saldo por cobrar"
-          value={kpis.pendingBalance}
-          icon={<Clock size={22} className="text-white" />}
-          iconBg="bg-[var(--warning-tile)]"
-          sparklineColor="#F4B24D"
-        />
-        <KpiCard
-          label="Ventas vencidas"
-          value={kpis.overdueCount}
-          subtitle={kpis.overdueAmount}
-          subtitleClassName="text-[var(--danger-500)]"
-          icon={<CircleAlert size={22} className="text-white" />}
-          iconBg="bg-[var(--danger-500)]"
-          sparklineColor="#F05D6C"
-        />
+        <FilterPills options={filterOptions} active={status} onChange={(key) => { setStatus(key); setPage(1) }} label="Estado de la venta" />
       </div>
 
-      {/* Filters + search */}
-      <div className="mb-4 mt-6 flex flex-wrap items-center justify-between gap-4">
-        <FilterPills options={filterOptions} active={status} onChange={(key) => { setStatus(key); setPage(1) }} />
-        <div className="relative">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setPage(1) }}
-            placeholder={showDrafts ? 'Buscar por cliente o producto…' : 'Buscar por cliente o #venta…'}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white !pl-9 pr-4 text-sm text-[var(--text-primary)] shadow-sm outline-none transition-colors placeholder:text-[var(--text-subtle)] focus:border-[var(--brand-500)] sm:w-72"
-          />
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-surface">
-        {showDrafts ? (
-          <DraftsList
-            drafts={visibleDrafts}
-            businessId={businessId}
-            currency={currency}
-            searching={draftQuery !== ''}
-          />
-        ) : (
-          <>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-slate-50">
-                  {['Venta', 'Cliente', 'Fecha', 'Total', 'Pagado', 'Saldo', 'Estado', 'Acciones'].map((h) => {
-                    const isRight = ['Total', 'Pagado', 'Saldo'].includes(h)
-                    return (
-                      <th
-                        key={h}
-                        className={`px-5 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--brand-500)] ${isRight ? 'text-right' : 'text-left'}`}
-                      >
-                        {h}
-                      </th>
-                    )
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.map((sale) => (
-                  <SalesTableRow key={sale.id} sale={sale} currency={currency} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {filtered.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-[var(--text-secondary)]">
-              No hay ventas que coincidan con tu búsqueda.
-            </p>
-          ) : (
-            <div className="border-t border-slate-100 bg-slate-50/50">
-              <Pagination
-                current={currentPage}
-                total={filtered.length}
-                pageSize={PAGE_SIZE}
-                onChange={setPage}
-              />
-            </div>
-          )}
-          </>
-        )}
-      </div>
+      {showDrafts ? (
+        <DraftsList drafts={visibleDrafts} businessId={businessId} currency={currency} searching={draftQuery !== ''} />
+      ) : filtered.length === 0 ? (
+        <p className="py-6 text-center text-[var(--text-secondary)]">No hay ventas que coincidan con tu búsqueda.</p>
+      ) : (
+        <>
+          <RowList id="sales-list">
+            {pageRows.map((sale) => (
+              <SalesTableRow key={sale.id} sale={sale} currency={currency} />
+            ))}
+          </RowList>
+          <Pagination current={currentPage} total={filtered.length} pageSize={PAGE_SIZE} onChange={setPage} noun="ventas" />
+        </>
+      )}
     </div>
   )
 }

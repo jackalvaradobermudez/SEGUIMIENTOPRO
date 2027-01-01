@@ -19,7 +19,7 @@ export default async function NewProductPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Nuevo producto</h1>
-          <p className="page-subtitle">Completa los datos del producto</p>
+          <p className="page-subtitle">Con el nombre y el precio basta</p>
         </div>
       </div>
 

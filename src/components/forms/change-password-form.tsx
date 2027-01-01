@@ -86,7 +86,7 @@ export function ChangePasswordForm() {
           )}
         />
 
-        <Button type="submit" disabled={submitting} className="self-start">
+        <Button type="submit" disabled={submitting} variant="outline" className="w-full sm:w-auto sm:self-start">
           {submitting ? 'Cambiando...' : 'Cambiar contraseña'}
         </Button>
       </form>

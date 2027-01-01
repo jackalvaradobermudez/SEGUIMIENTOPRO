@@ -8,9 +8,11 @@ interface PaginationProps {
   total: number
   pageSize: number
   onChange: (page: number) => void
+  /** Qué se está listando: «ventas». */
+  noun: string
 }
 
-export function Pagination({ current, total, pageSize, onChange }: PaginationProps) {
+export function Pagination({ current, total, pageSize, onChange, noun }: PaginationProps) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   if (pages <= 1) return null
 
@@ -35,22 +37,22 @@ export function Pagination({ current, total, pageSize, onChange }: PaginationPro
   }
 
   const btnClass =
-    'flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-semibold transition-all'
+    'flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-[15px] font-semibold transition-colors disabled:cursor-default'
 
   return (
-    <div className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-[13px] text-[var(--text-primary)]">
-        Mostrando {start} a {end} de {total} ventas
+    <div className="flex flex-col items-center gap-2 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-[15px] text-[var(--text-secondary)]">
+        {start} a {end} de {total} {noun}
       </p>
       <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={() => onChange(current - 1)}
           disabled={current === 1}
-          className={cn(btnClass, 'border border-transparent bg-transparent text-[var(--text-secondary)] hover:border-slate-200 hover:bg-slate-50 disabled:opacity-30')}
+          className={cn(btnClass, 'text-[var(--text)] hover:bg-slate-100 disabled:opacity-30')}
           aria-label="Página anterior"
         >
-          <ChevronLeft size={14} />
+          <ChevronLeft size={20} />
         </button>
 
         {items.map((item, i) =>
@@ -66,8 +68,8 @@ export function Pagination({ current, total, pageSize, onChange }: PaginationPro
               className={cn(
                 btnClass,
                 item === current
-                  ? 'bg-plum text-white shadow-sm'
-                  : 'border border-transparent bg-transparent text-[var(--text-primary)] hover:border-slate-200 hover:bg-slate-50',
+                  ? 'bg-plum text-white'
+                  : 'text-[var(--text)] hover:bg-slate-100',
               )}
             >
               {item}
@@ -79,10 +81,10 @@ export function Pagination({ current, total, pageSize, onChange }: PaginationPro
           type="button"
           onClick={() => onChange(current + 1)}
           disabled={current >= pages}
-          className={cn(btnClass, 'border border-slate-200 bg-slate-50 text-[var(--text-secondary)] hover:bg-slate-100 disabled:opacity-30')}
+          className={cn(btnClass, 'text-[var(--text)] hover:bg-slate-100 disabled:opacity-30')}
           aria-label="Página siguiente"
         >
-          <ChevronRight size={14} />
+          <ChevronRight size={20} />
         </button>
       </div>
     </div>

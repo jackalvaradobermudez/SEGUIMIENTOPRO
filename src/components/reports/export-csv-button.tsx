@@ -32,7 +32,7 @@ export function ExportCSVButton({ data, currency, filename = 'reporte-ventas', i
 
     const STATUS_MAP: Record<string, string> = {
       paid: 'Pagada',
-      partial: 'Parcial',
+      partial: 'Con abono',
       pending: 'Pendiente',
       overdue: 'Vencida',
       cancelled: 'Cancelada',

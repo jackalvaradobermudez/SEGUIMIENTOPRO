@@ -82,20 +82,20 @@ export default async function UnitPage({ searchParams }: { searchParams: Promise
           <h1 className="page-title">Mi unidad</h1>
           <p className="page-subtitle">Los puntos de tu equipo y quién necesita tu ayuda antes de cerrar el mes</p>
         </div>
-        <nav className="flex items-center gap-1 text-sm" aria-label="Mes">
-          <Link href={`/dashboard/unit?mes=${previous}`} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Mes anterior">
-            <ChevronLeft className="size-4" />
+        <nav className="flex items-center gap-2 text-base" aria-label="Mes">
+          <Link href={`/dashboard/unit?mes=${previous}`} className="flex size-11 items-center justify-center rounded-full bg-white border border-[var(--border)] hover:bg-slate-50" aria-label="Mes anterior">
+            <ChevronLeft className="size-5" />
           </Link>
           <span className="min-w-36 text-center font-semibold" id="unit-month">
             {monthName(month)}
           </span>
           {isCurrent ? (
-            <span className="p-2 opacity-30">
-              <ChevronRight className="size-4" />
+            <span className="flex size-11 items-center justify-center opacity-30">
+              <ChevronRight className="size-5" />
             </span>
           ) : (
-            <Link href={`/dashboard/unit?mes=${next}`} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Mes siguiente">
-              <ChevronRight className="size-4" />
+            <Link href={`/dashboard/unit?mes=${next}`} className="flex size-11 items-center justify-center rounded-full bg-white border border-[var(--border)] hover:bg-slate-50" aria-label="Mes siguiente">
+              <ChevronRight className="size-5" />
             </Link>
           )}
         </nav>

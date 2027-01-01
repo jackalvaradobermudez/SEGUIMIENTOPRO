@@ -57,7 +57,7 @@ export function GoalForm({
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Define las metas para <strong>{monthName}</strong>. Estas aparecerán en tu dashboard.
+          Tu meta de <strong>{monthName}</strong>. En Inicio verás cuánto te falta.
         </p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -66,7 +66,7 @@ export function GoalForm({
             name="sales_target"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Meta de ventas</FormLabel>
+                <FormLabel>Quiero vender</FormLabel>
                 <FormControl>
                   <Input type="number" min={0} step="0.01" placeholder="0" {...field} />
                 </FormControl>
@@ -80,7 +80,7 @@ export function GoalForm({
             name="collection_target"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Meta de recaudo</FormLabel>
+                <FormLabel>Quiero cobrar</FormLabel>
                 <FormControl>
                   <Input type="number" min={0} step="0.01" placeholder="0" {...field} />
                 </FormControl>
@@ -90,7 +90,7 @@ export function GoalForm({
           />
         </div>
 
-        <Button type="submit" disabled={submitting} className="self-start">
+        <Button type="submit" disabled={submitting} size="lg" className="w-full sm:w-auto sm:self-start">
           {submitting ? 'Guardando...' : 'Guardar meta'}
         </Button>
       </form>

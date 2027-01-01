@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import type { CatalogFilters } from '@/lib/catalog'
 import { useCatalog } from './catalog-provider'
 
-const FIELD = 'h-9 w-full rounded-lg border border-slate-200 bg-white !px-2 !py-0 text-sm'
+const FIELD = 'h-11 w-full bg-white! py-0!'
 const CLEARED = { current: '', minPrice: '', maxPrice: '', minPoints: '', sort: '' } as const
 
 /** Vigencia, precio, puntos y orden. Las existencias y la categoría van aparte, a la vista. */
@@ -15,7 +15,7 @@ export function FiltersPanel() {
   const active = Object.keys(CLEARED).filter((key) => filters[key as keyof typeof CLEARED]).length
 
   const number = (key: 'minPrice' | 'maxPrice' | 'minPoints', label: string) => (
-    <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-[var(--text-secondary)]">
+    <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-[var(--text-secondary)]">
       {label}
       <input
         type="text"
@@ -29,12 +29,13 @@ export function FiltersPanel() {
 
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" className="h-10 rounded-xl px-3" id="catalog-filters" />}>
-        <SlidersHorizontal size={16} />
-        Filtros{active > 0 && ` (${active})`}
+      <PopoverTrigger render={<Button variant="outline" className="h-auto px-4" id="catalog-filters" aria-label="Más filtros" />}>
+        <SlidersHorizontal size={20} />
+        <span className="hidden sm:inline">Filtros</span>
+        {active > 0 && ` (${active})`}
       </PopoverTrigger>
       <PopoverContent className="flex w-72 flex-col gap-4 p-4" align="start">
-        <label className="flex flex-col gap-1 text-xs text-[var(--text-secondary)]">
+        <label className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
           Vigencia
           <select
             value={filters.current}
@@ -51,7 +52,7 @@ export function FiltersPanel() {
           {number('maxPrice', 'Precio hasta')}
         </div>
         {number('minPoints', 'Puntos desde')}
-        <label className="flex flex-col gap-1 text-xs text-[var(--text-secondary)]">
+        <label className="flex flex-col gap-1 text-sm text-[var(--text-secondary)]">
           Ordenar por
           <select
             value={filters.sort}

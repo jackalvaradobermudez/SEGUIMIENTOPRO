@@ -42,7 +42,7 @@ export function AddMembers({ isFirst }: { isFirst: boolean }) {
         <p className="text-[var(--text-secondary)]">
           No necesitan usar SeguimientoPro: puedes escribir sus puntos. Si lo usan, invítalas y sus puntos llegan solos.
         </p>
-        <Button type="submit" disabled={saving} className="self-start" id="add-members-button">
+        <Button type="submit" disabled={saving} size="lg" className="w-full sm:w-auto sm:self-start" id="add-members-button">
           {saving ? 'Agregando...' : 'Agregar'}
         </Button>
       </form>

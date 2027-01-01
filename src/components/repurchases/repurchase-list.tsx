@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react'
 import Link from 'next/link'
-import { Check, Clock, MessageCircle, ShieldQuestion, ShoppingCart, X } from 'lucide-react'
+import { Check, ChevronDown, Clock, MessageCircle, ShieldQuestion, ShoppingCart, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   dismissRepurchaseAction,
@@ -11,6 +11,7 @@ import {
   undoRepurchaseAction,
 } from '@/app/dashboard/repurchases/actions'
 import { Button } from '@/components/ui/button'
+import { Initials } from '@/components/ui/kit'
 import { SNOOZE_DAYS } from '@/lib/repurchase/plan'
 
 export type RepurchaseRow = {
@@ -44,21 +45,24 @@ function Row({ row, canSend }: { row: RepurchaseRow; canSend: boolean }) {
     })
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 text-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <Link href={`/dashboard/clients/${row.clientId}`} className="font-semibold text-[var(--text-primary)] hover:underline">
-          {row.clientName}
-        </Link>
-        {row.overdue && <span className="text-[var(--danger-500)]">Debe {row.overdue} vencidos</span>}
+    <li className="flex flex-col gap-3 rounded-3xl border border-[var(--border)] bg-white p-4 text-[15px] sm:p-5">
+      <div className="flex items-center gap-3">
+        <Initials name={row.clientName} className="size-11 text-sm" />
+        <div className="min-w-0">
+          <Link href={`/dashboard/clients/${row.clientId}`} className="text-base font-semibold text-[var(--text-primary)] hover:underline">
+            {row.clientName}
+          </Link>
+          {row.overdue && <p className="text-sm text-[var(--danger)]">Debe {row.overdue} vencidos</p>}
+        </div>
       </div>
 
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {row.items.map((item) => (
-          <li key={item.key} className="flex items-start justify-between gap-2">
+          <li key={item.key} className="flex items-start justify-between gap-2 py-3">
             <div className="min-w-0">
               <p className="font-medium text-[var(--text-primary)]">{item.name}</p>
-              <p className="text-[var(--text-secondary)]">{item.timing}</p>
-              <p className="text-[var(--text-secondary)]">
+              <p className="text-sm text-[var(--text-secondary)]">{item.timing}</p>
+              <p className="text-sm text-[var(--text-secondary)]">
                 <Link href={`/dashboard/products/${item.productId}/edit`} className="underline underline-offset-2">
                   {item.basis}
                 </Link>
@@ -83,7 +87,13 @@ function Row({ row, canSend }: { row: RepurchaseRow; canSend: boolean }) {
       </ul>
 
       {row.status === 'ready' && (
-        <p className="rounded-[14px_14px_4px_14px] bg-[#E4F6DF] px-3 py-2 break-words whitespace-pre-line text-slate-900">{row.message}</p>
+        <details className="group">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 font-semibold text-primary [&::-webkit-details-marker]:hidden">
+            Ver el mensaje
+            <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <p className="rounded-[14px_14px_4px_14px] bg-[#E4F6DF] px-4 py-3 break-words whitespace-pre-line text-slate-900">{row.message}</p>
+        </details>
       )}
       {row.status === 'waiting' && (
         <p className="flex items-center gap-2 text-[var(--text-secondary)]">
@@ -94,18 +104,18 @@ function Row({ row, canSend }: { row: RepurchaseRow; canSend: boolean }) {
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           variant="ghost"
-          className="h-11"
+          className="h-12"
           disabled={pending}
           onClick={() => run(() => snoozeRepurchaseAction(row.clientId, keys))}
         >
           <Clock /> Recordar en {SNOOZE_DAYS} días
         </Button>
-        <Button variant="outline" className="h-11" nativeButton={false} render={<Link href={row.saleUrl} />}>
+        <Button variant="outline" className="h-12" nativeButton={false} render={<Link href={row.saleUrl} />}>
           <ShoppingCart /> Registrar venta
         </Button>
         {row.status === 'ready' && canSend && (
           <Button
-            className="h-11"
+            className="h-12"
             nativeButton={false}
             disabled={pending}
             onClick={() => run(() => sendRepurchaseAction(row.clientId, keys))}
@@ -117,7 +127,7 @@ function Row({ row, canSend }: { row: RepurchaseRow; canSend: boolean }) {
         {row.status === 'ask' && canSend && (
           <Button
             variant="outline"
-            className="h-11"
+            className="h-12"
             nativeButton={false}
             render={<a href={row.url} target="_blank" rel="noopener noreferrer" />}
           >
@@ -144,7 +154,7 @@ function Done({ row }: { row: DoneRow }) {
         <span className="truncate">{row.clientName}</span>
         <span className="shrink-0 text-[var(--text-secondary)]">{row.label}</span>
       </span>
-      <Button variant="ghost" size="sm" onClick={undo} disabled={pending} aria-label={`Deshacer lo de ${row.clientName}`}>
+      <Button variant="ghost" onClick={undo} disabled={pending} aria-label={`Deshacer lo de ${row.clientName}`}>
         Deshacer
       </Button>
     </li>
@@ -168,23 +178,23 @@ export function RepurchaseList({
   ].filter((g) => g.rows.length > 0)
 
   return (
-    <div className="sp-card mb-10" id="due-repurchases">
-      <div className="sp-card-content flex flex-col gap-6 !pt-6">
+    <div id="due-repurchases">
+      <div className="flex flex-col gap-6">
         {closedNote && rows.length > 0 && (
-          <p className="flex items-start gap-2 rounded-xl bg-[var(--warning-soft)] p-3 text-sm">
+          <p className="flex items-start gap-2 rounded-2xl bg-[var(--warning-soft)] p-4 text-[15px]">
             <Clock size={16} className="mt-0.5 shrink-0" /> {closedNote}
           </p>
         )}
 
         {groups.length === 0 && (
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-[15px] text-[var(--text-secondary)]">
             {done.length > 0 ? 'Terminaste las recompras de hoy.' : 'Hoy a nadie se le está acabando un producto.'}
           </p>
         )}
 
         {groups.map((group) => (
           <section key={group.title}>
-            <h3 className="mb-3 text-sm font-bold text-[var(--text-primary)]">
+            <h3 className="mb-3 text-base font-semibold text-[var(--text)]">
               {group.title} ({group.rows.length})
             </h3>
             <ul className="flex flex-col gap-3">
@@ -197,7 +207,7 @@ export function RepurchaseList({
 
         {done.length > 0 && (
           <section>
-            <h3 className="mb-2 text-sm font-bold text-[var(--text-primary)]">Hecho hoy ({done.length})</h3>
+            <h3 className="mb-2 text-base font-semibold text-[var(--text)]">Hecho hoy ({done.length})</h3>
             <ul className="flex flex-col gap-1">
               {done.map((row) => (
                 <Done key={row.id} row={row} />

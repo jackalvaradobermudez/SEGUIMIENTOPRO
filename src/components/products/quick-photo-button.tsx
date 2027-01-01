@@ -60,7 +60,7 @@ export function QuickPhotoButton({
         onClick={() => input.current?.click()}
         aria-label={`Agregar foto de ${productName}`}
         title="Agregar foto"
-        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-[var(--brand-500)] hover:text-[var(--brand-700)] disabled:cursor-wait"
+        className="flex h-16 w-14 shrink-0 cursor-pointer items-center justify-center rounded-[14px] border border-dashed border-slate-300 bg-slate-50 text-slate-500 transition-colors hover:border-[var(--brand-500)] hover:text-[var(--brand-700)] disabled:cursor-wait"
       >
         {saving ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
       </button>

@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { lastPurchases } from '@/lib/sale-bag'
 import { withPhoto } from '@/lib/product-photo'
 import type { Database } from '@/types/database'
 
 /** Clientes (con las condiciones de su grupo) y productos para los formularios de venta y cotización. */
 export async function getSaleFormOptions(supabase: SupabaseClient<Database>, businessId: string) {
-  const [{ data: clients }, { data: groups }, { data: products }] = await Promise.all([
+  const [{ data: clients }, { data: groups }, { data: products }, { data: activity }, { data: purchases }] = await Promise.all([
     supabase
       .from('clients')
       .select('id, name, phone, group_id')
@@ -23,6 +24,13 @@ export async function getSaleFormOptions(supabase: SupabaseClient<Database>, bus
       .eq('is_active', true)
       .is('deleted_at', null)
       .order('name', { ascending: true }),
+    supabase.from('v_product_activity').select('product_id, sold_90').eq('business_id', businessId).gt('sold_90', 0),
+    supabase
+      .from('v_client_purchases')
+      .select('client_id, product_id, sale_date')
+      .eq('business_id', businessId)
+      .order('sale_date', { ascending: false })
+      .limit(1000),
   ])
 
   const groupById = new Map((groups ?? []).map((g) => [g.id, g]))
@@ -40,5 +48,8 @@ export async function getSaleFormOptions(supabase: SupabaseClient<Database>, bus
       }
     }),
     products: (products ?? []).map(withPhoto),
+    /** Unidades vendidas por producto en los últimos 90 días. */
+    sold: Object.fromEntries((activity ?? []).map((row) => [row.product_id, Number(row.sold_90)])),
+    lastPurchases: lastPurchases(purchases ?? []),
   }
 }

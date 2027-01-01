@@ -200,13 +200,13 @@ export function OnboardingWizard({
             </div>
             <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">¡Listo! Tu negocio está en marcha.</h2>
             <p className="mt-3 text-sm text-slate-500">
-              Ya tienes tu primer cliente, producto y venta registrados. Ahora cada mañana abre tu dashboard para saber exactamente qué cobrar.
+              Ya tienes tu primer cliente, producto y venta registrados. Ahora abre Inicio cada mañana para saber a quién cobrarle.
             </p>
             <Button
               onClick={() => router.refresh()}
               className="mt-8 h-12 rounded-xl bg-indigo-600 px-8 text-sm font-semibold text-white"
             >
-              Ir a mi dashboard
+              Ir a Inicio
               <ArrowRight size={16} className="ml-2" />
             </Button>
           </div>

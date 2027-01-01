@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { EVENT_TONE } from './day-events-panel'
 import { cn } from '@/lib/utils'
 import type { CalendarEvent } from '@/lib/calendar/aggregate-events'
 
@@ -13,12 +13,12 @@ const MONTHS = [
 
 const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
-const EVENT_COLORS: Record<string, string> = {
-  indigo: 'bg-purple-100 text-purple-700 dark:bg-indigo-500/20 dark:text-indigo-300',
-  pink: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300',
-  red: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
-  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
-  gray: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-500/20 dark:text-neutral-300',
+const DOT: Record<CalendarEvent['color'], string> = {
+  indigo: 'bg-plum',
+  pink: 'bg-primary',
+  red: 'bg-[var(--danger)]',
+  amber: 'bg-[var(--warning-tile)]',
+  gray: 'bg-slate-400',
 }
 
 export function CalendarView({
@@ -59,32 +59,32 @@ export function CalendarView({
   for (let i = 0; i < startDayOfWeek; i++) days.push(null)
   for (let d = 1; d <= daysInMonth; d++) days.push(d)
 
+  const arrow = 'flex size-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-white hover:bg-slate-50'
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 dark:text-white">
-          {MONTHS[month]} <span className="text-slate-500 font-normal ml-1">{year}</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">
+          {MONTHS[month]} <span className="font-normal text-[var(--text-secondary)]">{year}</span>
         </h2>
-        <div className="flex items-center gap-1 bg-neutral-100/50 dark:bg-neutral-800/50 p-1 rounded-full border border-neutral-200/50 dark:border-neutral-700/50 shadow-sm">
-          <Button variant="ghost" size="icon-sm" className="rounded-full hover:bg-white dark:hover:bg-neutral-700 transition-colors" onClick={prevMonth} aria-label="Mes anterior">
-            <ChevronLeft size={16} />
-          </Button>
-          <Button variant="ghost" size="icon-sm" className="rounded-full hover:bg-white dark:hover:bg-neutral-700 transition-colors" onClick={nextMonth} aria-label="Mes siguiente">
-            <ChevronRight size={16} />
-          </Button>
+        <div className="flex items-center gap-2">
+          <button type="button" className={arrow} onClick={prevMonth} aria-label="Mes anterior">
+            <ChevronLeft className="size-5" />
+          </button>
+          <button type="button" className={arrow} onClick={nextMonth} aria-label="Mes siguiente">
+            <ChevronRight className="size-5" />
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 border-t border-l border-neutral-200/60 dark:border-neutral-800/60 bg-white dark:bg-neutral-950 rounded-2xl overflow-hidden shadow-sm">
+      <div className="grid grid-cols-7 rounded-3xl border border-[var(--border)] bg-white p-2 sm:p-3">
         {DAY_NAMES.map((name) => (
-          <div key={name} className="border-r border-b border-neutral-200/60 dark:border-neutral-800/60 px-2 py-3 text-center text-[13px] font-medium text-neutral-500 bg-neutral-50/50 dark:bg-neutral-900/20">
+          <div key={name} className="py-2 text-center text-[13px] font-medium text-[var(--text-secondary)]">
             {name}
           </div>
         ))}
         {days.map((day, i) => {
-          if (day === null) {
-            return <div key={`empty-${i}`} className="border-r border-b border-neutral-200/60 dark:border-neutral-800/60 bg-neutral-50/30 dark:bg-neutral-900/10 p-2 min-h-[100px]" />
-          }
+          if (day === null) return <div key={`empty-${i}`} />
           const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
           const dayEvents = events.filter((e) => e.date === dateStr)
           const isToday = dateStr === today
@@ -95,44 +95,37 @@ export function CalendarView({
               key={dateStr}
               type="button"
               onClick={() => onSelectDate(dateStr)}
+              aria-pressed={isSelected}
+              aria-label={`${day} de ${MONTHS[month].toLowerCase()}${dayEvents.length > 0 ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'pendiente' : 'pendientes'}` : ''}`}
               className={cn(
-                'group relative flex min-h-[100px] flex-col border-r border-b border-neutral-200/60 dark:border-neutral-800/60 p-1.5 sm:p-2 text-left transition-colors hover:bg-neutral-50/80 dark:hover:bg-neutral-900/60 outline-none focus:outline-none',
-                isSelected && 'bg-violet-50/50 dark:bg-violet-500/5',
+                'flex min-h-14 cursor-pointer flex-col items-center gap-1 rounded-2xl p-1 text-left transition-colors hover:bg-slate-50 lg:min-h-24 lg:items-stretch',
+                isSelected && 'bg-[var(--brand-soft)] hover:bg-[var(--brand-soft)]',
               )}
             >
-              {isSelected && (
-                <div className="absolute inset-0 ring-2 ring-inset ring-violet-500/40 dark:ring-violet-400/40 z-10 pointer-events-none rounded-none" />
-              )}
-              
-              <div className="mb-1.5 flex justify-center sm:justify-start">
-                <span className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-full text-[13px] transition-all',
-                  isToday 
-                    ? 'bg-violet-600 text-white font-semibold shadow-sm' 
-                    : isSelected 
-                      ? 'bg-neutral-200 dark:bg-neutral-700 text-neutral-900 dark:text-white font-medium'
-                      : 'text-neutral-700 dark:text-neutral-300 font-medium group-hover:text-neutral-900 dark:group-hover:text-white'
-                )}>
-                  {day}
-                </span>
-              </div>
-              
-              <div className="flex flex-col gap-1 w-full relative z-20">
-                {dayEvents.slice(0, 3).map((event) => (
-                  <div
-                    key={event.id}
-                    className={cn(
-                      "truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-tight",
-                      EVENT_COLORS[event.color] ?? EVENT_COLORS.gray
-                    )}
-                  >
-                    {event.title}
-                  </div>
-                ))}
-                {dayEvents.length > 3 && (
-                  <span className="px-1.5 text-[11px] font-medium text-neutral-500">+{dayEvents.length - 3} más</span>
+              <span
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-full text-[15px] tabular-nums',
+                  isToday && 'bg-primary font-bold text-primary-foreground',
                 )}
-              </div>
+              >
+                {day}
+              </span>
+              {/* En el celular no cabe el nombre: un punto por pendiente y la lista va debajo. */}
+              <span className="flex gap-1 lg:hidden">
+                {dayEvents.slice(0, 3).map((event) => (
+                  <span key={event.id} className={cn('size-2 rounded-full', DOT[event.color])} />
+                ))}
+              </span>
+              <span className="hidden flex-col gap-1 lg:flex">
+                {dayEvents.slice(0, 2).map((event) => (
+                  <span key={event.id} className={cn('truncate rounded-lg px-1.5 py-1 text-xs font-medium', EVENT_TONE[event.color])}>
+                    {event.title}
+                  </span>
+                ))}
+                {dayEvents.length > 2 && (
+                  <span className="px-1.5 text-xs text-[var(--text-secondary)]">{dayEvents.length - 2} más</span>
+                )}
+              </span>
             </button>
           )
         })}

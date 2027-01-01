@@ -81,7 +81,7 @@ function formatDate(dateStr: string): string {
 function statusLabel(status: string): string {
   const map: Record<string, string> = {
     paid: 'Pagada',
-    partial: 'Parcial',
+    partial: 'Con abono',
     pending: 'Pendiente',
     overdue: 'Vencida',
     cancelled: 'Cancelada',

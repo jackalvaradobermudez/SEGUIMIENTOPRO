@@ -24,13 +24,13 @@ export function MonthlyProfit({ data, currency }: { data: ProfitSummary; currenc
   return (
     <Card id="monthly-profit">
       <CardHeader>
-        <CardTitle className="text-base font-bold">Ganancia de las ventas del mes</CardTitle>
+        <CardTitle>Tu ganancia del mes</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm">
+      <CardContent className="flex flex-col gap-3 text-[15px]">
         {data.countedSales > 0 ? (
           <>
             <p
-              className="font-display text-2xl font-bold tabular-nums"
+              className="font-display text-3xl font-bold tracking-tight tabular-nums"
               style={{ color: data.profit < 0 ? 'var(--danger)' : 'var(--text)' }}
             >
               {formatCurrency(data.profit, currency)}
@@ -48,7 +48,7 @@ export function MonthlyProfit({ data, currency }: { data: ProfitSummary; currenc
               <span className="text-[var(--text-secondary)]">Falta cobrarla</span>
               <span className="font-semibold tabular-nums">{formatCurrency(data.pending, currency)}</span>
             </div>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="text-sm text-[var(--text-secondary)]">
               Los abonos cubren primero el costo.
               {data.isEstimated && ' Incluye ventas con costo estimado.'}
             </p>
@@ -69,12 +69,11 @@ export function MonthlyProfit({ data, currency }: { data: ProfitSummary; currenc
             </p>
             {data.fillableSales > 0 && (
               <Button
-                size="sm"
                 variant="outline"
                 onClick={handleFill}
                 disabled={filling}
                 id="fill-missing-costs"
-                className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal"
+                className="h-auto min-h-11 max-w-full shrink py-2 text-left whitespace-normal"
               >
                 {filling ? 'Calculando...' : 'Usar el costo actual de cada producto'}
               </Button>

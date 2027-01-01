@@ -94,7 +94,7 @@ export function UnitTable({ rows, month, today, leaderName }: { rows: UnitRow[];
                   />
                 )}
               </div>
-              <div className="flex w-36 items-center justify-end gap-1">
+              <div className="flex w-40 items-center justify-end gap-1">
                 {row.isSharing ? (
                   <span className="text-xs font-medium text-green-800">Comparte su actividad</span>
                 ) : (
@@ -102,7 +102,7 @@ export function UnitTable({ rows, month, today, leaderName }: { rows: UnitRow[];
                     <Send /> Invitar
                   </Button>
                 )}
-                <Button type="button" variant="ghost" size="icon-sm" onClick={() => setEditing(row)} aria-label={`Editar a ${row.name}`}>
+                <Button type="button" variant="ghost" size="icon" onClick={() => setEditing(row)} aria-label={`Editar a ${row.name}`}>
                   <Pencil />
                 </Button>
               </div>

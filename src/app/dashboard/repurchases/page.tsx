@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { RepurchaseList } from '@/components/repurchases/repurchase-list'
+import { Initials, Row, RowList, SectionTitle } from '@/components/ui/kit'
 import { isCollectionTime, nextCollectionSlot } from '@/lib/reminders/collection-days'
 import { loadRepurchases } from '@/lib/repurchase/load'
 import { LEAD_DAYS, SNOOZE_DAYS, UPCOMING_DAYS } from '@/lib/repurchase/plan'
@@ -58,35 +58,32 @@ export default async function RepurchasesPage() {
 
       <RepurchaseList rows={rows} done={done} closedNote={closedNote} />
 
-      <div className="section-header">
-        <h2 className="section-title">Próximas semanas</h2>
-      </div>
-      <div className="sp-card">
-        <div className="sp-card-content !pt-6 text-sm">
-          {upcoming.length === 0 ? (
-            <p className="text-[var(--text-secondary)]">No hay más productos por acabarse en los próximos {UPCOMING_DAYS} días.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-[var(--border)]">
-              {upcoming.map(({ client, items }) => (
-                <li key={client.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-                  <Link href={`/dashboard/clients/${client.id}`} className="font-semibold text-[var(--text-primary)] hover:underline">
-                    {client.name}
-                  </Link>
-                  {items.map((item) => (
-                    <span key={item.key} className="text-[var(--text-secondary)]">
-                      {item.name}: {runsOutText(item, today)}
-                    </span>
-                  ))}
-                </li>
+      <SectionTitle>Próximas semanas</SectionTitle>
+      {upcoming.length === 0 ? (
+        <p className="text-[15px] text-[var(--text-secondary)]">
+          No hay más productos por acabarse en los próximos {UPCOMING_DAYS} días.
+        </p>
+      ) : (
+        <RowList>
+          {upcoming.map(({ client, items }) => (
+            <Row
+              key={client.id}
+              href={`/dashboard/clients/${client.id}`}
+              lead={<Initials name={client.name} className="size-11 text-sm" />}
+              title={client.name}
+              detail={items.map((item) => (
+                <span key={item.key} className="block">
+                  {item.name}: {runsOutText(item, today)}
+                </span>
               ))}
-            </ul>
-          )}
-        </div>
-      </div>
+            />
+          ))}
+        </RowList>
+      )}
 
       <p className="mt-6 text-sm text-[var(--text-secondary)]">
-        El aviso aparece {LEAD_DAYS} días antes de que se acabe el producto. Al comienzo la duración es un estimado que puedes
-        cambiar en cada producto; desde la tercera compra se usa el ritmo de cada cliente.
+        Te avisamos {LEAD_DAYS} días antes de que se le acabe. Al comienzo la duración es un estimado que puedes cambiar en cada
+        producto; desde la tercera compra se usa el ritmo de cada cliente.
       </p>
     </div>
   )

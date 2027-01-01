@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { ProductPhoto } from '@/components/products/product-photo'
-import type { ProductOption } from '@/components/forms/sale-item-row'
+import type { ProductOption } from '@/lib/product-option'
 import { formatUnits } from '@/lib/inventory'
 import type { OptionKind, ProductLine } from '@/lib/product-lines'
 import { bestSellers, linesInCategory, quantityOf, searchLines, type BagItem } from '@/lib/sale-bag'

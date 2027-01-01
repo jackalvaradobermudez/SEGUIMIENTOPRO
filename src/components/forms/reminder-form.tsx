@@ -250,7 +250,7 @@ export function ReminderForm({
           />
         )}
 
-        <Button type="submit" id="reminder-form-submit" disabled={isPending}>
+        <Button type="submit" id="reminder-form-submit" size="lg" className="w-full" disabled={isPending}>
           {isPending ? (
             <>
               <Loader2 size={14} className="mr-1.5 animate-spin" />

@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getActiveBusiness } from '@/lib/supabase/get-business'
 import { actionDateISO, addDaysISO, currentHour, todayISO as todayInTz } from '@/lib/time'
@@ -8,16 +7,10 @@ import { toReminderRow } from '@/lib/reminders/due-rows'
 import { loadDueReminders } from '@/lib/reminders/load'
 import { loadBrokenPromises } from '@/lib/promises'
 import { groupReceivablesBySale } from '@/lib/receivables'
-import { installmentLabel } from '@/lib/installments'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
-import {
-  AlertTriangle,
-  Clock,
-  DollarSign,
-  CreditCard,
-} from 'lucide-react'
-import { formatCurrency, formatDate, daysBetween } from '@/lib/utils'
+import { UpcomingCollections } from '@/components/dashboard/upcoming-collections'
+import { Initials, Row, RowList, SectionTitle, Stat, Stats } from '@/components/ui/kit'
+import { PartyPopper } from 'lucide-react'
+import { formatCurrency, formatDate, formatDateNear } from '@/lib/utils'
 import { getBusinessTemplates } from '@/lib/whatsapp/get-message'
 import type { Metadata } from 'next'
 
@@ -31,7 +24,6 @@ interface CriticalEntry {
   sale_number: number
   client_id: string
   clientName: string
-  clientPhone: string | null
 }
 
 function collectClientIds(
@@ -99,10 +91,16 @@ export default async function CollectionsPage() {
 
   const overdueSales = groupReceivablesBySale(overdueRaw ?? [])
   const totalOverdue = overdueSales.reduce((sum, s) => sum + s.balance, 0)
-  const criticalRaw = overdueSales.slice(0, 10)
-  const hasOverdue = totalOverdue > 0
 
-  const brokenClients = new Set(brokenPromises.map((b) => b.clientId)).size
+  // Lo que ya aparece en los cobros de hoy o en las promesas no se repite más abajo.
+  const listed = new Set([
+    ...reminders.flatMap((reminder) => reminder.items.map((item) => item.saleId)),
+    ...brokenPromises.map((promise) => promise.saleId),
+  ])
+  const criticalRaw = overdueSales
+    .filter((sale) => !listed.has(sale.id))
+    .sort((a, b) => b.balance - a.balance)
+    .slice(0, 10)
 
   const todayReminders = (recentReminders ?? []).filter((r) => actionDateISO(r.created_at, business.timezone) === today)
 
@@ -134,15 +132,24 @@ export default async function CollectionsPage() {
     closedNote = `Ahora no se permite enviar cobros. Podrás hacerlo ${next.date === today ? 'hoy' : `el ${formatDate(next.date)}`} desde las ${next.hour} a. m.`
   }
 
-  const brokenList = brokenPromises.map((b) => ({ ...b, clientName: clientMap.get(b.clientId)?.name ?? '—' }))
+  const promiseText = (promise: (typeof brokenPromises)[number]) =>
+    `Prometió ${promise.promisedAmount != null ? `${formatCurrency(promise.promisedAmount, business.currency)} ` : ''}para el ${formatDateNear(promise.promisedDate)}`
+
+  // Si a esa persona ya hay que escribirle hoy, la promesa se dice en su misma fila.
+  const promiseBySale = new Map(brokenPromises.map((promise) => [promise.saleId, promiseText(promise)]))
+  const reminded = new Set(reminderRows.flatMap((row) => row.details.map((detail) => detail.saleId)))
+  const promises = Object.fromEntries([...promiseBySale].filter(([saleId]) => reminded.has(saleId)))
+  const brokenList = brokenPromises
+    .filter((promise) => !reminded.has(promise.saleId))
+    .map((b) => ({ ...b, clientName: clientMap.get(b.clientId)?.name ?? '—' }))
 
   const criticalList: CriticalEntry[] = criticalRaw.map((c) => ({
     ...c,
     clientName: clientMap.get(c.client_id)?.name ?? '—',
-    clientPhone: clientMap.get(c.client_id)?.phone ?? null,
   }))
 
   const upcomingCollections = (upcomingRaw ?? []).filter((u) => (u.balance ?? 0) > 0)
+  const totalUpcoming = upcomingCollections.reduce((sum, u) => sum + (u.balance ?? 0), 0)
   const hasData =
     reminderRows.length > 0 ||
     sentToday.length > 0 ||
@@ -155,172 +162,80 @@ export default async function CollectionsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Cobros</h1>
-          <p className="page-subtitle">Tu centro de cobro diario</p>
+          <p className="page-subtitle">A quién escribirle hoy y qué viene después</p>
         </div>
       </div>
 
-      {hasOverdue && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertTriangle className="size-4" />
-          <AlertTitle>Atención</AlertTitle>
-          <AlertDescription className="flex items-center gap-2">
-            Tienes {formatCurrency(totalOverdue, business.currency)} en cartera vencida.
-            <Link href="/dashboard/collections/aging" className="font-medium underline underline-offset-2">
-              Ver por antigüedad →
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
+      {hasData ? (
+        <>
+          <Stats className="lg:grid-cols-2">
+            <Stat
+              label="Ya se venció"
+              value={formatCurrency(totalOverdue, business.currency)}
+              tone={totalOverdue > 0 ? 'danger' : 'default'}
+              detail={totalOverdue > 0 ? 'Ver hace cuánto' : 'Nadie está atrasado'}
+              href="/dashboard/collections/aging"
+            />
+            <Stat
+              label="Próximos 7 días"
+              value={formatCurrency(totalUpcoming, business.currency)}
+              detail={upcomingCollections.length === 1 ? '1 pago' : `${upcomingCollections.length} pagos`}
+            />
+          </Stats>
 
-      {brokenClients > 0 && (
-        <Alert className="mb-6 border-[var(--warning)] text-[var(--warning)]">
-          <AlertTriangle className="size-4" />
-          <AlertTitle>Promesas incumplidas</AlertTitle>
-          <AlertDescription>
-            {brokenClients} {brokenClients === 1 ? 'cliente prometió pagar y no cumplió.' : 'clientes prometieron pagar y no cumplieron.'}
-          </AlertDescription>
-        </Alert>
-      )}
+          <SectionTitle>Cobros de hoy</SectionTitle>
+          <DueReminders rows={reminderRows} promises={promises} sent={sentToday} currency={business.currency} closedNote={closedNote} />
 
-      <div className="section-header">
-        <h2 className="section-title">Cobros de hoy</h2>
-      </div>
-      <DueReminders rows={reminderRows} sent={sentToday} currency={business.currency} closedNote={closedNote} />
-
-      <div className="mb-10">
-        <div className="sp-card">
-          <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-            <Clock size={18} className="text-slate-400" />
-            <h3 className="text-base font-bold text-[var(--text-primary)]">Promesas incumplidas</h3>
-          </div>
-          <div className="sp-card-content !pt-2">
-            {brokenList.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">Sin promesas incumplidas.</p>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {brokenList.map((bp) => (
-                  <div
-                    key={bp.saleId}
-                    className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50/50 p-4 px-5 text-sm hover:bg-slate-50 transition-all duration-150"
-                  >
-                    <div>
-                      <Link
-                        href={`/dashboard/sales/${bp.saleId}`}
-                        className="font-semibold text-[var(--brand-500)] hover:underline"
-                      >
-                        #{bp.saleNumber}
-                      </Link>
-                      <span className="ml-3 text-[var(--text-primary)] font-medium">{bp.clientName}</span>
-                      <span className="ml-3 text-xs text-[var(--text-secondary)] font-medium">
-                        Prometió {formatDate(bp.promisedDate)}
-                        {bp.promisedAmount != null && (
-                          <> · {formatCurrency(bp.promisedAmount, business.currency)}</>
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="font-bold text-[var(--warning-500)] tabular-nums">
-                        {formatCurrency(bp.balance, business.currency)}
-                      </span>
-                      <Link href={`/dashboard/sales/${bp.saleId}`} className="quick-link text-xs cursor-pointer">
-                        Gestionar →
-                      </Link>
-                    </div>
-                  </div>
+          {brokenList.length > 0 && (
+            <>
+              <SectionTitle>Prometieron pagar y no cumplieron</SectionTitle>
+              <RowList id="broken-promises">
+                {brokenList.map((promise) => (
+                  <Row
+                    key={promise.saleId}
+                    href={`/dashboard/sales/${promise.saleId}`}
+                    lead={<Initials name={promise.clientName} className="size-11 text-sm" />}
+                    title={promise.clientName}
+                    detail={
+                      <>
+                        <span className="block">{promiseText(promise)}</span>
+                        <span className="block">Venta #{promise.saleNumber}</span>
+                      </>
+                    }
+                    amount={formatCurrency(promise.balance, business.currency)}
+                    amountTone="danger"
+                  />
                 ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="section-header mt-10">
-        <h2 className="section-title">Próximos 7 días</h2>
-      </div>
-      <div className="sp-card mb-10">
-        <div className="sp-card-content !pt-6">
-          {upcomingCollections.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">No hay vencimientos en los próximos 7 días.</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {upcomingCollections.map((item) => {
-                const daysLeft = daysBetween(today, item.due_date ?? today)
-                return (
-                  <div
-                    key={`${item.sale_id}-${item.installment_number ?? 0}`}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-4 px-5 text-sm hover:bg-slate-50 transition-all duration-150"
-                  >
-                    <div className="flex items-center gap-4">
-                      <Link
-                        href={`/dashboard/sales/${item.sale_id}`}
-                        className="font-semibold text-[var(--brand-500)] hover:underline"
-                      >
-                        #{item.sale_number}
-                      </Link>
-                      <span className="text-[var(--text-primary)] font-medium">{item.client_name}</span>
-                      <span className="text-xs text-[var(--text-secondary)]">
-                        Vence {formatDate(item.due_date ?? today)}
-                        {installmentLabel(item.installment_number, item.installment_count)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Badge variant={daysLeft <= 2 ? 'destructive' : 'secondary'} className="text-xs font-semibold">
-                        {daysLeft === 0 ? 'Hoy' : `${daysLeft} días`}
-                      </Badge>
-                      <span className="font-bold text-[var(--text-primary)] tabular-nums">{formatCurrency(item.balance ?? 0, business.currency)}</span>
-                      <Link href={`/dashboard/sales/${item.sale_id}`} className="quick-link text-xs cursor-pointer">
-                        Ver →
-                      </Link>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+              </RowList>
+            </>
           )}
-        </div>
-      </div>
 
-      <div className="section-header mt-10">
-        <h2 className="section-title">Cartera crítica</h2>
-      </div>
-      <div className="sp-card">
-        <div className="sp-card-header flex flex-row items-center gap-2 !pb-3">
-          <DollarSign size={18} className="text-slate-400" />
-          <h3 className="text-base font-bold text-[var(--text-primary)]">Top 10 deudores</h3>
-        </div>
-        <div className="sp-card-content !pt-2">
-          {criticalList.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">No tienes cartera en estado crítico.</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {criticalList.map((row) => (
-                <div
-                  key={row.id}
-                  className="flex items-center justify-between rounded-2xl border border-slate-100 border-l-2 border-l-[var(--danger-500)] bg-slate-50/50 p-4 px-5 text-sm hover:bg-slate-50 transition-all duration-150"
-                >
-                  <div className="flex items-center gap-4">
-                    <Link href={`/dashboard/sales/${row.id}`} className="font-semibold text-[var(--brand-500)] hover:underline">
-                      #{row.sale_number}
-                    </Link>
-                    <span className="text-[var(--text-primary)] font-medium">{row.clientName}</span>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-bold text-[var(--danger-500)] tabular-nums">{formatCurrency(row.balance, business.currency)}</span>
-                    <Link href={`/dashboard/sales/${row.id}`} className="quick-link text-xs cursor-pointer">
-                      Gestionar →
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
+          {criticalList.length > 0 && (
+            <>
+              <SectionTitle href="/dashboard/collections/aging">Otros pagos vencidos</SectionTitle>
+              <RowList id="overdue-sales">
+                {criticalList.map((sale) => (
+                  <Row
+                    key={sale.id}
+                    href={`/dashboard/sales/${sale.id}`}
+                    lead={<Initials name={sale.clientName} className="size-11 text-sm" />}
+                    title={sale.clientName}
+                    detail={`Venta #${sale.sale_number}`}
+                    amount={formatCurrency(sale.balance, business.currency)}
+                    amountTone="danger"
+                  />
+                ))}
+              </RowList>
+            </>
           )}
-        </div>
-      </div>
 
-      {!hasData && (
-        <div className="empty-placeholder mt-10">
-          <CreditCard size={32} className="text-[var(--text-muted)]" />
-          <p>Hoy no tienes cobros pendientes. ¡Excelente!</p>
+          <SectionTitle>Próximos 7 días</SectionTitle>
+          <UpcomingCollections collections={upcomingCollections} currency={business.currency} />
+        </>
+      ) : (
+        <div className="empty-placeholder">
+          <PartyPopper size={32} className="text-[var(--text-secondary)]" />
+          <p>Nadie te debe nada para estos días.</p>
         </div>
       )}
     </div>

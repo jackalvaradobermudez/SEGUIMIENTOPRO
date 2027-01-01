@@ -159,7 +159,7 @@ export function BusinessSettingsForm({
           />
         </div>
 
-        <Button type="submit" disabled={submitting} className="self-start">
+        <Button type="submit" disabled={submitting} size="lg" className="w-full sm:w-auto sm:self-start">
           {submitting ? 'Guardando...' : 'Guardar cambios'}
         </Button>
       </form>

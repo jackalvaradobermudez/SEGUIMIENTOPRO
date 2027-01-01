@@ -54,14 +54,14 @@ export default async function SettingsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Configuración</h1>
-          <p className="page-subtitle">Gestiona la información de tu negocio y tus metas</p>
+          <p className="page-subtitle">Tu negocio, tus metas y tus avisos</p>
         </div>
       </div>
 
       <div className="flex max-w-3xl flex-col gap-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Negocio</CardTitle>
+            <CardTitle>Negocio</CardTitle>
           </CardHeader>
           <CardContent>
             <BusinessSettingsForm business={business} />
@@ -70,7 +70,7 @@ export default async function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Perfil de consultora</CardTitle>
+            <CardTitle>Perfil de consultora</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-start gap-2 text-sm">
             <p className="text-[var(--text-secondary)]">
@@ -84,7 +84,7 @@ export default async function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Meta del mes</CardTitle>
+            <CardTitle>Meta del mes</CardTitle>
           </CardHeader>
           <CardContent>
             <GoalForm
@@ -102,7 +102,7 @@ export default async function SettingsPage() {
 
         <Card id="plan">
           <CardHeader>
-            <CardTitle className="text-base">Plan</CardTitle>
+            <CardTitle>Plan</CardTitle>
           </CardHeader>
           <CardContent>
             {business.plan === 'pro' ? (
@@ -113,7 +113,7 @@ export default async function SettingsPage() {
                     ? `${trialDaysLabel(trial.daysLeft)}. Termina el ${formatDate(trial.endsAt)} y no se cobra nada solo: si no pagas, pasas al plan Gratis y conservas tus datos.`
                     : business.plan_expires_at
                     ? `Activo hasta ${formatDate(business.plan_expires_at)}`
-                    : 'Activo — sin límites.'}
+                    : 'Activo, sin límites.'}
                 </p>
                 {canRenewPlan(business.plan_expires_at) && (
                   <div className="mt-3 flex flex-col items-start gap-2">
@@ -142,7 +142,7 @@ export default async function SettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Cuenta</CardTitle>
+            <CardTitle>Cuenta</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col gap-6">
